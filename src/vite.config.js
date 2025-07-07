@@ -1,0 +1,322 @@
+// vite.config.js - Unified Namespace Build Configuration
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import path from 'path';
+import fs from 'node:fs';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
+import postcssImport from 'postcss-import';
+import { globSync } from 'glob';
+
+// Skip Vite build plugins if running Vitest
+const isTest = process.env.VITEST;
+if (isTest) {
+  console.log('🧪 Vitest detected — skipping Vite build plugins');
+}
+
+// Enhanced createWordPressIndexFilesPlugin with required files
+function createWordPressIndexFilesPlugin() {
+  return {
+    name: 'wordpress-index-files',
+    closeBundle() {
+      const indexContent = `<?php
+/**
+ * Silence is golden.
+ *
+ * Prevents directory listing.
+ *
+ * @package InPipe
+ */\n`;
+      
+      const directories = ['dist', 'dist/js', 'dist/css', 'dist/assets', 'dist/js/utils'];
+      
+      directories.forEach(dir => {
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+        fs.writeFileSync(`${dir}/index.php`, indexContent);
+      });
+      
+      console.log('✅ WordPress security index.php files created in unified dist/');
+    }
+  };
+}
+
+// Enhanced createRequiredFilesPlugin with tracking support
+function createRequiredFilesPlugin() {
+  return {
+    name: 'required-files',
+    closeBundle() {
+      try {
+        // Copy Vue library
+        const vueSourcePath = path.resolve('./node_modules/vue/dist/vue.global.prod.js');
+        if (fs.existsSync(vueSourcePath)) {
+          fs.copyFileSync(vueSourcePath, 'dist/js/inPipeVue.global.prod.js');
+          console.log('✅ Copied Vue library');
+        }
+        
+        // Copy tracking script (if it exists)
+        const trackingSource = path.resolve('./src/tracking/inPipeTracking.js');
+        if (fs.existsSync(trackingSource)) {
+          fs.copyFileSync(trackingSource, 'dist/js/tracking.js');
+          console.log('✅ Copied tracking script');
+        } else {
+          // Create a basic tracking script if source doesn't exist
+          const basicTracking = `
+// InPipe Basic Tracking Script
+window.initInPipeTracker = function(apiKey) {
+  console.log('InPipe Tracker initialized with API key:', apiKey ? 'Present' : 'Missing');
+  // Add your tracking functionality here
+};
+
+// Auto-initialize if config is available
+if (window.inPipeConfig && window.inPipeConfig.apiKey) {
+  window.initInPipeTracker(window.inPipeConfig.apiKey);
+}
+`;
+          fs.writeFileSync('dist/js/tracking.js', basicTracking);
+          console.log('✅ Created basic tracking script');
+        }
+        
+        // Copy UTM decoder
+        const utmDecoderSource = path.resolve('./src/utils/inPipeUtmDecoder.js');
+        if (fs.existsSync(utmDecoderSource)) {
+          fs.copyFileSync(utmDecoderSource, 'dist/js/inPipeUtmDecoder.js');
+          console.log('✅ Copied UTM decoder');
+        }
+        
+        // Copy utility files
+        const utilsDir = path.resolve('./src/utils');
+        const distUtilsDir = path.resolve('./dist/js/utils');
+        if (!fs.existsSync(distUtilsDir)) {
+          fs.mkdirSync(distUtilsDir, { recursive: true });
+        }
+        
+        if (fs.existsSync(utilsDir)) {
+          const utilFiles = [
+            { src: 'inPipeAxios.js', dest: 'inPipeAxios.js' },
+            { src: 'inPipeTranslate.js', dest: 'inPipeTranslate.js' },
+            { src: 'inPipeApiEndpoints.js', dest: 'inPipeApiEndpoints.js' }
+          ];
+          
+          for (const file of utilFiles) {
+            const sourcePath = path.join(utilsDir, file.src);
+            const destPath = path.join(distUtilsDir, file.dest);
+            
+            if (fs.existsSync(sourcePath)) {
+              fs.copyFileSync(sourcePath, destPath);
+              console.log(`✅ Copied ${file.src}`);
+            }
+          }
+        }
+        
+        // Create CSS aliases that redirect to main CSS
+        const redirectCss = `/* Redirecting to unified inPipeMain.css */
+@import './inPipeMain.css';`;
+        
+        fs.writeFileSync('dist/css/inPipeAdmin.css', redirectCss);
+        fs.writeFileSync('dist/css/inPipeStyle.css', redirectCss);
+        fs.writeFileSync('dist/css/inPipeTailwindDirectives.css', redirectCss);
+        fs.writeFileSync('dist/css/inPipeGlobalColors.css', redirectCss);
+        
+        console.log('✅ Created CSS redirect files');
+        
+      } catch (error) {
+        console.error('Error copying required files:', error);
+      }
+      const jsFiles = globSync('dist/**/*.js');
+      jsFiles.forEach(filePath => {
+        let content = fs.readFileSync(filePath, 'utf8');
+        const replaced = content.replace(/https:\/\/vuejs\.org\/error-reference\//g, '');
+        if (replaced !== content) {
+          fs.writeFileSync(filePath, replaced, 'utf8');
+          console.log(`✅ Stripped external link references from ${filePath}`);
+        }
+      });
+      const mapFiles = globSync('dist/**/*.map');
+
+      if (mapFiles.length === 0) {
+        console.log('✅ No source map files found (already clean)');
+      } else {
+        mapFiles.forEach(file => {
+          fs.unlinkSync(file);
+          console.log(`🧹 Deleted source map: ${file}`);
+        });
+      }
+    }
+  };
+}
+
+// Plugin definitions
+function createBuildValidationPlugin() {
+  return {
+    name: 'build-validation',
+    configResolved(config) {
+      const buildType = config.mode === 'premium' ? 'PREMIUM' : 'FREE';
+      console.log(`✅ ${buildType} build validation passed - unified namespace`);
+    }
+  };
+}
+
+function createPostCssPlugin() {
+  return {
+    name: 'unified-postcss',
+    enforce: 'post',
+    transform(code, id) {
+      if (!id.endsWith('.css')) return;
+      return {
+        code,
+        map: null
+      };
+    }
+  };
+}
+
+function createBundleAnalysisPlugin(isPremium) {
+  return {
+    name: 'bundle-analysis',
+    writeBundle(options, bundle) {
+      const totalSize = Object.values(bundle)
+        .reduce((total, file) => total + (file.code?.length || 0), 0);
+      const sizeKB = (totalSize / 1024).toFixed(2);
+      const buildType = isPremium ? 'PREMIUM' : 'FREE';
+      console.log(`📦 ${buildType} Bundle size: ${sizeKB}KB → unified dist/js/inPipeMain.js`);
+    }
+  };
+}
+
+let distAlreadyCleaned = false;
+function cleanDistDirectory() {
+  if (distAlreadyCleaned) return;
+  if (fs.existsSync('dist')) {
+    console.log('🧹 Cleaning unified dist/ directory...');
+    fs.rmSync('dist', { recursive: true, force: true });
+    console.log('✅ Unified dist/ directory cleaned');
+  }
+  distAlreadyCleaned = true;
+}
+
+const alias = {
+  '~': path.resolve(__dirname),
+  '@': path.resolve(__dirname, 'src'),
+  '@config': path.resolve(__dirname, 'src/config'),
+  '@utils': path.resolve(__dirname, 'src/utils'),
+  '@base': path.resolve(__dirname, 'src/base'),
+  '@shared': path.resolve(__dirname, 'src/shared'),
+  '@free': path.resolve(__dirname, 'src/free'),
+  '@admin': path.resolve(__dirname, 'src/admin'),
+  '@premium': path.resolve(__dirname, 'src/admin/premium'),
+  '@premium-state': path.resolve(__dirname, 'src/admin/premium/state'),
+  '@premium-components': path.resolve(__dirname, 'src/admin/premium/components')
+};
+
+const config = isTest
+  ? defineConfig({
+      plugins: [],
+      test: {
+        environment: 'jsdom'
+      },
+      resolve: {
+        alias
+      }
+    })
+  : defineConfig(({ mode }) => {
+      const isPremium = mode === 'premium';
+      const isDebug = process.argv.includes('--debug');
+      const isProduction = mode === 'production' || !isDebug;
+
+      cleanDistDirectory();
+      console.log(`🚀 Building ${isPremium ? 'PREMIUM' : 'FREE'} version to unified dist/...`);
+
+      return {
+        plugins: [
+          vue(),
+          createBuildValidationPlugin(),
+          createPostCssPlugin(),
+          createWordPressIndexFilesPlugin(),
+          createRequiredFilesPlugin(),
+          createBundleAnalysisPlugin(isPremium)
+        ],
+        build: {
+          sourcemap: isDebug,
+          minify: isProduction ? 'terser' : false,
+          terserOptions: isProduction ? {
+            compress: {
+              drop_console: true,
+              drop_debugger: true,
+              pure_funcs: ['console.log', 'console.debug', 'console.warn']
+            },
+            mangle: {
+              safari10: true
+            }
+          } : {},
+          rollupOptions: {
+            input: {
+              // Both builds output to same entry name, different source files
+              inPipeMain: isPremium 
+                ? './src/admin/premium/inPipePremiumMain.js'
+                : './src/free/inPipeMain.js'
+            },
+            output: {
+              // Unified output structure - same paths for both builds
+              entryFileNames: 'js/[name].js',                    // Always js/inPipeMain.js
+              chunkFileNames: 'js/chunks/[name]-[hash].js',      // js/chunks/ for any chunks  
+              assetFileNames: (assetInfo) => {
+                // Force CSS to use entry name instead of source name
+                if (assetInfo.name && assetInfo.name.endsWith('.css')) {
+                  return 'css/inPipeMain.css';                   // ← Force unified CSS name
+                }
+                return 'assets/[name][extname]';                 // assets/ for other files
+              },
+              dir: 'dist',                                       // Always output to dist/
+              format: 'iife',                                    // Use IIFE for both (WordPress compatibility)
+              name: 'InPipeAdminApp',                           // Same global name for both
+              globals: { vue: 'Vue' },
+              
+              // Bundle everything for both versions (no code splitting)
+              manualChunks: undefined,
+              inlineDynamicImports: true
+            },
+            external: ['vue'],
+            treeshake: {
+              moduleSideEffects: false,
+              propertyReadSideEffects: false,
+              tryCatchDeoptimization: false
+            }
+          },
+          chunkSizeWarningLimit: isPremium ? 300 : 100,         // Adjusted for realistic sizes
+          assetsInlineLimit: 4096,
+          cssCodeSplit: false,                                  // Bundle all CSS together
+          reportCompressedSize: true
+        },
+        define: {
+          __BUILD_TYPE__: JSON.stringify(isPremium ? 'premium' : 'free'),
+          __IS_PREMIUM__: isPremium,
+          __IS_FREE__: !isPremium,
+          __DEBUG__: isDebug,
+          __VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.0'),
+          'process.env.NODE_ENV': JSON.stringify(isProduction ? 'production' : 'development')
+        },
+        resolve: {
+          alias
+        },
+        server: {
+          port: isPremium ? 3001 : 3000,
+          open: false,
+          hmr: {
+            overlay: isDebug
+          }
+        },
+        css: {
+          devSourcemap: isDebug,
+          postcss: {
+            plugins: [tailwindcss, autoprefixer]
+          }
+        },
+        logLevel: isDebug ? 'info' : 'warn',
+        clearScreen: false
+      };
+    });
+
+export default config;

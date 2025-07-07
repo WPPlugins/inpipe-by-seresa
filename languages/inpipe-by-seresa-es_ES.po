@@ -1,0 +1,1883 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: inPIPE by Seresa 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/inPIPE-free\n"
+"POT-Creation-Date: 2025-06-14 04:53:02+00:00\n"
+"PO-Revision-Date: 2024-03-20 12:00+0100\n"
+"Last-Translator: Seresa Team <support@seresa.io>\n"
+"Language-Team: Spanish <es@li.org>\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: WP-CLI 2.11.0\n"
+"X-Domain: inpipe-by-seresa\n"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:47
+msgid "Invalid or missing security token."
+msgstr "Token de seguridad inválido o faltante."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:75
+#: includes/core/class-inpipe-base-handler.php:379
+msgid "You do not have permission to access this endpoint."
+msgstr "No tienes permiso para acceder a este endpoint."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:152
+msgid "UTM logs retrieved successfully"
+msgstr "Registros UTM obtenidos exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:162
+msgid "Failed to fetch UTM logs"
+msgstr "Error al obtener los registros UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:204
+msgid "Subscription status retrieved successfully"
+msgstr "Estado de suscripción obtenido exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:214
+msgid "Failed to fetch subscription status"
+msgstr "Error al obtener el estado de suscripción"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:279
+msgid "Subscription verification code is required"
+msgstr "Se requiere el código de verificación de suscripción"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:331
+msgid "Subscription verified successfully"
+msgstr "Suscripción verificada exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:346
+msgid "Failed to verify subscription"
+msgstr "Error al verificar la suscripción"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:381
+msgid "Enable UTM Processing"
+msgstr "Activar el procesamiento de UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:188
+msgid "Version Information"
+msgstr "Información de la versión"
+
+#: includes/core/vue/inpipe-vue-translations.php:189
+msgid "Current Version:"
+msgstr "Versión actual:"
+
+#: includes/core/vue/inpipe-vue-translations.php:190
+msgid "inPIPE Free"
+msgstr "inPIPE Free"
+
+#: includes/core/vue/inpipe-vue-translations.php:191
+msgid "Available Features:"
+msgstr "Funciones disponibles:"
+
+#: includes/core/vue/inpipe-vue-translations.php:194
+msgid "UTM Parameter Generation"
+msgstr "Generación de parámetros UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:195
+msgid "UTM Code Storage"
+msgstr "Almacenamiento de códigos UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:196
+msgid "Basic URL Tracking"
+msgstr "Seguimiento básico de URL"
+
+#: includes/core/vue/inpipe-vue-translations.php:199
+msgid "Upgrade to Premium for advanced analytics, event tracking, and integration features."
+msgstr "Actualiza a Premium para obtener análisis avanzados, seguimiento de eventos y funciones de integración."
+
+#: includes/core/vue/inpipe-vue-translations.php:200
+msgid "Learn More About Premium"
+msgstr "Más información sobre Premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:364
+msgid "Invalid verification code provided"
+msgstr "Código de verificación inválido proporcionado"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:381
+msgid "Failed to parse site domain for verification"
+msgstr "Error al analizar el dominio del sitio para verificación"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:426
+msgid "Failed to connect to verification service: %s"
+msgstr "Error al conectar con el servicio de verificación: %s"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:442
+msgid "Empty response from verification service"
+msgstr "Respuesta vacía del servicio de verificación"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:451
+msgid "Response from verification service is too large"
+msgstr "La respuesta del servicio de verificación es demasiado grande"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:461
+msgid "Invalid response format from verification service"
+msgstr "Formato de respuesta inválido del servicio de verificación"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:476
+msgid "Verification failed"
+msgstr "Verificación fallida"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:499
+msgid "Subscription is not valid or has expired"
+msgstr "La suscripción no es válida o ha expirado"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:597
+msgid "Subscription key is invalid or not authorized for this domain"
+msgstr ""
+"La clave de suscripción es inválida o no está autorizada para este dominio"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:600
+msgid "Subscription not found. Please check your subscription key."
+msgstr ""
+"Suscripción no encontrada. Por favor, verifica tu clave de suscripción."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:603
+msgid ""
+"Verification service is temporarily unavailable. Please try again later."
+msgstr ""
+"El servicio de verificación no está disponible temporalmente. Por favor, "
+"inténtalo de nuevo más tarde."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:606
+msgid "Unexpected response from verification service (Code: %s)"
+msgstr "Respuesta inesperada del servicio de verificación (Código: %s)"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:615
+msgid "An error occurred during verification: %s"
+msgstr "Ocurrió un error durante la verificación: %s"
+
+#. translators: %s: Site name
+#: includes/core/api/class-inpipe-api-endpoints-free.php:643
+msgid "Subscription Verified - %s"
+msgstr "Suscripción Verificada - %s"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:685
+msgid "Invalid webhook signature"
+msgstr "Firma de webhook inválida"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:760
+msgid "Failed to process webhook"
+msgstr "Error al procesar webhook"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1077
+msgid "User must be logged in to continue premium workflow."
+msgstr "El usuario debe estar conectado para continuar con el flujo premium."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1087
+msgid "Missing workflow step."
+msgstr "Paso del flujo de trabajo faltante."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1097
+msgid "Premium workflow step updated successfully"
+msgstr "Paso del flujo premium actualizado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1108
+msgid "Failed to update premium workflow step"
+msgstr "Error al actualizar el paso del flujo premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1140
+msgid "Premium integration status retrieved successfully"
+msgstr "Estado de integración premium obtenido exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1151
+msgid "Failed to check premium integration status"
+msgstr "Error al verificar el estado de integración premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1179
+msgid "Premium capability status retrieved successfully"
+msgstr "Estado de capacidades premium obtenido exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1190
+msgid "Failed to check premium capability status"
+msgstr "Error al verificar el estado de capacidades premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1271
+msgid "Premium status retrieved successfully"
+msgstr "Estado premium obtenido exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1281
+msgid "Failed to fetch premium status"
+msgstr "Error al obtener el estado premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1315
+msgid "No active subscription found. Please verify your subscription first."
+msgstr ""
+"No se encontró suscripción activa. Por favor, verifica tu suscripción "
+"primero."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1325
+msgid "Your subscription is not active. Please verify your subscription first."
+msgstr ""
+"Tu suscripción no está activa. Por favor, verifica tu suscripción primero."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1335
+msgid "Download information is missing. Please verify your subscription again."
+msgstr ""
+"Falta información de descarga. Por favor, verifica tu suscripción nuevamente."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1349
+msgid ""
+"Download credentials are invalid. Please verify your subscription again."
+msgstr ""
+"Las credenciales de descarga son inválidas. Por favor, verifica tu "
+"suscripción nuevamente."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1360
+msgid ""
+"Download token has expired. Please verify your subscription again to refresh."
+msgstr ""
+"El token de descarga ha expirado. Por favor, verifica tu suscripción "
+"nuevamente para actualizar."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1378
+msgid "Subscription key is missing. Please verify your subscription again."
+msgstr ""
+"Falta la clave de suscripción. Por favor, verifica tu suscripción nuevamente."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1453
+msgid "Failed to download premium plugin: "
+msgstr "Error al descargar el plugin premium: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1469
+msgid "Failed to download premium plugin. Server returned: "
+msgstr "Error al descargar el plugin premium. El servidor devolvió: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1504
+msgid ""
+"WordPress uploads directory does not exist. Please check your site "
+"configuration."
+msgstr ""
+"El directorio de subidas de WordPress no existe. Por favor, verifica la "
+"configuración de tu sitio."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1516
+msgid ""
+"WordPress uploads directory is not writable. Please check your file "
+"permissions."
+msgstr ""
+"El directorio de subidas de WordPress no tiene permisos de escritura. Por "
+"favor, verifica los permisos de archivos."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1533
+msgid ""
+"Failed to create directory for premium package extraction. Please check your "
+"file permissions."
+msgstr ""
+"Error al crear el directorio para la extracción del paquete premium. Por "
+"favor, verifica los permisos de archivos."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1547
+msgid ""
+"Destination directory is not writable. Please check your file permissions."
+msgstr ""
+"El directorio de destino no tiene permisos de escritura. Por favor, verifica "
+"los permisos de archivos."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1575
+msgid "Filesystem credentials are required for installation."
+msgstr "Se requieren credenciales del sistema de archivos para la instalación."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1597
+msgid "Filesystem credentials are invalid."
+msgstr "Las credenciales del sistema de archivos son inválidas."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1623
+msgid "Filesystem credentials required but not available."
+msgstr ""
+"Se requieren credenciales del sistema de archivos pero no están disponibles."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1636
+msgid "WordPress filesystem initialization failed."
+msgstr "Falló la inicialización del sistema de archivos de WordPress."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1682
+msgid "Downloaded file is not a ZIP archive."
+msgstr "El archivo descargado no es un archivo ZIP."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1732
+msgid "Failed to unzip premium plugin: "
+msgstr "Error al descomprimir el plugin premium: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1854
+msgid ""
+"Plugin directory is not writable. Please check your file permissions before "
+"integrating premium features."
+msgstr ""
+"El directorio del plugin no tiene permisos de escritura. Por favor, verifica "
+"los permisos de archivos antes de integrar las funciones premium."
+
+#. translators: %s: directory path
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1871
+msgid ""
+"Critical plugin directory %s is not writable. Please check file permissions."
+msgstr ""
+"El directorio crítico del plugin %s no tiene permisos de escritura. Por "
+"favor, verifica los permisos de archivos."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1892
+msgid "Premium integrator class not found."
+msgstr "Clase integradora premium no encontrada."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1906
+msgid "Premium package directory not found after extraction."
+msgstr "Directorio del paquete premium no encontrado después de la extracción."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1935
+msgid "Premium package integration failed: "
+msgstr "Falló la integración del paquete premium: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:1981
+msgid "Premium installation validation failed: "
+msgstr "Falló la validación de instalación premium: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2018
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2020
+msgid "Premium package successfully integrated."
+msgstr "Paquete premium integrado exitosamente."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2030
+msgid "Failed to install premium plugin"
+msgstr "Error al instalar el plugin premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2162
+msgid "Premium features are integrated."
+msgstr "Las funciones premium están integradas."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2163
+msgid "Premium features are not integrated."
+msgstr "Las funciones premium no están integradas."
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2186
+msgid "Error checking premium integration status: "
+msgstr "Error al verificar el estado de integración premium: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2211
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2262
+msgid "Backup functionality not available"
+msgstr "La funcionalidad de respaldo no está disponible"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2230
+msgid "Backup created successfully"
+msgstr "Respaldo creado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2237
+msgid "Failed to create backup"
+msgstr "Error al crear respaldo"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2281
+msgid "Backup restored successfully"
+msgstr "Respaldo restaurado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2289
+msgid "Failed to restore backup"
+msgstr "Error al restaurar respaldo"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:2713
+msgid "REST API is working correctly"
+msgstr "La API REST está funcionando correctamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3075
+msgid "Missing critical premium directory: %s"
+msgstr "Falta directorio premium crítico: %s"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3115
+msgid "No premium files found in premium directory"
+msgstr "No se encontraron archivos premium en el directorio premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3146
+msgid "No premium classes found"
+msgstr "No se encontraron clases premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3208
+msgid "Failed to initialize filesystem API"
+msgstr "Error al inicializar la API del sistema de archivos"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3217
+msgid "WordPress filesystem not available"
+msgstr "Sistema de archivos de WordPress no disponible"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3245
+msgid "Premium directory exists but contains no PHP files"
+msgstr "El directorio premium existe pero no contiene archivos PHP"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3251
+msgid "Premium directory exists but is not readable"
+msgstr "El directorio premium existe pero no es legible"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3292
+msgid "Backup manager not found for rollback"
+msgstr "Gestor de respaldos no encontrado para reversión"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3342
+msgid "Rollback exception: %s"
+msgstr "Excepción de reversión: %s"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3380
+msgid "UTM data is required"
+msgstr "Se requieren datos UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3400
+msgid "UTM code saved successfully"
+msgstr "Código UTM guardado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3411
+msgid "Failed to save UTM code: "
+msgstr "Error al guardar código UTM: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3441
+msgid "UTM ID is required"
+msgstr "Se requiere ID UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3459
+msgid "UTM code deleted successfully"
+msgstr "Código UTM eliminado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3470
+msgid "Failed to delete UTM code: "
+msgstr "Error al eliminar código UTM: "
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3499
+msgid "UTM processing is currently disabled"
+msgstr "El procesamiento UTM está deshabilitado actualmente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3523
+msgid "UTM key is required"
+msgstr "Se requiere clave UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3536
+msgid "Invalid UTM key format"
+msgstr "Formato de clave UTM inválido"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3560
+msgid "Invalid or expired UTM key"
+msgstr "Clave UTM inválida o expirada"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3572
+msgid "UTM parameters decoded successfully"
+msgstr "Parámetros UTM decodificados exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3590
+msgid "Failed to decode UTM parameters"
+msgstr "Error al decodificar parámetros UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3638
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3654
+msgid "No UTM records found"
+msgstr "No se encontraron registros UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3703
+msgid "UTM records retrieved successfully"
+msgstr "Registros UTM obtenidos exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3714
+msgid "Failed to fetch UTM data"
+msgstr "Error al obtener datos UTM"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3748
+msgid "Plugin path is required"
+msgstr "Se requiere la ruta del plugin"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3763
+msgid "Premium activation request processed successfully"
+msgstr "Solicitud de activación premium procesada exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3774
+msgid "Failed to process premium activation"
+msgstr "Error al procesar la activación premium"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3805
+msgid "Verification failure handled successfully"
+msgstr "Fallo de verificación manejado exitosamente"
+
+#: includes/core/api/class-inpipe-api-endpoints-free.php:3820
+msgid "Failed to handle verification failure"
+msgstr "Error al manejar el fallo de verificación"
+
+#: includes/core/class-inpipe-base-handler.php:429
+msgid "Missing API key."
+msgstr "Falta la clave API."
+
+#: includes/core/class-inpipe-base-handler.php:438
+msgid "Invalid API key."
+msgstr "Clave API no válida."
+
+#: includes/core/class-inpipe-base-handler.php:449
+#: includes/core/class-inpipe-base-handler.php:506
+msgid "This request has already been processed."
+msgstr "Esta solicitud ya ha sido procesada."
+
+#: includes/core/class-inpipe-base-handler.php:475
+msgid "You do not have permission to perform this operation."
+msgstr "No tienes permiso para realizar esta operación."
+
+#: includes/core/class-inpipe-base-handler.php:486
+msgid "Missing authentication token."
+msgstr "Falta el token de autenticación."
+
+#: includes/core/class-inpipe-base-handler.php:494
+msgid "Invalid authentication token."
+msgstr "Token de autenticación no válido."
+
+#: includes/core/class-inpipe-feature-manager.php:117
+#: includes/core/vue/inpipe-vue-translations.php:37
+msgid "Connections"
+msgstr "Conexiones"
+
+#: includes/core/class-inpipe-feature-manager.php:118
+#: includes/core/vue/inpipe-vue-translations.php:38
+msgid "Event Management"
+msgstr "Gestión de Eventos"
+
+#: includes/core/class-inpipe-feature-manager.php:119
+#: includes/core/vue/inpipe-vue-translations.php:39
+msgid "Event Queue"
+msgstr "Cola de Eventos"
+
+#: includes/core/class-inpipe-feature-manager.php:120
+#: includes/core/vue/inpipe-vue-translations.php:40
+msgid "Event Usage"
+msgstr "Uso de Eventos"
+
+#: includes/core/class-inpipe-feature-manager.php:121
+msgid "UTM Logs"
+msgstr "Registros UTM"
+
+#: includes/core/class-inpipe-feature-manager.php:122
+#: includes/core/vue/inpipe-vue-translations.php:45
+msgid "Version Manager"
+msgstr "Gestor de Versiones"
+
+#: includes/core/class-inpipe-feature-manager.php:123
+msgid "Premium Support"
+msgstr "Soporte Premium"
+
+#: includes/core/class-inpipe-feature-manager.php:124
+msgid "BigQuery Integration"
+msgstr "Integración con BigQuery"
+
+#: includes/core/class-inpipe-feature-manager.php:125
+msgid "GA4 Integration"
+msgstr "Integración con GA4"
+
+#: includes/core/class-inpipe-feature-manager.php:126
+msgid "Facebook Ads Integration"
+msgstr "Integración con Facebook Ads"
+
+#: includes/core/class-inpipe-vue-admin.php:157
+msgid "inPIPE Analytics"
+msgstr "inPIPE Analytics"
+
+#: includes/core/class-inpipe-vue-admin.php:158
+msgid "inPIPE"
+msgstr "inPIPE"
+
+#: includes/core/class-inpipe-vue-admin.php:187
+msgid "You do not have sufficient permissions to access this page."
+msgstr "No tienes permisos suficientes para acceder a esta página."
+
+#: includes/core/class-inpipe-vue-admin.php:193
+msgid "Loading inPIPE Admin..."
+msgstr "Cargando inPIPE Admin..."
+
+#: includes/core/class-inpipe-vue-admin.php:282
+msgid "Overview"
+msgstr "Visión general"
+
+#: includes/core/class-inpipe-vue-admin.php:283
+msgid "InPIPE Analytics helps you track and analyze your WordPress site data."
+msgstr ""
+"InPIPE Analytics te ayuda a rastrear y analizar los datos de tu sitio "
+"WordPress."
+
+#: includes/core/vue/inpipe-vue-translations.php:36
+#: includes/core/vue/inpipe-vue-translations.php:162 inpipe-by-seresa.php:1126
+msgid "Settings"
+msgstr "Ajustes"
+
+#: includes/core/vue/inpipe-vue-translations.php:41
+msgid "UTM Coder"
+msgstr "Codificador UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:42
+msgid "Subscription"
+msgstr "Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:43
+msgid "License"
+msgstr "Licencia"
+
+#: includes/core/vue/inpipe-vue-translations.php:44
+msgid "Support"
+msgstr "Soporte"
+
+#: includes/core/vue/inpipe-vue-translations.php:53
+msgid "Access Denied"
+msgstr "Acceso Denegado"
+
+#: includes/core/vue/inpipe-vue-translations.php:54
+msgid "You don't have permission to perform this action."
+msgstr "No tienes permiso para realizar esta acción."
+
+#: includes/core/vue/inpipe-vue-translations.php:55
+msgid "Please use the main application interface."
+msgstr "Por favor, utiliza la interfaz principal de la aplicación."
+
+#: includes/core/vue/inpipe-vue-translations.php:56
+msgid "Loading..."
+msgstr "Cargando..."
+
+#: includes/core/vue/inpipe-vue-translations.php:57
+msgid "Save"
+msgstr "Guardar"
+
+#: includes/core/vue/inpipe-vue-translations.php:58
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: includes/core/vue/inpipe-vue-translations.php:59
+msgid "Edit"
+msgstr "Editar"
+
+#: includes/core/vue/inpipe-vue-translations.php:60
+msgid "Delete"
+msgstr "Eliminar"
+
+#: includes/core/vue/inpipe-vue-translations.php:61
+msgid "Copy"
+msgstr "Copiar"
+
+#: includes/core/vue/inpipe-vue-translations.php:62
+msgid "Copied!"
+msgstr "¡Copiado!"
+
+#: includes/core/vue/inpipe-vue-translations.php:63
+msgid "Reset"
+msgstr "Restablecer"
+
+#: includes/core/vue/inpipe-vue-translations.php:64
+msgid "Toggle Menu"
+msgstr "Alternar Menú"
+
+#: includes/core/vue/inpipe-vue-translations.php:69
+msgid "Reloading app..."
+msgstr "Recargando aplicación..."
+
+#: includes/core/vue/inpipe-vue-translations.php:71
+msgid "Subscription Status"
+msgstr "Estado de Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:72
+msgid "Premium"
+msgstr "Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:73
+msgid "Free"
+msgstr "Gratis"
+
+#: includes/core/vue/inpipe-vue-translations.php:79
+msgid "Error loading premium components"
+msgstr "Error al cargar componentes premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:80
+msgid "Failed to fetch plugin statistics"
+msgstr "Error al obtener estadísticas del plugin"
+
+#: includes/core/vue/inpipe-vue-translations.php:81
+msgid "This feature is only available in premium version"
+msgstr "Esta función solo está disponible en la versión premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:82
+msgid "Please check your input and try again"
+msgstr "Por favor, verifica tu entrada e inténtalo de nuevo"
+
+#: includes/core/vue/inpipe-vue-translations.php:83
+msgid "Server error occurred. Please try again later"
+msgstr "Ocurrió un error del servidor. Por favor, inténtalo más tarde"
+
+#: includes/core/vue/inpipe-vue-translations.php:84
+msgid "Network connection error. Please check your connection"
+msgstr "Error de conexión de red. Por favor, verifica tu conexión"
+
+#: includes/core/vue/inpipe-vue-translations.php:90
+msgid "Unlock Premium Features"
+msgstr "Desbloquear Funciones Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:91
+msgid ""
+"Upgrade to Premium for server side advanced tracking into multiple endPIPEs "
+"and more."
+msgstr ""
+"Actualiza a Premium para seguimiento avanzado del lado del servidor en "
+"múltiples endPIPEs y más."
+
+#: includes/core/vue/inpipe-vue-translations.php:92
+msgid "Upgrade Now"
+msgstr "Actualizar Ahora"
+
+#: includes/core/vue/inpipe-vue-translations.php:93
+msgid "Upgrade to inPIPE Premium"
+msgstr "Actualizar a inPIPE Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:96
+msgid "Premium features include:"
+msgstr "Las funciones premium incluyen:"
+
+#: includes/core/vue/inpipe-vue-translations.php:97
+msgid "Full Transmute Engine™ Service"
+msgstr "Servicio completo de Transmute Engine™"
+
+#: includes/core/vue/inpipe-vue-translations.php:98
+msgid "First party event tracking server"
+msgstr "Servidor de seguimiento de eventos de primera parte"
+
+#: includes/core/vue/inpipe-vue-translations.php:99
+msgid "Track events into multiple endPIPEs - GA4, FB Ads and more"
+msgstr "Seguimiento de eventos en múltiples endPIPEs - GA4, FB Ads y más"
+
+#: includes/core/vue/inpipe-vue-translations.php:100
+msgid "Advanced Connections Management"
+msgstr "Gestión Avanzada de Conexiones"
+
+#: includes/core/vue/inpipe-vue-translations.php:101
+msgid "Event Queue and Processing"
+msgstr "Cola y Procesamiento de Eventos"
+
+#: includes/core/vue/inpipe-vue-translations.php:102
+msgid "Usage Analytics and Statistics"
+msgstr "Estadísticas y Análisis de Uso"
+
+#: includes/core/vue/inpipe-vue-translations.php:105
+msgid "Enter your license key"
+msgstr "Introduce tu clave de licencia"
+
+#: includes/core/vue/inpipe-vue-translations.php:106
+msgid "If you already purchased a premium license, enter it below:"
+msgstr "Si ya compraste una licencia premium, introdúcela a continuación:"
+
+#: includes/core/vue/inpipe-vue-translations.php:107
+msgid "XXXX-XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX-XXXX"
+
+#: includes/core/vue/inpipe-vue-translations.php:108
+msgid "Activate"
+msgstr "Activar"
+
+#: includes/core/vue/inpipe-vue-translations.php:111
+msgid "Ready to upgrade?"
+msgstr "¿Listo para actualizar?"
+
+#: includes/core/vue/inpipe-vue-translations.php:112
+msgid "Visit our website to purchase a premium license:"
+msgstr "Visita nuestro sitio web para comprar una licencia premium:"
+
+#: includes/core/vue/inpipe-vue-translations.php:113
+msgid "Purchase Premium"
+msgstr "Comprar Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:114
+msgid "Already have a license?"
+msgstr "¿Ya tienes una licencia?"
+
+#: includes/core/vue/inpipe-vue-translations.php:115
+msgid "Enter it here"
+msgstr "Introdúcela aquí"
+
+#: includes/core/vue/inpipe-vue-translations.php:118
+msgid "Installing Premium..."
+msgstr "Instalando Premium..."
+
+#: includes/core/vue/inpipe-vue-translations.php:119
+msgid "Verifying license..."
+msgstr "Verificando licencia..."
+
+#: includes/core/vue/inpipe-vue-translations.php:120
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:64
+msgid "Downloading premium package..."
+msgstr "Descargando paquete premium..."
+
+#: includes/core/vue/inpipe-vue-translations.php:121
+msgid "Installing premium features..."
+msgstr "Instalando funciones premium..."
+
+#: includes/core/vue/inpipe-vue-translations.php:122
+msgid "Setting up database..."
+msgstr "Configurando base de datos..."
+
+#: includes/core/vue/inpipe-vue-translations.php:123
+msgid "Activation complete!"
+msgstr "¡Activación completa!"
+
+#: includes/core/vue/inpipe-vue-translations.php:126
+msgid "Premium features are now active!"
+msgstr "¡Las funciones premium ya están activas!"
+
+#: includes/core/vue/inpipe-vue-translations.php:127
+msgid "All premium features are now available."
+msgstr "Todas las funciones premium están ahora disponibles."
+
+#: includes/core/vue/inpipe-vue-translations.php:128
+msgid "Reload to start using Premium"
+msgstr "Recarga para empezar a usar Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:131
+msgid "Need a license?"
+msgstr "¿Necesitas una licencia?"
+
+#: includes/core/vue/inpipe-vue-translations.php:132
+msgid "I have a license key"
+msgstr "Tengo una clave de licencia"
+
+#: includes/core/vue/inpipe-vue-translations.php:135
+msgid "Upgrade options"
+msgstr "Opciones de actualización"
+
+#: includes/core/vue/inpipe-vue-translations.php:136
+msgid "Activating license..."
+msgstr "Activando licencia..."
+
+#: includes/core/vue/inpipe-vue-translations.php:137
+msgid "License activated successfully!"
+msgstr "¡Licencia activada con éxito!"
+
+#: includes/core/vue/inpipe-vue-translations.php:138
+msgid "License activation failed"
+msgstr "Activación de licencia fallida"
+
+#: includes/core/vue/inpipe-vue-translations.php:139
+msgid "Invalid or expired license key."
+msgstr "Clave de licencia no válida o caducada."
+
+#: includes/core/vue/inpipe-vue-translations.php:140
+msgid "Error during license activation"
+msgstr "Error durante la activación de la licencia"
+
+#: includes/core/vue/inpipe-vue-translations.php:141
+msgid "An error occurred. Please try again."
+msgstr "Ocurrió un error. Por favor, inténtalo de nuevo."
+
+#: includes/core/vue/inpipe-vue-translations.php:142
+msgid "Premium features installed successfully!"
+msgstr "¡Funciones premium instaladas exitosamente!"
+
+#: includes/core/vue/inpipe-vue-translations.php:143
+msgid "Reloading page..."
+msgstr "Recargando página..."
+
+#: includes/core/vue/inpipe-vue-translations.php:147
+msgid "Premium Feature: Connections"
+msgstr "Función Premium: Conexiones"
+
+#: includes/core/vue/inpipe-vue-translations.php:148
+msgid "Premium Feature: Event Management"
+msgstr "Función Premium: Gestión de Eventos"
+
+#: includes/core/vue/inpipe-vue-translations.php:149
+msgid "Premium Feature: Event Queue"
+msgstr "Función Premium: Cola de Eventos"
+
+#: includes/core/vue/inpipe-vue-translations.php:150
+msgid "Premium Feature: Event Usage"
+msgstr "Función Premium: Uso de Eventos"
+
+#: includes/core/vue/inpipe-vue-translations.php:151
+msgid "Premium Feature: UTM Logs"
+msgstr "Función Premium: Registros UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:152
+msgid "Premium Feature: Support"
+msgstr "Función Premium: Soporte"
+
+#: includes/core/vue/inpipe-vue-translations.php:153
+msgid "Premium Feature: Version Manager"
+msgstr "Función Premium: Gestor de Versiones"
+
+#: includes/core/vue/inpipe-vue-translations.php:154
+msgid "This feature is available in the premium version."
+msgstr "Esta función está disponible en la versión premium."
+
+#: includes/core/vue/inpipe-vue-translations.php:163
+msgid "Configure your inPIPE plugin settings"
+msgstr "Configura los ajustes de tu plugin inPIPE"
+
+#: includes/core/vue/inpipe-vue-translations.php:164
+msgid "Welcome to inPIPE!"
+msgstr "¡Bienvenido a inPIPE!"
+
+#: includes/core/vue/inpipe-vue-translations.php:165
+msgid "Seresa inPIPE is now activated and working for you."
+msgstr "Seresa inPIPE está ahora activado y funcionando para ti."
+
+#: includes/core/vue/inpipe-vue-translations.php:166
+msgid "Switch ON/OFF advanced UTM parameter processing below."
+msgstr ""
+"Activar/Desactivar el procesamiento avanzado de parámetros UTM a "
+"continuación."
+
+#: includes/core/vue/inpipe-vue-translations.php:167
+msgid ""
+"When ON, any incoming coded parameter string will be auto-decoded, ensuring "
+"decoded UTM and tracking values are sent properly to existing services like "
+"GA4."
+msgstr ""
+"Cuando está activado, cualquier cadena de parámetros codificada entrante "
+"será auto-decodificada, asegurando que los valores UTM y de seguimiento "
+"decodificados se envíen correctamente a servicios existentes como GA4."
+
+#: includes/core/vue/inpipe-vue-translations.php:168
+msgid "Seresa - The Home of Transmute Engine™"
+msgstr "Seresa - El Hogar del Motor Transmute™"
+
+#: includes/core/vue/inpipe-vue-translations.php:169
+msgid "Created by Marketers FOR Marketers."
+msgstr "Creado por Especialistas en Marketing PARA Especialistas en Marketing."
+
+#: includes/core/vue/inpipe-vue-translations.php:171
+msgid "UTM Processing Settings"
+msgstr "Configuración de procesamiento UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:172
+msgid "Configure how UTM parameters are processed in your WordPress site"
+msgstr "Configure cómo se procesan los parámetros UTM en su sitio WordPress"
+
+#: includes/core/vue/inpipe-vue-translations.php:174
+msgid "Process Coded UTMs"
+msgstr "Procesar UTMs Codificados"
+
+#: includes/core/vue/inpipe-vue-translations.php:175
+msgid "Enable or disable automatic processing of coded UTM parameters"
+msgstr ""
+"Habilitar o deshabilitar el procesamiento automático de parámetros UTM "
+"codificados"
+
+#: includes/core/vue/inpipe-vue-translations.php:176
+msgid "When switched on incoming UTM's will be processed automatically"
+msgstr "Cuando esté activado, los UTM entrantes se procesarán automáticamente"
+
+#: includes/core/vue/inpipe-vue-translations.php:177
+msgid "Loading settings..."
+msgstr "Cargando ajustes..."
+
+#: includes/core/vue/inpipe-vue-translations.php:178
+msgid "Please add a new UTM parameter in the UTM Coder to get started"
+msgstr ""
+"Por favor, añade un nuevo parámetro UTM en el Codificador UTM para comenzar"
+
+#: includes/core/vue/inpipe-vue-translations.php:179
+msgid "UTM processing has been enabled."
+msgstr "El procesamiento de UTM ha sido habilitado."
+
+#: includes/core/vue/inpipe-vue-translations.php:180
+msgid "UTM processing has been disabled."
+msgstr "El procesamiento de UTM ha sido deshabilitado."
+
+#: includes/core/vue/inpipe-vue-translations.php:181
+msgid "At least one UTM parameter is needed"
+msgstr "Se necesita al menos un parámetro UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:182
+#: includes/core/vue/inpipe-vue-translations.php:322
+msgid "Failed to load settings. Please refresh the page."
+msgstr "Error al cargar ajustes. Por favor, actualiza la página."
+
+#: includes/core/vue/inpipe-vue-translations.php:183
+msgid "Error saving settings. Please try again later."
+msgstr "Error al guardar ajustes. Por favor, inténtalo más tarde."
+
+#: includes/core/vue/inpipe-vue-translations.php:184
+msgid "Could not load UTM records. Please refresh and try again."
+msgstr ""
+"No se pudieron cargar los registros UTM. Por favor, actualiza la página e "
+"inténtalo de nuevo."
+
+#: includes/core/vue/inpipe-vue-translations.php:189
+msgid "Subscription Management"
+msgstr "Gestión de Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:190
+msgid "Manage your Seresa inPIPE subscription details"
+msgstr "Gestiona los detalles de tu suscripción a Seresa inPIPE"
+
+#: includes/core/vue/inpipe-vue-translations.php:191
+msgid "View and control your current subscription information"
+msgstr "Ver y controlar tu información de suscripción actual"
+
+#: includes/core/vue/inpipe-vue-translations.php:192
+msgid "Secure and streamline your subscription management!"
+msgstr "¡Asegura y agiliza la gestión de tu suscripción!"
+
+#: includes/core/vue/inpipe-vue-translations.php:193
+msgid "Loading subscription information..."
+msgstr "Cargando información de suscripción..."
+
+#: includes/core/vue/inpipe-vue-translations.php:194
+msgid "Installing Premium Package"
+msgstr "Instalando Paquete Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:197
+msgid "Subscription Key"
+msgstr "Clave de Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:198
+msgid "Your Subscription Key"
+msgstr "Tu Clave de Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:199
+msgid "Copy Key"
+msgstr "Copiar Clave"
+
+#: includes/core/vue/inpipe-vue-translations.php:200
+msgid "Key copied to clipboard"
+msgstr "Clave copiada al portapapeles"
+
+#: includes/core/vue/inpipe-vue-translations.php:204
+msgid "Active"
+msgstr "Activa"
+
+#: includes/core/vue/inpipe-vue-translations.php:205
+msgid "Inactive"
+msgstr "Inactiva"
+
+#: includes/core/vue/inpipe-vue-translations.php:206
+msgid "Expired"
+msgstr "Caducada"
+
+#: includes/core/vue/inpipe-vue-translations.php:210
+msgid "Activate Your Subscription"
+msgstr "Activa Tu Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:211
+msgid "Enter your subscription key:"
+msgstr "Introduce tu clave de suscripción:"
+
+#: includes/core/vue/inpipe-vue-translations.php:212
+msgid "Enter Your Seresa inPIPE Subscription Key"
+msgstr "Introduce Tu Clave de Suscripción Seresa inPIPE"
+
+#: includes/core/vue/inpipe-vue-translations.php:213
+msgid "Activate Subscription"
+msgstr "Activar Suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:214
+msgid "Verifying..."
+msgstr "Verificando..."
+
+#: includes/core/vue/inpipe-vue-translations.php:215
+msgid "Activating..."
+msgstr "Activando..."
+
+#: includes/core/vue/inpipe-vue-translations.php:219
+msgid "Please enter a subscription code."
+msgstr "Por favor, introduce un código de suscripción."
+
+#: includes/core/vue/inpipe-vue-translations.php:220
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:134
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:195
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:258
+msgid "Invalid subscription code format."
+msgstr "Formato de código de suscripción no válido."
+
+#: includes/core/vue/inpipe-vue-translations.php:221
+msgid "Server error occurred during verification"
+msgstr "Ocurrió un error del servidor durante la verificación"
+
+#: includes/core/vue/inpipe-vue-translations.php:222
+msgid "Could not connect to verification server"
+msgstr "No se pudo conectar al servidor de verificación"
+
+#: includes/core/vue/inpipe-vue-translations.php:226
+msgid "Subscription key copied to clipboard"
+msgstr "Clave de suscripción copiada al portapapeles"
+
+#: includes/core/vue/inpipe-vue-translations.php:227
+msgid "Failed to copy subscription key"
+msgstr "Error al copiar la clave de suscripción"
+
+#: includes/core/vue/inpipe-vue-translations.php:228
+msgid "Subscription code verified successfully!"
+msgstr "¡Código de suscripción verificado exitosamente!"
+
+#: includes/core/vue/inpipe-vue-translations.php:229
+msgid "Verifying subscription code..."
+msgstr "Verificando código de suscripción..."
+
+#: includes/core/vue/inpipe-vue-translations.php:230
+msgid "Failed to verify premium status. Please refresh the page."
+msgstr "Error al verificar el estado premium. Por favor, actualiza la página."
+
+#: includes/core/vue/inpipe-vue-translations.php:231
+msgid "Subscription information refreshed"
+msgstr "Información de suscripción actualizada"
+
+#: includes/core/vue/inpipe-vue-translations.php:235
+msgid "An unexpected error occurred during verification."
+msgstr "Ocurrió un error inesperado durante la verificación."
+
+#: includes/core/vue/inpipe-vue-translations.php:236
+msgid "Invalid subscription key"
+msgstr "Clave de suscripción no válida"
+
+#: includes/core/vue/inpipe-vue-translations.php:237
+msgid "Subscription key has expired"
+msgstr "La clave de suscripción ha caducado"
+
+#: includes/core/vue/inpipe-vue-translations.php:238
+msgid "Failed to check installation status."
+msgstr "Error al verificar el estado de instalación."
+
+#: includes/core/vue/inpipe-vue-translations.php:239
+msgid "Network error, please check your connection"
+msgstr "Error de red, por favor verifica tu conexión"
+
+#: includes/core/vue/inpipe-vue-translations.php:240
+msgid "Request timed out, please try again"
+msgstr "La solicitud agotó el tiempo de espera, por favor inténtalo de nuevo"
+
+#: includes/core/vue/inpipe-vue-translations.php:241
+msgid "Subscription activation failed"
+msgstr "Activación de suscripción fallida"
+
+#: includes/core/vue/inpipe-vue-translations.php:247
+msgid "UTM Parameter Generator"
+msgstr "Generador de Parámetros UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:248
+msgid "Generate and encode your UTM URL tracking parameters."
+msgstr "Genera y codifica tus parámetros de seguimiento de URL UTM."
+
+#: includes/core/vue/inpipe-vue-translations.php:249
+msgid ""
+"Build your marketing URLs with correct UTM parameters for better analytics "
+"tracking."
+msgstr ""
+"Construye tus URLs de marketing con parámetros UTM correctos para un mejor "
+"seguimiento analítico."
+
+#: includes/core/vue/inpipe-vue-translations.php:250
+msgid "Optimize your campaign tracking!"
+msgstr "¡Optimiza el seguimiento de tu campaña!"
+
+#: includes/core/vue/inpipe-vue-translations.php:252
+msgid "UTM Generator"
+msgstr "Generador UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:253
+msgid "UTM Code Activities"
+msgstr "Actividades de Código UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:256
+msgid "Generated URLs"
+msgstr "URLs Generadas"
+
+#: includes/core/vue/inpipe-vue-translations.php:257
+msgid "View and copy your generated tracking URLs"
+msgstr "Ver y copiar tus URLs de seguimiento generadas"
+
+#: includes/core/vue/inpipe-vue-translations.php:258
+msgid "Save UTM"
+msgstr "Guardar UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:259
+msgid "UTM URL Saved Successfully!"
+msgstr "¡URL UTM Guardada con Éxito!"
+
+#: includes/core/vue/inpipe-vue-translations.php:260
+msgid "Generated URL"
+msgstr "URL Generada"
+
+#: includes/core/vue/inpipe-vue-translations.php:261
+msgid "Coded UTM URL"
+msgstr "URL UTM Codificada"
+
+#: includes/core/vue/inpipe-vue-translations.php:262
+msgid "Add UTM parameters to generate a URL"
+msgstr "Añade parámetros UTM para generar una URL"
+
+#: includes/core/vue/inpipe-vue-translations.php:263
+msgid "Add UTM parameters to generate a coded URL"
+msgstr "Añade parámetros UTM para generar una URL codificada"
+
+#: includes/core/vue/inpipe-vue-translations.php:267
+msgid "UTM Parameters"
+msgstr "Parámetros UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:268
+msgid "Configure your UTM tracking parameters"
+msgstr "Configura tus parámetros de seguimiento UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:269
+msgid "Reset All"
+msgstr "Restablecer Todo"
+
+#: includes/core/vue/inpipe-vue-translations.php:270
+msgid "Use Dropdown"
+msgstr "Usar Desplegable"
+
+#: includes/core/vue/inpipe-vue-translations.php:271
+msgid "Manual Input"
+msgstr "Entrada Manual"
+
+#: includes/core/vue/inpipe-vue-translations.php:275
+msgid "Custom Parameters"
+msgstr "Parámetros Personalizados"
+
+#: includes/core/vue/inpipe-vue-translations.php:276
+msgid "Add additional tracking parameters"
+msgstr "Añadir parámetros de seguimiento adicionales"
+
+#: includes/core/vue/inpipe-vue-translations.php:277
+msgid "Add Custom Parameter"
+msgstr "Añadir Parámetro Personalizado"
+
+#: includes/core/vue/inpipe-vue-translations.php:278
+msgid "Maximum 3 custom parameters allowed"
+msgstr "Máximo 3 parámetros personalizados permitidos"
+
+#: includes/core/vue/inpipe-vue-translations.php:279
+msgid "Parameter key"
+msgstr "Clave de parámetro"
+
+#: includes/core/vue/inpipe-vue-translations.php:280
+msgid "Parameter value"
+msgstr "Valor de parámetro"
+
+#: includes/core/vue/inpipe-vue-translations.php:284
+msgid "Stored UTM URLs"
+msgstr "URLs UTM Almacenadas"
+
+#: includes/core/vue/inpipe-vue-translations.php:285
+msgid "Previously generated UTM URLs"
+msgstr "URLs UTM generadas previamente"
+
+#: includes/core/vue/inpipe-vue-translations.php:286
+msgid "🔴 To activate UTM processing, switch ON in the Settings tab"
+msgstr "🔴 Para activar el procesamiento UTM, actívalo en la pestaña Ajustes"
+
+#: includes/core/vue/inpipe-vue-translations.php:287
+msgid "No stored UTM URLs found. Generate a new one to get started."
+msgstr ""
+"No se encontraron URLs UTM almacenadas. Genera una nueva para comenzar."
+
+#: includes/core/vue/inpipe-vue-translations.php:288
+msgid ""
+"And when you are ready, switch ON the UTM processing in the Settings tab."
+msgstr ""
+"Y cuando estés listo, activa el procesamiento UTM en la pestaña Ajustes."
+
+#: includes/core/vue/inpipe-vue-translations.php:289
+msgid "Full URL:"
+msgstr "URL completa:"
+
+#: includes/core/vue/inpipe-vue-translations.php:290
+msgid "Coded URL:"
+msgstr "URL codificada:"
+
+#: includes/core/vue/inpipe-vue-translations.php:291
+msgid "Created:"
+msgstr "Creada:"
+
+#: includes/core/vue/inpipe-vue-translations.php:292
+msgid "Are you sure you want to delete this UTM URL?"
+msgstr "¿Estás seguro de que quieres eliminar esta URL UTM?"
+
+#: includes/core/vue/inpipe-vue-translations.php:293
+#: includes/core/vue/inpipe-vue-translations.php:311
+msgid "UTM URL deleted successfully"
+msgstr "URL UTM eliminada con éxito"
+
+#: includes/core/vue/inpipe-vue-translations.php:297
+msgid "UTM Logs - Premium Feature"
+msgstr "Registros UTM - Función Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:298
+msgid "This feature is available in InPIPE Premium"
+msgstr "Esta función está disponible en InPIPE Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:299
+msgid "Upgrade to Premium to access UTM tracking logs and advanced analytics."
+msgstr ""
+"Actualiza a Premium para acceder a los registros de seguimiento UTM y "
+"análisis avanzados."
+
+#: includes/core/vue/inpipe-vue-translations.php:300
+msgid ""
+"Premium comes with our full Transmute Engine™ server side tracking service."
+msgstr ""
+"Premium viene con nuestro servicio completo de seguimiento del lado del "
+"servidor Transmute Engine™."
+
+#: includes/core/vue/inpipe-vue-translations.php:301
+msgid "With UTM Logs, you can:"
+msgstr "Con Registros UTM, puedes:"
+
+#: includes/core/vue/inpipe-vue-translations.php:302
+msgid "Track and store all UTM parameters from incoming traffic"
+msgstr "Rastrear y almacenar todos los parámetros UTM del tráfico entrante"
+
+#: includes/core/vue/inpipe-vue-translations.php:303
+msgid "View detailed logs of all UTM-tagged visits"
+msgstr "Ver registros detallados de todas las visitas etiquetadas con UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:304
+msgid "Filter and search by campaign, source, medium and more"
+msgstr "Filtrar y buscar por campaña, fuente, medio y más"
+
+#: includes/core/vue/inpipe-vue-translations.php:305
+msgid "Back to UTM Generator"
+msgstr "Volver al Generador UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:306
+msgid "Upgrade to Premium"
+msgstr "Actualizar a Premium"
+
+#: includes/core/vue/inpipe-vue-translations.php:310
+msgid "UTM Saved"
+msgstr "UTM Guardado"
+
+#: includes/core/vue/inpipe-vue-translations.php:312
+msgid "UTM parameters loaded for editing."
+msgstr "Parámetros UTM cargados para edición."
+
+#: includes/core/vue/inpipe-vue-translations.php:313
+msgid "URL copied to clipboard"
+msgstr "URL copiada al portapapeles"
+
+#: includes/core/vue/inpipe-vue-translations.php:314
+msgid "Failed to copy URL"
+msgstr "Error al copiar URL"
+
+#: includes/core/vue/inpipe-vue-translations.php:315
+msgid "Maximum 3 custom parameters allowed."
+msgstr "Máximo 3 parámetros personalizados permitidos."
+
+#: includes/core/vue/inpipe-vue-translations.php:316
+msgid "All parameters cleared."
+msgstr "Todos los parámetros borrados."
+
+#: includes/core/vue/inpipe-vue-translations.php:317
+msgid "UTM Processing has been switched OFF"
+msgstr "El procesamiento UTM ha sido DESACTIVADO"
+
+#: includes/core/vue/inpipe-vue-translations.php:318
+msgid "Failed to save UTM URL - try again"
+msgstr "Error al guardar URL UTM - inténtalo de nuevo"
+
+#: includes/core/vue/inpipe-vue-translations.php:319
+msgid "Failed to load stored UTM URLs"
+msgstr "Error al cargar URLs UTM almacenadas"
+
+#: includes/core/vue/inpipe-vue-translations.php:320
+msgid "Failed to delete UTM URL"
+msgstr "Error al eliminar URL UTM"
+
+#: includes/core/vue/inpipe-vue-translations.php:321
+msgid "Error initializing UTM Coder. Please refresh the page."
+msgstr ""
+"Error al inicializar el Codificador UTM. Por favor, actualiza la página."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:93
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:294
+msgid "You do not have sufficient permissions to perform this action."
+msgstr "No tienes permisos suficientes para realizar esta acción."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:102
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:310
+msgid "WordPress filesystem not available."
+msgstr "Sistema de archivos de WordPress no disponible."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:122
+msgid "WordPress uploads directory does not exist."
+msgstr "El directorio de subidas de WordPress no existe."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:129
+msgid "WordPress uploads directory is not writable."
+msgstr "El directorio de subidas de WordPress no tiene permisos de escritura."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:141
+msgid "Could not create backup parent directory."
+msgstr "No se pudo crear el directorio padre de respaldos."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:150
+msgid "Backup parent directory is not writable."
+msgstr "El directorio padre de respaldos no tiene permisos de escritura."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:170
+msgid "Could not create backup directory."
+msgstr "No se pudo crear el directorio de respaldo."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:181
+msgid "Created backup directory is not writable."
+msgstr "El directorio de respaldos creado no tiene permisos de escritura."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:225
+msgid "Dist directory not found in plugin."
+msgstr "Directorio dist no encontrado en el plugin."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:229
+msgid "Could not create dist backup directory."
+msgstr "No se pudo crear el directorio de respaldo dist."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:254
+msgid "Includes directory not found in plugin."
+msgstr "Directorio includes no encontrado en el plugin."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:275
+msgid "Could not write manifest file."
+msgstr "No se pudo escribir el archivo de manifiesto."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:306
+msgid "Security check failed."
+msgstr "La comprobación de seguridad ha fallado."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:317
+msgid "No backup found for rollback."
+msgstr "No se encontró respaldo para restaurar."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:322
+msgid "Backup directory not found."
+msgstr "Directorio de respaldo no encontrado."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:362
+msgid "Dist folder not found in backup."
+msgstr "Carpeta dist no encontrada en el respaldo."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:392
+msgid "Free files manifest not found in backup."
+msgstr "Manifiesto de archivos gratuitos no encontrado en el respaldo."
+
+#: includes/free/premium-upgrade/class-inpipe-backup-manager.php:399
+msgid "Invalid manifest file format."
+msgstr "Formato de archivo de manifiesto no válido."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:43
+msgid "You do not have permission to install plugins."
+msgstr "No tienes permiso para instalar plugins."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:57
+msgid "Subscription code is required."
+msgstr "Se requiere código de suscripción."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:106
+msgid "Connecting to download server..."
+msgstr "Conectando al servidor de descarga..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:121
+msgid "No valid subscription code found."
+msgstr "No se encontró un código de suscripción válido."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:156
+msgid "Package downloaded. Awaiting installation confirmation."
+msgstr "Paquete descargado. Esperando confirmación de instalación."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:185
+msgid "Requesting premium package..."
+msgstr "Solicitando paquete premium..."
+
+#. translators: %1$d: current retry attempt number, %2$d: maximum retry
+#. attempts
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:244
+msgid "Retrying download (attempt %1$d of %2$d)..."
+msgstr "Reintentando descarga (intento %1$d de %2$d)..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:261
+msgid "Downloading package..."
+msgstr "Descargando paquete..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:311
+msgid ""
+"Premium package not found. Please verify your subscription code and try "
+"again."
+msgstr ""
+"Paquete premium no encontrado. Por favor, verifica tu código de suscripción "
+"e inténtalo de nuevo."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:317
+msgid "Access denied. Please verify your subscription code and try again."
+msgstr ""
+"Acceso denegado. Por favor, verifica tu código de suscripción e inténtalo de "
+"nuevo."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:323
+msgid ""
+"Unauthorized access. Please verify your subscription code and try again."
+msgstr ""
+"Acceso no autorizado. Por favor, verifica tu código de suscripción e "
+"inténtalo de nuevo."
+
+#. translators: %d: HTTP response code
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:335
+msgid "Server error (HTTP %d). Please try again later."
+msgstr "Error del servidor (HTTP %d). Por favor, inténtalo de nuevo más tarde."
+
+#. translators: %d: HTTP response code
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:345
+msgid "Failed to download package. Server response: %d"
+msgstr "Error al descargar el paquete. Respuesta del servidor: %d"
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:379
+msgid ""
+"This may indicate a network connectivity issue or server configuration "
+"problem."
+msgstr ""
+"Esto puede indicar un problema de conectividad de red o configuración del "
+"servidor."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:381
+msgid "Please check your server's outgoing connection and SSL configuration."
+msgstr ""
+"Por favor, verifica la conexión saliente de tu servidor y la configuración "
+"SSL."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:389
+msgid "Package download failed or invalid path."
+msgstr "La descarga del paquete falló o la ruta no es válida."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:397
+msgid "Downloaded package is empty (0 bytes)."
+msgstr "El paquete descargado está vacío (0 bytes)."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:451
+msgid "Package not found. Please try again."
+msgstr "Paquete no encontrado. Por favor inténtalo de nuevo."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:463
+msgid "Installing premium package..."
+msgstr "Instalando paquete premium..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:489
+msgid "Integrating premium features..."
+msgstr "Integrando funciones premium..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:517
+msgid "Premium installation complete!"
+msgstr "¡Instalación premium completada!"
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:521
+msgid "Premium successfully installed"
+msgstr "Premium instalado con éxito"
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:540
+msgid "Package file not found."
+msgstr "Archivo de paquete no encontrado."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:545
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:629
+msgid "Invalid package format. Expected ZIP file."
+msgstr "Formato de paquete inválido. Se espera un archivo ZIP."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:551
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:71
+msgid "Could not initialize WordPress filesystem."
+msgstr "No se pudo inicializar el sistema de archivos de WordPress."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:569
+msgid "Could not create temporary directory."
+msgstr "No se pudo crear el directorio temporal."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:619
+msgid "Invalid package path provided."
+msgstr "Ruta de paquete inválida proporcionada."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:624
+msgid "Installation package not found or not readable."
+msgstr "Paquete de instalación no encontrado o no legible."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:635
+msgid "Package size is outside acceptable limits."
+msgstr "El tamaño del paquete está fuera de los límites aceptables."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:672
+msgid "Unpacking and installing premium package..."
+msgstr "Descomprimiendo e instalando paquete premium..."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:708
+msgid ""
+"Premium package installation failed. Please check error logs for details."
+msgstr ""
+"La instalación del paquete premium falló. Por favor, revise los registros de "
+"errores para más detalles."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:717
+msgid ""
+"Installation completed but plugin files were not found in the expected "
+"location."
+msgstr ""
+"Instalación completada pero no se encontraron los archivos del plugin en la "
+"ubicación esperada."
+
+#: includes/free/premium-upgrade/class-inpipe-package-installer.php:733
+msgid "Premium plugin files not found."
+msgstr "Archivos del plugin premium no encontrados."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:60
+msgid "Invalid premium package location."
+msgstr "Ubicación del paquete premium inválida."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:64
+msgid "Invalid premium package directory."
+msgstr "Directorio del paquete premium inválido."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:76
+msgid "Plugin file reference not defined."
+msgstr "Referencia del archivo del plugin no definida."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:102
+msgid "Premium features successfully integrated."
+msgstr "Características premium integradas exitosamente."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:130
+msgid "Invalid directory path."
+msgstr "Ruta de directorio inválida."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:256
+msgid ""
+"Premium includes directory not found in package. Please contact support."
+msgstr ""
+"Directorio de inclusiones premium no encontrado en el paquete. Por favor, "
+"contacta al soporte."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:272
+msgid "Could not resolve premium includes path."
+msgstr "No se pudo resolver la ruta de inclusiones premium."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:282
+msgid "Invalid premium includes path."
+msgstr "Ruta de includes premium inválida."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:295
+msgid "Could not create includes directory."
+msgstr "No se pudo crear el directorio de includes."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:318
+msgid "Could not create premium directory."
+msgstr "No se pudo crear el directorio premium."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-integrator.php:361
+msgid "Premium dist directory not found."
+msgstr "Directorio dist premium no encontrado."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:429
+msgid "InPIPE Premium Verification Failed"
+msgstr "Verificación de InPIPE Premium Fallida"
+
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:430
+msgid "Unknown error occurred during premium verification."
+msgstr "Ocurrió un error desconocido durante la verificación premium."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:433
+msgid ""
+"Premium files have been removed. Please try reinstalling with a valid "
+"subscription code."
+msgstr ""
+"Los archivos premium han sido eliminados. Por favor, intente reinstalar con "
+"un código de suscripción válido."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:453
+msgid "InPIPE Premium Features Integrated"
+msgstr "Características Premium de InPIPE Integradas"
+
+#. translators: %s: version number
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:458
+msgid "Premium version %s is active."
+msgstr "Versión premium %s está activa."
+
+#: includes/free/premium-upgrade/class-inpipe-premium-loader.php:462
+msgid "Premium features are active."
+msgstr "Las características premium están activas."
+
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:266
+msgid "Too many verification attempts. Please try again later."
+msgstr "Demasiados intentos de verificación. Por favor, inténtelo más tarde."
+
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:365
+msgid "No subscription key available"
+msgstr "No hay clave de suscripción disponible"
+
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:642
+msgid "Invalid subscription code parameter."
+msgstr "Parámetro de código de suscripción inválido."
+
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:769
+msgid "Invalid response from verification server."
+msgstr "Respuesta inválida del servidor de verificación."
+
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:783
+msgid "Verification failed."
+msgstr "Verificación fallida."
+
+#. translators: %d is the HTTP status code returned by the server
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:816
+msgid "Verification server temporarily unavailable (HTTP %d). Retrying..."
+msgstr ""
+"Servidor de verificación temporalmente no disponible (HTTP %d). "
+"Reintentando..."
+
+#. translators: %d is the HTTP status code returned by the server
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:835
+msgid "Verification server error (HTTP %d). Please try again later."
+msgstr ""
+"Error del servidor de verificación (HTTP %d). Por favor, inténtalo de nuevo "
+"más tarde."
+
+#. translators: %s is the error message from the network request
+#: includes/free/premium-upgrade/class-inpipe-simple-subscription-verifier.php:857
+msgid "Network error: %s. Retrying..."
+msgstr "Error de red: %s. Reintentando..."
+
+#. translators: 1: Required PHP version, 2: Current PHP version
+#: inpipe-by-seresa.php:109
+msgid "PHP %1$s+ required (your version: %2$s)"
+msgstr "PHP %1$s+ requerido (su versión: %2$s)"
+
+#. translators: 1: Required WP version, 2: Current WP version
+#: inpipe-by-seresa.php:117
+msgid "WordPress %1$s+ required (your version: %2$s)"
+msgstr "WordPress %1$s+ requerido (su versión: %2$s)"
+
+#: inpipe-by-seresa.php:123
+msgid ""
+"WordPress REST API must be enabled (pretty permalinks and REST API support "
+"required)"
+msgstr ""
+"La API REST de WordPress debe estar habilitada (se requieren enlaces "
+"permanentes bonitos y soporte para la API REST)"
+
+#: inpipe-by-seresa.php:133
+msgid "Cannot Load inPIPE Plugin"
+msgstr "No se puede cargar el Plugin InPIPE"
+
+#: inpipe-by-seresa.php:134
+msgid ""
+"Sorry, but your server does not meet the minimum requirements for inPIPE."
+msgstr ""
+"Lo sentimos, pero su servidor no cumple con los requisitos mínimos para "
+"inPIPE."
+
+#: inpipe-by-seresa.php:140
+msgid "Current status:"
+msgstr "Estado actual:"
+
+#. translators: %s: PHP version
+#: inpipe-by-seresa.php:144
+msgid "PHP version: %s"
+msgstr "Versión de PHP: %s"
+
+#. translators: %s: WordPress version
+#: inpipe-by-seresa.php:150
+msgid "WordPress version: %s"
+msgstr "Versión de WordPress: %s"
+
+#. translators: %s: REST API status
+#: inpipe-by-seresa.php:156
+msgid "REST API: %s"
+msgstr "API REST: %s"
+
+#: inpipe-by-seresa.php:157
+msgid "Enabled"
+msgstr "Habilitada"
+
+#: inpipe-by-seresa.php:157
+msgid "Not enabled"
+msgstr "No habilitada"
+
+#: inpipe-by-seresa.php:251
+msgid "We're currently upgrading. Please check back shortly."
+msgstr ""
+"Actualmente estamos actualizando. Por favor, vuelva a comprobar en breve."
+
+#: inpipe-by-seresa.php:252
+msgid "Maintenance Mode"
+msgstr "Modo de Mantenimiento"
+
+#: inpipe-by-seresa.php:545
+msgid "InPipe Plugin: Failed to create database tables. Check error logs."
+msgstr ""
+"Plugin InPipe: Error al crear las tablas de la base de datos. Revise los "
+"registros de errores."
+
+#: inpipe-by-seresa.php:729
+msgid "Activate Premium"
+msgstr "Activar Premium"
+
+#. Plugin Name of the plugin/theme
+msgid "inPIPE by Seresa"
+msgstr "inPIPE por Seresa"
+
+#. Plugin URI of the plugin/theme
+msgid "https://seresa.io/wordpress-plugin"
+msgstr "https://seresa.io/wordpress-plugin"
+
+#. Description of the plugin/theme
+msgid ""
+"Captures, stores, and decodes UTM parameters for enhanced results in Google "
+"Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer "
+"and supports standard and encoded UTM codes."
+msgstr ""
+"Captura, almacena y decodifica parámetros UTM para mejores resultados en "
+"Google Analytics, Facebook Ads y otras plataformas. Se integra con el "
+"dataLayer y admite códigos UTM estándar y codificados."
+
+#. Author of the plugin/theme
+msgid "Seresa.io"
+msgstr "Seresa.io"
+
+#. Author URI of the plugin/theme
+msgid "https://seresa.io"
+msgstr "https://seresa.io"
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:498
+#, fuzzy
+msgid "Invalid security token"
+msgstr "Token de seguridad inválido o faltante."
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:502
+#, fuzzy
+msgid "You do not have permission to perform this action"
+msgstr "No tienes permiso para realizar esta acción."
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:506
+#, fuzzy
+msgid "Too many requests. Please try again later"
+msgstr "Demasiados intentos de verificación. Por favor, inténtelo más tarde."
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:511
+msgid "Required parameter missing"
+msgstr ""
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:515
+#, fuzzy
+msgid "Invalid parameter value"
+msgstr "Valor de parámetro"
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:519
+#, fuzzy
+msgid "Validation failed"
+msgstr "Verificación fallida"
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:524
+msgid "Resource not found"
+msgstr ""
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:528
+msgid "Resource has been deleted"
+msgstr ""
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:533
+#, fuzzy
+msgid "Database operation failed"
+msgstr "Verificación fallida"
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:537
+#, fuzzy
+msgid "Processing failed"
+msgstr "Verificación fallida"
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:541
+msgid "Internal server error"
+msgstr ""
+
+#: includes/core/api/class-inpipe-api-endpoints-base.php:994
+#, fuzzy
+msgid "You do not have permission to perform this action."
+msgstr "No tienes permiso para realizar esta acción."

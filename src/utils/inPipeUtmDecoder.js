@@ -1,0 +1,181 @@
+/**
+ * InPipe UTM Decoder
+ * 
+ * Handles UTM parameter decoding and URL manipulation for the InPipe Analytics plugin.
+ * 
+ * @package InPipe
+ * @since 1.0.0
+ */
+
+// Ensures dataLayer exists
+window.dataLayer = window.dataLayer || [];
+
+/**
+ * Initialize the UTM decoder functionality
+ * 
+ * @param {Object} config - Configuration object
+ * @param {boolean} config.debug - Debug mode flag
+ * @param {string} config.nonce - Security nonce (optional, for REST API)
+ */
+function initUtmDecoder(config) {
+    const inpipeDecoderData = config || {};
+    
+    // Store original URL for reference
+    window.inPipeOriginalRawUrl = window.inPipeOriginalRawUrl || window.location.href;
+    
+    // debug log removed for production
+    
+    // Parse URL parameters from the original URL to ensure we get the utm code
+    const originalUrl = window.inPipeOriginalRawUrl;
+    const urlParts = originalUrl.split('?');
+    const queryString = urlParts.length > 1 ? urlParts[1] : '';
+    const originalParams = new URLSearchParams(queryString);
+    
+    // debug log removed for production
+    
+    // Find parameter that starts with 'u' and is 5 characters long
+    const uKey = [...originalParams.keys()].find(key => key.startsWith('u') && key.length === 5);
+    
+    // debug log removed for production
+
+    if (uKey) {
+        // Get the original UTM values from the original URL
+        const originalUtmUrl = window.inPipeOriginalRawUrl;
+        const utmCodedValue = originalParams.get(uKey);
+        const utmCodedStringValue = `${uKey}=${utmCodedValue}`;
+        
+        // debug log removed for production
+        
+        // Prepare REST API request data
+        const requestData = {
+            utm_key: uKey
+        };
+        
+        // Track request start time for performance monitoring
+        // debug log removed for production
+        
+        fetch('/wp-json/inpipe/v1/inpipe-decode-utm-code', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': inpipeDecoderData.nonce || ''
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => {
+            // debug log removed for production
+            
+            if (!response.ok) {
+                // debug log removed for production
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            // debug log removed for production
+            
+            if (data.success && data.data) {
+                const utmParams = data.data;
+                
+                // debug log removed for production
+                
+                // Get current URL parameters to update
+                const currentUrl = window.location.href;
+                const currentUrlParts = currentUrl.split('?');
+                const currentQueryString = currentUrlParts.length > 1 ? currentUrlParts[1] : '';
+                const currentParams = new URLSearchParams(currentQueryString);
+                
+                // debug log removed for production
+                
+                // Update URL parameters
+                for (const [key, value] of Object.entries(utmParams)) {
+                    currentParams.set(key, value);
+                    // debug log removed for production
+                }
+                
+                // Remove the original coded parameter
+                currentParams.delete(uKey);
+                // debug log removed for production
+
+                // Update the URL without reloading the page
+                const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
+                
+                // debug log removed for production
+                
+                history.replaceState({}, '', newUrl);
+                // debug log removed for production
+                
+                // Push to dataLayer if it exists
+                if (window.dataLayer) {
+                    // Create an event object with UTM parameters
+                    const utmEvent = {
+                        event: 'inPIPE_utm_decoded',
+                        inpipe_utm_params: utmParams,
+                        original_utm_code: uKey,
+                        original_utm_url: originalUtmUrl,
+                        original_utm_coded_string_value: utmCodedStringValue,
+                        original_utm_coded_value: utmCodedValue
+                    };
+                    
+                    // debug log removed for production
+                    
+                    window.dataLayer.push(utmEvent);
+                    
+                    // debug log removed for production
+                }
+                
+                // debug log removed for production
+                
+                // If InPipeTracker exists, track the UTM event directly
+                if (window.inPipeTracker) {
+                    // debug log removed for production
+                    
+                    const trackerEvent = {
+                        utm_parameters: utmParams,
+                        original_utm_code: uKey,
+                        original_utm_url: originalUtmUrl,
+                        original_utm_coded_string_value: utmCodedStringValue,
+                        original_utm_coded_value: utmCodedValue,
+                        event_sources: ['inpipe', 'utm_decoder']
+                    };
+                    
+                    // debug log removed for production
+                    
+                    window.inPipeTracker.trackEvent('utm_decoded', trackerEvent);
+                    
+                    // debug log removed for production
+                }
+                
+                // debug log removed for production
+            }
+            
+            // debug log removed for production
+        })
+        .catch(error => {
+            // debug log removed for production
+            
+            // Ensure function completes gracefully in production
+            return false;
+        });
+    }
+    
+    // debug log removed for production
+}
+
+// Export the initialization function
+window.inpipeUtmDecoder = {
+    init: initUtmDecoder
+};
+
+// Auto-initialize if inPipeUtmData is available
+if (typeof inPipeUtmData !== 'undefined') {
+    try {
+        // debug log removed for production
+        initUtmDecoder(inPipeUtmData);
+    } catch (e) {
+        // debug log removed for production
+        
+        // Silent fail in production - UTM decoder is optional
+        void 0;
+    }
+}

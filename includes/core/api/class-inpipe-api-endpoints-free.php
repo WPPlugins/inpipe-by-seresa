@@ -1,0 +1,1702 @@
+<?php
+/**
+ * InPipe API Endpoints Free Version.
+ *
+ * Handles all REST API routes and endpoints for the free version of the plugin.
+ *
+ * @package InPipe
+ * @author Seresa
+ * @license GPL-2.0+
+ *
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+/**
+ * Class InPipe_API_Endpoints_Free.
+ *
+ * Manages all REST API endpoints for the free version of inPIPE plugin.
+ *
+ * @since 1.0.0
+ */
+class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
+
+	/**
+	 * Logger instance.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_Logger
+	 */
+	protected $logger;
+
+	/**
+	 * Settings Manager instance.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_Settings_Manager
+	 */
+	protected $settings_manager;
+
+	/**
+	 * WordPress Filesystem instance.
+	 *
+	 * @since 1.0.0
+	 * @var WP_Filesystem_Base
+	 */
+	protected $wp_filesystem;
+
+	/**
+	 * Initialize WordPress Filesystem
+	 *
+	 * @since 1.0.0
+	 * @return bool True if filesystem is available, false otherwise.
+	 */
+	private function init_wp_filesystem() {
+		if ( ! $this->wp_filesystem ) {
+			global $wp_filesystem;
+			
+			if ( ! $wp_filesystem ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				WP_Filesystem();
+			}
+			
+			$this->wp_filesystem = $wp_filesystem;
+		}
+		
+		return $this->wp_filesystem instanceof WP_Filesystem_Base;
+	}
+
+	/**
+	 * Validate nonce from request header
+	 *
+	 * @since 1.0.0				
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|true Response on failure, true on success.
+	 */
+	private function validate_nonce( WP_REST_Request $request ) {
+		$nonce = $request->get_header( 'X-WP-Nonce' );
+
+		if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+			return $this->create_response( 
+				false, 
+				null, 
+				__( 'Invalid or missing security token.', 'inpipe-by-seresa' ), 
+				401 
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Validate both permissions and nonce
+	 *
+	 * @since 1.0.0				
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|true Response on failure, true on success.
+	 */
+	private function validate_admin_request( WP_REST_Request $request ) {
+		// Check permissions first
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $this->create_response( 
+				false, 
+				null, 
+				__( 'You do not have permission to access this endpoint.', 'inpipe-by-seresa' ), 
+				403 
+			);
+		}
+		
+		// Then validate nonce
+		return $this->validate_nonce( $request );
+	}
+
+	/**
+	 * Handle subscription status request
+	 *
+	 * @since 1.0.0			
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_subscription_status( WP_REST_Request $request ) {
+		// Validate admin request (permissions and nonce)
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			// Get subscription data from options
+			$subscription = get_option( 'inpipe_subscription', array() );
+			
+			// Default status
+			$status = array(
+				'is_active'       => ! empty( $subscription['status'] ) && 'active' === $subscription['status'],
+				'expires'         => ! empty( $subscription['expires'] ) ? $subscription['expires'] : null,
+				'plan'            => ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free',
+				'features'        => $this->subscription_manager->get_plan_features( ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free' ),
+				'next_billing'    => ! empty( $subscription['next_billing'] ) ? $subscription['next_billing'] : null,
+				'subscription_id' => ! empty( $subscription['subscription_id'] ) ? $subscription['subscription_id'] : '',
+				'customer_id'     => ! empty( $subscription['customer_id'] ) ? $subscription['customer_id'] : '',
+			);
+
+			// Check if subscription is expired
+			if ( ! empty( $status['expires'] ) && strtotime( $status['expires'] ) < time() ) {
+				$status['is_active'] = false;
+			}
+
+			return $this->create_response( 
+				true, 
+				$status, 
+				__( 'Subscription status retrieved successfully', 'inpipe-by-seresa' ), 
+				200 
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Subscription status error: ' . $e->getMessage() );
+			return $this->create_response( 
+				false, 
+				null, 
+				__( 'Failed to fetch subscription status', 'inpipe-by-seresa' ), 
+				500 
+			);
+		}
+	}
+
+	/**
+	 * Handle subscription verification request
+	 *
+	 * @since 1.0.0					
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_subscription_verify( WP_REST_Request $request ) {
+		// Validate admin request (permissions and nonce)
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+
+		try {
+			// Get verification code from request
+			$code = sanitize_text_field( $request->get_param( 'subscription_code' ) );
+			
+			if ( empty( $code ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Subscription verification code is required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			// Delegate to subscription manager
+			$verification_result = $this->subscription_manager->verify_subscription_with_service( $code );
+
+			if ( is_wp_error( $verification_result ) ) {
+				$error_message = $verification_result->get_error_message();
+				$error_data = $verification_result->get_error_data();
+				$status_code = isset($error_data['status']) ? $error_data['status'] : 500;
+				
+				return $this->create_response(
+					false,
+					null,
+					$error_message,
+					$status_code
+				);
+			}
+
+			// Update subscription status in options
+			$subscription_data = array(
+				'status'          => 'active',
+				'plan'            => $verification_result['plan'],
+				'subscription_id' => $verification_result['subscription_id'],
+				'customer_id'     => $verification_result['customer_id'],
+				'expires'         => $verification_result['expires'],
+				'next_billing'    => $verification_result['next_billing'],
+				'verified_at'     => current_time( 'mysql' ),
+				'download_info'   => $verification_result['download_info'] ?? array(),
+			);
+
+			// Store subscription key in settings table
+			$settings_manager = new InPipe_Settings_Manager();
+			$settings_manager->update_setting('subscription_key', $code);
+
+			update_option( 'inpipe_subscription', $subscription_data, false );
+
+			// Set license data in settings table (primary)
+			$settings_manager->update_setting('subscription_status', 'active');
+			$settings_manager->update_setting('subscription_type', $subscription_data['plan']);
+			$settings_manager->update_setting('plan_type', $subscription_data['plan']);
+
+			// Set legacy options for backward compatibility with Feature Manager
+			update_option('inpipe_license_key', $code, false);
+			update_option('inpipe_license_status', 'valid', false);
+
+			// Clear any feature/premium caches
+			wp_cache_delete('inpipe_feature_cache', 'inpipe');
+			wp_cache_delete('inpipe_premium_status', 'inpipe');
+
+			// Trigger any post-verification actions
+			$this->subscription_manager->after_subscription_verified( $subscription_data );
+
+			return $this->create_response( 
+				true, 
+				array(
+					'status'       => 'verified',
+					'plan'         => $subscription_data['plan'],
+					'expires'      => $subscription_data['expires'],
+					'next_billing' => $subscription_data['next_billing'],
+					'download_info' => $subscription_data['download_info']  
+				), 
+				__( 'Subscription verified successfully', 'inpipe-by-seresa' ),
+				200 
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Subscription verification error: ' . $e->getMessage() );
+			return $this->create_response( 
+				false, 
+				null, 
+				__( 'Failed to verify subscription', 'inpipe-by-seresa' ), 
+				500 
+			);
+		}
+	}
+
+	/**
+	 * Handle subscription webhook
+	 *
+	 * @since 1.0.0				
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_subscription_webhook( WP_REST_Request $request ) {
+		try {
+			$payload = $request->get_body();
+			$signature = $request->get_header( 'X-Webhook-Signature' );
+			$event_type = $request->get_header( 'X-Event-Type' );
+			$payload_data = $request->get_json_params();
+			
+			// Use premium webhook handlers if available
+			if ( class_exists( 'InPipe_Premium_Webhook_Handler' ) ) {
+				$webhook_handler = new InPipe_Premium_Webhook_Handler();
+				$signature_valid = $webhook_handler->inpipe_premium_verify_subscription_webhook_signature( $payload, $signature );
+			} else {
+				inpipe_debug_log( 'Premium webhook handler not available' );
+				return $this->create_response(
+					false,
+					null,
+					__( 'Webhook processing not available', 'inpipe-by-seresa' ),
+					503
+				);
+			}
+			
+			// Log webhook traffic for monitoring
+			inpipe_debug_log('Webhook traffic', array(
+				'signature_valid' => $signature_valid,
+				'event_type' => $event_type,
+				'timestamp' => time()
+			));
+
+			if ( ! $signature_valid ) {
+				inpipe_debug_log( 'Webhook signature verification failed' );
+				return $this->create_response(
+					false,
+					null,
+					__( 'Invalid webhook signature', 'inpipe-by-seresa' ),
+					401
+				);
+			}
+
+			// Process webhook events using premium handlers
+			switch ( $event_type ) {
+				case 'subscription.activated':
+				case 'subscription.updated':
+					$result = $webhook_handler->inpipe_premium_handle_subscription_updated( $payload_data );
+					break;
+
+				case 'subscription.cancelled':
+					$result = $webhook_handler->inpipe_premium_handle_subscription_cancelled( $payload_data );
+					break;
+
+				case 'subscription.expired':
+					$result = $webhook_handler->inpipe_premium_handle_subscription_expired( $payload_data );
+					break;
+
+				case 'customer.subscription.deleted':
+					$result = $webhook_handler->inpipe_premium_handle_subscription_deleted( $payload_data );
+					break;
+
+				case 'invoice.payment_succeeded':
+				case 'invoice.payment_failed':
+					if ( class_exists( 'InPipe_Premium_Payment_Handler' ) ) {
+						$payment_handler = new InPipe_Premium_Payment_Handler();
+						if ( $event_type === 'invoice.payment_succeeded' ) {
+							$result = $payment_handler->inpipe_premium_handle_payment_succeeded( $payload_data );
+						} else {
+							$result = $payment_handler->inpipe_premium_handle_payment_failed( $payload_data );
+						}
+					} else {
+						$result = new WP_Error( 'payment_handler_unavailable', 'Payment handler not available' );
+					}
+					break;
+
+				default:
+					inpipe_debug_log( 'Unhandled webhook event type: ' . $event_type );
+					return new WP_REST_Response( 
+						array( 
+							'success' => true, 
+							'message' => __( 'Event type not handled', 'inpipe-by-seresa' ) 
+						), 
+						200 
+					);
+			}
+
+			if ( is_wp_error( $result ) ) {
+				inpipe_debug_log( 'Webhook processing error: ' . $result->get_error_message() );
+				return $result;
+			}
+
+			return new WP_REST_Response( 
+				array( 
+					'success' => true, 
+					'message' => __( 'Webhook processed successfully', 'inpipe-by-seresa' ),
+					'event'   => $event_type
+				), 
+				200 
+			);
+
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Webhook processing error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to process webhook', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Singleton instance of the API endpoints handler.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_API_Endpoints_Free
+	 */
+	private static $instance = null;
+
+	/**
+	 * UTM Decoder instance.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_UTM_Decoder
+	 */
+	private $utm_decoder;
+
+	/**
+	 * Subscription Manager instance.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_Subscription_Manager
+	 */
+	private $subscription_manager;
+
+	/**
+	 * Install Manager instance.
+	 *
+	 * @since 1.0.0
+	 * @var InPipe_Install_Manager
+	 */
+	private $install_manager;
+
+	/**
+	 * Get singleton instance of the API endpoints handler.
+	 *
+	 * @since 1.0.0
+	 * @return InPipe_API_Endpoints_Free Instance of the API endpoints handler.
+	 * @throws \Exception If initialization fails.
+	 */
+	public static function get_instance() {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	/**
+	 * Private constructor to prevent direct instantiation.
+	 *
+	 * @since 1.0.0
+	 */
+	private function __construct() {
+		parent::__construct();
+
+		inpipe_debug_log( 'Initializing Free API Endpoints' );
+
+		// Initialize WordPress Filesystem
+		$this->init_wp_filesystem();
+
+		// Initialize UTM decoder
+		$this->utm_decoder = InPipe_UTM_Decoder::get_instance();
+		
+		// Initialize managers
+		$this->subscription_manager = new InPipe_Subscription_Manager();
+		$this->install_manager = new InPipe_Install_Manager();
+
+		// Initialize logger and settings manager
+		if ( class_exists( 'InPipe_Logger' ) ) {
+			try {
+				$this->logger = new InPipe_Logger();
+			} catch ( Exception $e ) {
+				inpipe_debug_log( 'Failed to initialize Logger: ' . $e->getMessage() );
+				$this->logger = null;
+			}
+		}
+		
+		if ( class_exists( 'InPipe_Settings_Manager' ) ) {
+			$this->settings_manager = new InPipe_Settings_Manager();
+		}
+
+		if ( $this->logger ) {
+			$this->logger->log( 'info', 'api_endpoints_free_init', 'Free API Endpoints initialized' );
+		}
+		inpipe_debug_log( 'Free API Endpoints Initialized Successfully' );
+	}
+
+	/**
+	 * Handle premium continue action
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_premium_continue( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			$current_user_id = get_current_user_id();
+			if ( !$current_user_id ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'User must be logged in to continue premium workflow.', 'inpipe-by-seresa' ),
+					403
+				);
+			}
+			
+			$step = sanitize_text_field( $request->get_param( 'step' ) );
+			if ( empty( $step ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Missing workflow step.', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+			
+			update_user_meta( $current_user_id, 'inpipe_premium_workflow_step', $step );
+			
+			return $this->create_response(
+				true,
+				array( 'step' => $step ),
+				__( 'Premium workflow step updated successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium continue error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to update premium workflow step', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle premium integration check
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_premium_integration( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			if ( !function_exists( 'is_plugin_active' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+			$premium_plugin_path = 'inpipe-premium/inpipe-premium.php';
+			$premium_plugin_alt_path = 'inpipe-premium/index.php';
+			$integrated = is_plugin_active( $premium_plugin_path ) || is_plugin_active( $premium_plugin_alt_path );
+			
+			return $this->create_response(
+				true,
+				array( 'integrated' => $integrated ),
+				__( 'Premium integration status retrieved successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium integration error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to check premium integration status', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+	
+	/**
+	 * Handle premium capability check
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_premium_capability( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			$current_user = wp_get_current_user();
+			$has_capability = user_can( $current_user, 'inpipe_premium_access' );
+			
+			return $this->create_response(
+				true,
+				array( 'has_capability' => $has_capability ),
+				__( 'Premium capability status retrieved successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium capability error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to check premium capability status', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle premium status check
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_premium_status( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			inpipe_debug_log( 'Checking premium status' );
+
+			// Get subscription data from options
+			$subscription = get_option( 'inpipe_subscription', array() );
+			
+			$is_premium = false;
+			$plan = '';
+			$expires = '';
+			$features = array();
+			
+			if ( !empty( $subscription ) && is_array( $subscription ) ) {
+				if ( isset( $subscription['status'] ) && $subscription['status'] === 'active' ) {
+					$is_expired = false;
+					if ( isset( $subscription['expires'] ) && !empty( $subscription['expires'] ) ) {
+						$expires = sanitize_text_field( $subscription['expires'] );
+						$expiry_time = strtotime( $expires );
+						
+						if ( $expiry_time && $expiry_time < time() ) {
+							$is_expired = true;
+							inpipe_debug_log( 'Subscription expired on: ' . $expires );
+						}
+					}
+					
+					if ( !$is_expired ) {
+						$is_premium = true;
+						
+						if ( isset( $subscription['plan'] ) && !empty( $subscription['plan'] ) ) {
+							$plan = sanitize_text_field( $subscription['plan'] );
+						}
+						
+						if ( isset( $subscription['features'] ) && is_array( $subscription['features'] ) ) {
+							$features = array_map( 'sanitize_text_field', $subscription['features'] );
+						}
+					}
+				}
+			}
+			
+			inpipe_debug_log( 'Premium status: ' . ($is_premium ? 'true' : 'false') . ', Plan: ' . $plan );
+			
+			return $this->create_response( 
+				true, 
+				array(
+					'is_premium' => $is_premium,
+					'plan' => $plan,
+					'expires' => $expires,
+					'features' => $features
+				), 
+				__( 'Premium status retrieved successfully', 'inpipe-by-seresa' ), 
+				200 
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium status error: ' . $e->getMessage() );
+			return $this->create_response( 
+				false, 
+				null, 
+				__( 'Failed to fetch premium status', 'inpipe-by-seresa' ), 
+				500 
+			);
+		}
+	}
+
+	/**
+	 * Handle premium installation
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_premium_install( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			inpipe_debug_log( 'Starting premium plugin installation' );
+
+			// Get subscription data from options
+			$subscription = get_option( 'inpipe_subscription', array() );
+			
+			if ( empty( $subscription ) || !is_array( $subscription ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'No active subscription found. Please verify your subscription first.', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+			
+			if ( !isset( $subscription['status'] ) || $subscription['status'] !== 'active' ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Your subscription is not active. Please verify your subscription first.', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+			
+			// Delegate complex installation to existing installer
+			if ( class_exists( 'InPipe_Package_Installer' ) ) {
+				$installer = InPipe_Package_Installer::get_instance();
+				$result = $installer->install_premium_package( $request );
+				
+				if ( is_wp_error( $result ) ) {
+					return $this->create_response(
+						false,
+						null,
+						$result->get_error_message(),
+						500
+					);
+				}
+				
+				// Validate installation using install manager
+				$validation_result = $this->install_manager->validate_premium_installation();
+				if ( is_wp_error( $validation_result ) ) {
+					inpipe_debug_log( 'Premium installation validation failed: ' . $validation_result->get_error_message() );
+					$this->install_manager->rollback_premium_installation( $validation_result->get_error_message() );
+					
+					return $this->create_response(
+						false,
+						null,
+						__( 'Premium installation validation failed: ', 'inpipe-by-seresa' ) . $validation_result->get_error_message(),
+						500
+					);
+				}
+				
+				// Mark installation as complete
+				$subscription['installed'] = true;
+				$subscription['installed_at'] = current_time( 'mysql' );
+				update_option( 'inpipe_subscription', $subscription, false );
+				
+				return $this->create_response(
+					true,
+					array(
+						'installed' => true,
+						'activated' => true,
+						'message' => __( 'Premium package successfully installed.', 'inpipe-by-seresa' ),
+					),
+					__( 'Premium package successfully installed.', 'inpipe-by-seresa' ),
+					200
+				);
+			} else {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Premium installer not available.', 'inpipe-by-seresa' ),
+					503
+				);
+			}
+			
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium install error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to install premium plugin', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+	
+	/**
+	 * Handle premium installation status check
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_premium_install_status( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			inpipe_debug_log( 'Checking premium integration status' );
+			
+			// Initialize filesystem if not already done
+			if ( ! $this->init_wp_filesystem() ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'WordPress filesystem is not available', 'inpipe-by-seresa' ),
+					500
+				);
+			}
+			
+			$subscription = get_option('inpipe_subscription', []);
+			$is_installed_in_db = !empty($subscription) && is_array($subscription) && !empty($subscription['installed']);
+			
+			$is_installed = false;
+			$is_activated = false;
+			
+			// Check for premium indicators using WP filesystem
+			$premium_indicators = [
+				plugin_dir_path(INPIPE_FILE) . 'includes/premium',
+				plugin_dir_path(INPIPE_FILE) . 'src/premium',
+			];
+			
+			$found_indicators = [];
+			foreach ($premium_indicators as $path) {
+				if ( $this->wp_filesystem->exists( $path ) ) {
+					$found_indicators[] = basename($path);
+				}
+			}
+			
+			// Check for premium classes
+			$has_premium_class = class_exists('InPipe_Premium_Features') || 
+			                     class_exists('InPipe_Premium_Integrator');
+			
+			// Check settings flag
+			$settings_manager = new InPipe_Settings_Manager();
+			$settings = $settings_manager->get_all_settings();
+			$has_premium_flag = !empty($settings['has_premium']) || !empty($settings['subscription_key']);
+			
+			$is_installed = (
+				count($found_indicators) >= 1 ||
+				($has_premium_class && (count($found_indicators) > 0 || $has_premium_flag)) ||
+				$is_installed_in_db
+			);
+			
+			$is_activated = $is_installed;
+			
+			$plugin_details = array();
+			if ($is_installed) {
+				$plugin_details = array(
+					'name'        => 'InPIPE Premium',
+					'version'     => !empty($subscription['version']) ? sanitize_text_field($subscription['version']) : '1.0.0',
+					'description' => 'Premium features for InPIPE by Seresa',
+					'author'      => 'Seresa',
+					'integrated'  => true,
+					'indicators'  => $found_indicators
+				);
+			}
+			
+			$message = $is_installed 
+				? __( 'Premium features are integrated.', 'inpipe-by-seresa' ) 
+				: __( 'Premium features are not integrated.', 'inpipe-by-seresa' );
+				
+			return $this->create_response(
+				true,
+				[
+					'installed'  => $is_installed,
+					'activated'  => $is_activated,
+					'integrated' => $is_installed,
+					'details'    => $plugin_details,
+					'indicators' => $found_indicators,
+					'progress'   => $is_installed ? 100 : 90
+				],
+				$message
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Error checking premium integration status: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Error checking premium integration status: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle backup creation
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_backup_create( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			if ( !class_exists('InPipe_Backup_Manager') ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Backup functionality not available', 'inpipe-by-seresa' ),
+					503
+				);
+			}
+			$backup_manager = InPipe_Backup_Manager::get_instance();
+			$result = $backup_manager->create_backup();
+			
+			if ( is_wp_error( $result ) ) {
+				return $this->create_response(
+					false,
+					null,
+					$result->get_error_message(),
+					500
+				);
+			}
+			
+			return $this->create_response(
+				true,
+				array( 'backup_location' => $result ),
+				__( 'Backup created successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to create backup', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle backup restoration
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_backup_restore( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			if ( !class_exists('InPipe_Backup_Manager') ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Backup functionality not available', 'inpipe-by-seresa' ),
+					503
+				);
+			}
+			$backup_manager = InPipe_Backup_Manager::get_instance();
+			$result = $backup_manager->restore_from_backup();
+			
+			if ( is_wp_error( $result ) ) {
+				return $this->create_response(
+					false,
+					null,
+					$result->get_error_message(),
+					500
+				);
+			}
+			
+			return $this->create_response(
+				true,
+				array( 'restored' => true ),
+				__( 'Backup restored successfully', 'inpipe-by-seresa' ),
+				200
+			);
+			
+		} catch ( Exception $e ) {
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to restore backup', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Simple WordPress-standard permission callback
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return bool True if user has permission, false otherwise.
+	 */
+	public function check_admin_with_nonce( $request ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		
+		$nonce = $request->get_header( 'X-WP-Nonce' );
+		if ( empty( $nonce ) ) {
+			return false;
+		}
+		
+		if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+			return false;
+		}
+		
+		return true;
+	}
+
+	/**
+	 * Handle verification failure
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object.
+	 */
+	public function handle_verification_failure( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		try {
+			inpipe_debug_log( 'Handling verification failure' );
+			
+			$response = $this->create_response(
+				true,
+				null,
+				__( 'Verification failure handled successfully', 'inpipe-by-seresa' ),
+				200
+			);
+			
+			return rest_ensure_response( $response );
+			
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Verification failure error: ' . $e->getMessage() );
+			
+			$response = $this->create_response(
+				false,
+				null,
+				__( 'Failed to handle verification failure', 'inpipe-by-seresa' ),
+				500
+			);
+			
+			return rest_ensure_response( $response );
+		}
+	}
+
+	/**
+	 * Handle premium activation
+	 *
+	 * @since 1.0.0				
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response API response.
+	 */
+	public function handle_premium_activation( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+		
+		inpipe_debug_log( 'Handling premium activation request' );
+
+		try {
+			$data = $request->get_params();
+			$plugin_path = isset( $data['pluginPath'] ) ? sanitize_text_field( $data['pluginPath'] ) : '';
+
+			if ( empty( $plugin_path ) ) {
+				inpipe_debug_log( 'Missing plugin path' );
+				return $this->create_response(
+					false,
+					null,
+					__( 'Plugin path is required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			inpipe_debug_log( 'Premium activation processed successfully' );
+
+			return $this->create_response(
+				true,
+				array( 'plugin_path' => $plugin_path ),
+				__( 'Premium activation request processed successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Premium activation error: ' . $e->getMessage() );
+		
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to process premium activation', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle test request
+	 *
+	 * @since 1.0.0					
+	 * @return WP_REST_Response Response object
+	 */
+	public function handle_test_request() {
+		return $this->create_response(
+			true,
+			null,
+			__( 'REST API is working correctly', 'inpipe-by-seresa' )
+		);
+	}
+
+	/**
+	 * Handle settings requests with improved security
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 * @throws \Exception If an error occurs.
+	 */
+	public function handle_settings( WP_REST_Request $request ) {
+		inpipe_debug_log( 'Handling settings request' );
+
+		$method = $request->get_method();
+
+		if ( $method === 'GET' ) {
+			try {
+				return $this->get_settings( $request );
+			} catch ( Exception $e ) {
+				inpipe_debug_log( 'Get settings error: ' . $e->getMessage() );
+				return $this->create_error( 'settings_error', $e->getMessage(), 500 );
+			}
+		} elseif ( $method === 'POST' ) {
+			try {
+				return $this->update_settings( $request );
+			} catch ( Exception $e ) {
+				inpipe_debug_log( 'Update settings error: ' . $e->getMessage() );
+				return $this->create_error( 'settings_error', $e->getMessage(), 500 );
+			}
+		}
+
+		return $this->create_error( 'invalid_method', __( 'Method not allowed', 'inpipe-by-seresa' ), 405 );
+	}
+
+	/**
+	 * Get plugin settings
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 * @throws \Exception If an error occurs.
+	 */
+	private function get_settings( WP_REST_Request $request ) {
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'inpipe_pluginsettings';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) !== $table_name ) {
+			return $this->create_error( 'settings_table_missing', __( 'Settings table does not exist. Please activate the plugin or refresh the page.', 'inpipe-by-seresa' ), array( 'status' => 503 ) );
+		}
+		
+		$cache_key = 'api_settings_' . md5( wp_json_encode( $request->get_params() ) );
+
+		$cached_settings = wp_cache_get( $cache_key, $this->cache_group );
+		if ( false !== $cached_settings ) {
+			return $this->create_response( true, $cached_settings );
+		}
+
+		try {
+			$settings = $this->settings_manager->get_settings();
+
+			$settings['utm_processing_enabled'] = isset( $settings['utm_processing_enabled'] )
+				? (int) $settings['utm_processing_enabled']
+				: 0;
+
+			wp_cache_set( $cache_key, $settings, $this->cache_group, HOUR_IN_SECONDS );
+			$this->track_cache_key( $cache_key, $this->cache_group );
+
+			return new WP_REST_Response(
+				array(
+					'success' => true,
+					'message' => __( 'Settings retrieved successfully', 'inpipe-by-seresa' ),
+					'data'    => $settings,
+				),
+				200
+			);
+
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'Settings Retrieval Error', array( 'error' => $e->getMessage() ) );
+			return $this->create_error(
+				'retrieval_failed',
+				__( 'Failed to retrieve settings: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Update plugin settings
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.`
+	 * 
+	 */
+	private function update_settings( WP_REST_Request $request ) {
+		try {
+			// Validate input parameters
+			$param_configs = array(
+				'utm_processing_enabled' => array(
+					'type'     => 'bool',
+					'required' => false,
+					'default'  => false,
+				),
+			);
+			
+			$validated_params = $this->extract_validated_params( $request, $param_configs );
+			if ( is_wp_error( $validated_params ) ) {
+				return $validated_params;
+			}
+
+			// debug log removed for production
+
+			// Use YOUR existing Settings Manager - it handles database, memory, and cache!
+			$this->settings_manager->update_setting(
+				'utm_processing_enabled', 
+				$validated_params['utm_processing_enabled']
+			);
+
+			// Clear API-specific caches
+			$this->clear_cache_keys_by_pattern( 'api_settings_*', $this->cache_group );
+			$this->clear_domain_caches( 'settings' );
+
+			// debug log removed for production
+
+			return $this->create_response(
+				true,
+				array(
+					'updated'                => true,
+					'utm_processing_enabled' => (bool) $validated_params['utm_processing_enabled'],
+				)
+			);
+
+		} catch ( Exception $e ) {
+			// debug log removed for production
+
+			return $this->create_error(
+				'update_failed',
+				__( 'Failed to update settings: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM fetch request
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 */
+	public function handle_utm_fetch( WP_REST_Request $request ) {
+		return $this->handle_utmparam_details( $request );
+	}
+
+	/**
+	 * Handle UTM save request
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 */
+	public function handle_utm_save( WP_REST_Request $request ) {
+		return $this->handle_save_utm( $request );
+	}
+
+	/**
+	 * Handle UTM delete request
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 */
+	public function handle_utm_delete( WP_REST_Request $request ) {
+		return $this->handle_delete_utm( $request );
+	}
+
+	/**
+	 * Handle save UTM request implementation
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 */
+	public function handle_save_utm( WP_REST_Request $request ) {
+		try {
+			$params = $request->get_json_params();
+
+			if ( empty( $params['utm_data'] ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'UTM data is required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			$utm_data = $params['utm_data'];
+			$utm_decoder = InPipe_UTM_Decoder::get_instance();
+			$result = $utm_decoder->save_utm_url($utm_data);
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			return $this->create_response(
+				true,
+				$result,
+				__( 'UTM code saved successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM save error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to save UTM code: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle delete UTM request implementation
+	 
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error API response.
+	 */
+	public function handle_delete_utm( WP_REST_Request $request ) {
+		try {
+			$params = $request->get_json_params();
+
+			if ( empty( $params['utm_id'] ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'UTM ID is required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			$utm_decoder = InPipe_UTM_Decoder::get_instance();
+			$result = $utm_decoder->delete_utm_url($params['utm_id']);
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			return $this->create_response(
+				true,
+				$result,
+				__( 'UTM code deleted successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM delete error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to delete UTM code: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM decode request
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response|WP_Error Response object.
+	 */
+	public function handle_utm_decode( WP_REST_Request $request ) {
+		try {
+			if ( ! inpipe_is_utm_processing_enabled() ) {
+				return new WP_REST_Response( array( 
+					'success' => true,
+					'processed' => false,
+					'message' => __( 'UTM processing is currently disabled', 'inpipe-by-seresa' )
+				), 200 );
+			}
+
+			$params = $request->get_json_params();
+			$utm_key = '';
+			if ( ! empty( $params['utm_key'] ) ) {
+				$utm_key = sanitize_text_field( $params['utm_key'] );
+			}
+			
+			if ( empty( $utm_key ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'UTM key is required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			if ( strlen( $utm_key ) !== 5 || ! str_starts_with( $utm_key, 'u' ) || ! ctype_alnum( $utm_key ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Invalid UTM key format', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			if ( ! $this->utm_decoder ) {
+				$this->utm_decoder = InPipe_UTM_Decoder::get_instance();
+			}
+
+			$utm_params = $this->utm_decoder->fetch_utm_params( $utm_key );
+
+			if ( ! $utm_params || empty( $utm_params ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Invalid or expired UTM key', 'inpipe-by-seresa' ),
+					404
+				);
+			}
+
+			return $this->create_response(
+				true,
+				$utm_params,
+				__( 'UTM parameters decoded successfully', 'inpipe-by-seresa' ),
+				200
+			);
+			
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM decode error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to decode UTM parameters', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM parameter details retrieval.
+	 *
+	 * @since 1.0.0
+	 * @param WP_REST_Request $request The REST request object.
+	 * @return WP_REST_Response|WP_Error A structured API response or error.
+	 */
+	public function handle_utmparam_details( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+
+		try {
+			global $wpdb;
+			$utm_table = $wpdb->prefix . 'inpipe_utm_codes';
+
+			$page     = max( 1, absint( $request->get_param( 'page' ) ) );
+			$per_page = min( 100, absint( $request->get_param( 'per_page' ) ) ) ?: 10;
+			$offset   = ( $page - 1 ) * $per_page;
+
+			$table_exists = $wpdb->get_var(
+				$wpdb->prepare( 'SHOW TABLES LIKE %s', $utm_table )
+			);
+
+			if ( $table_exists !== $utm_table ) {
+				return new WP_REST_Response(
+					array(
+						'success' => true,
+						'data'    => array(),
+						'message' => __( 'No UTM records found.', 'inpipe-by-seresa' ),
+					),
+					200
+				);
+			}
+			// Reviewed: Using SELECT * is appropriate here as we utilize most columns (16+ out of ~18-20 total).
+			// The minimal overhead vs maintenance benefits justify this approach. - DAVID
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using a manually constructed, whitelisted table name in a direct, uncached query for pagination
+			$results = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM {$utm_table}
+					ORDER BY created_at DESC
+					LIMIT %d OFFSET %d",
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+
+			if ( empty( $results ) ) {
+				return new WP_REST_Response(
+					array(
+						'success' => true,
+						'data'    => array(),
+						'message' => __( 'No UTM records found.', 'inpipe-by-seresa' ),
+					),
+					200
+				);
+			}
+
+			$processed_results = array();
+			foreach ( $results as $row ) {
+				$customParams = array();
+				for ( $i = 1; $i <= 3; $i++ ) {
+					$key   = sanitize_text_field( $row["utm_custom{$i}_key"] ?? '' );
+					$value = sanitize_text_field( $row["utm_custom{$i}_value"] ?? '' );
+					if ( $key && $value ) {
+						$customParams[] = array(
+							'key'   => $key,
+							'value' => $value,
+						);
+					}
+				}
+
+				$processed_results[] = array(
+					'id' => sanitize_text_field( $row['id'] ?? '' ),
+					'params' => array(
+						'source'   => sanitize_text_field( $row['utm_source'] ?? '' ),
+						'medium'   => sanitize_text_field( $row['utm_medium'] ?? '' ),
+						'campaign' => sanitize_text_field( $row['utm_campaign'] ?? '' ),
+						'term'     => sanitize_text_field( $row['utm_term'] ?? '' ),
+						'content'  => sanitize_text_field( $row['utm_content'] ?? '' ),
+						'id'       => sanitize_text_field( $row['utm_id'] ?? '' ),
+					),
+					'customParams' => $customParams,
+					'fullUrl'      => esc_url_raw( $row['full_url'] ?? '' ),
+					'codedUrl'     => esc_url_raw( $row['coded_url'] ?? '' ),
+					'createdAt'    => sanitize_text_field( $row['created_at'] ?? '' ),
+				);
+			}
+
+			return $this->create_response(
+				true,
+				array(
+					'records'  => $processed_results,
+					'total'    => count( $processed_results ),
+					'page'     => $page,
+					'per_page' => $per_page,
+				),
+				__( 'UTM records retrieved successfully.', 'inpipe-by-seresa' ),
+				200
+			);
+
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM fetch error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to fetch UTM data.', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Register REST API routes with caching.
+	 *
+	 * @since 1.0.0
+	 * @return void
+	 */
+	public function register_routes() {
+		inpipe_debug_log( 'FREE API ROUTE REGISTRATION START' );
+
+		$cached_routes = wp_cache_get( 'api_routes', $this->cache_group );
+		if ( false !== $cached_routes ) {
+			return;
+		}
+
+		$routes = array(
+			// Test endpoint
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-test',
+				'args'      => array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'handle_test_request' ),
+					'permission_callback' => '__return_true',
+				),
+			),
+
+			// Settings endpoints
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-settings',
+				'args'      => array(
+					'methods'             => array( 'GET', 'POST' ),
+					'callback'            => array( $this, 'handle_settings' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+
+			// UTM endpoints
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-fetch',
+				'args'      => array(
+					'methods'             => array( 'GET', 'POST' ),
+					'callback'            => array( $this, 'handle_utm_fetch' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-save',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_utm_save' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-delete',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_utm_delete' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-decode-utm-code',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_utm_decode' ),
+					'permission_callback' => '__return_true',
+				),
+			),
+
+			// Subscription endpoints
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-subscription-status',
+				'args'      => array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'handle_subscription_status' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-subscription-verify',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_subscription_verify' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-subscription-webhook',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_subscription_webhook' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+
+			// Premium endpoints
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-premium-status',
+				'args'      => array(
+					'methods'             => array( 'GET', 'POST' ),
+					'callback'            => array( $this, 'handle_premium_status' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-premium-install',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_premium_install' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-premium-install-status',
+				'args'      => array(
+					'methods'             => array( 'GET', 'POST' ),
+					'callback'            => array( $this, 'handle_premium_install_status' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+
+			// Backup endpoints
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-backup-create',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_backup_create' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-backup-restore',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_backup_restore' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+		);
+
+		// Register each route
+		foreach ( $routes as $route ) {
+			register_rest_route(
+				$route['namespace'],
+				$route['route'],
+				$route['args']
+			);
+		}
+
+		wp_cache_set( 'api_routes', true, $this->cache_group, HOUR_IN_SECONDS );
+		inpipe_debug_log( 'FREE API ROUTE REGISTRATION COMPLETE' );
+	}
+}

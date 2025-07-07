@@ -1,0 +1,38 @@
+InPIPE Plugin License
+
+This software is distributed under a split license:
+
+1. WordPress Integration Components License
+-------------------------------------------
+All code that integrates directly with WordPress (including but not limited to
+hooks, filters, and WordPress API usage) is licensed under the GNU General
+Public License v2 or later.
+
+For the full copy of the GNU General Public License, please see:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html
+
+2. Proprietary Components License
+--------------------------------
+The following components are proprietary and subject to a commercial license:
+
+- Event tracking algorithms
+- Data collection methodologies
+- Analytics processing
+- Queue management systems
+- Data transformation utilities
+- Integration configurations
+
+Copyright (C) [Year] [Your Company Name]
+All rights reserved.
+
+These components may not be copied, modified, merged, published, distributed,
+sublicensed, and/or sold without explicit written permission from
+[Your Company Name].
+
+Terms of Use:
+1. One license per WordPress installation
+2. No redistribution of proprietary components
+3. No reverse engineering
+4. Updates and support as per purchase agreement
+
+For licensing inquiries, contact: [your contact information]
