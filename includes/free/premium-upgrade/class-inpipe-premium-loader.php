@@ -83,44 +83,7 @@ class InPipe_Premium_Loader {
 		return true;
 	}
 
-	/**
-	 * Check if premium plugin is active
-	 * @since 1.0.0
-	 * @return bool True if premium is active.
-	 */
-	public function is_premium_active() {
-		// Check if free-only mode is forced (for testing).
-		if ( defined( 'INPIPE_FORCE_FREE' ) && INPIPE_FORCE_FREE ) {
-			return false;
-		}
-
-		// Method 1: Check if option is set.
-		if ( get_option( 'inpipe_premium_active', '' ) === '1' ) {
-			return true;
-		}
-
-		// Method 2: Check if premium constant is defined.
-		if ( defined( 'INPIPE_PREMIUM_ACTIVE' ) && INPIPE_PREMIUM_ACTIVE ) {
-			return true;
-		}
-
-		// Method 3: Check if the premium class exists.
-		if ( class_exists( 'InPipe_Premium' ) ) {
-			return true;
-		}
-
-		// Method 4: Check if premium plugin is active in WordPress.
-		if ( function_exists( 'is_plugin_active' ) && is_plugin_active( 'inpipe-premium/inpipe-premium.php' ) ) {
-			return true;
-		}
-
-		// Method 5: Check if premium features are integrated.
-		if ( get_option( 'inpipe_premium_integrated', false ) ) {
-			return true;
-		}
-
-		return false;
-	}
+	// is_premium_active method removed in favor of direct calls to InPipe_Status_Manager::inpipe_is_premium_active()
 
 	/**
 	 * Check if premium plugin is installed (but not necessarily active)
@@ -495,12 +458,14 @@ class InPipe_Premium_Loader {
 
 	/**
 	 * Get premium capability
+	 * 
 	 * @since 1.0.0
+	 * 
 	 * @param string $capability The capability to check.
 	 * @return bool Whether the capability is available.
 	 */
 	public function has_premium_capability( $capability ) {
-		if ( ! $this->is_premium_active() ) {
+		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			return false;
 		}
 

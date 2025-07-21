@@ -1881,3 +1881,2800 @@ msgstr ""
 #, fuzzy
 msgid "You do not have permission to perform this action."
 msgstr "No tienes permiso para realizar esta acción."
+
+//PREMIUM translations
+#: inpipe-vue-translations.php:345
+msgid "Loading inPipe Premium..."
+msgstr "Cargando inPipe Premium..."
+
+#: inpipe-vue-translations.php:346
+msgid "Initializing premium features"
+msgstr "Inicializando funciones premium"
+
+#: inpipe-vue-translations.php:347
+msgid "inPipe Premium"
+msgstr "inPipe Premium"
+
+#: inpipe-vue-translations.php:348
+msgid "by Seresa"
+msgstr "por Seresa"
+
+#: inpipe-vue-translations.php:349
+msgid "{count} unread"
+msgstr "{count} sin leer"
+
+#: inpipe-vue-translations.php:350
+msgid "PRO"
+msgstr "PRO"
+
+#: inpipe-vue-translations.php:351
+msgid "Tab Not Found"
+msgstr "Pestaña no encontrada"
+
+#: inpipe-vue-translations.php:352
+msgid "The requested tab is not available or you don't have permission to access it."
+msgstr "La pestaña solicitada no está disponible o no tienes permisos para acceder a ella."
+
+#: inpipe-vue-translations.php:353
+msgid "Go to Settings"
+msgstr "Ir a Configuración"
+
+#: inpipe-vue-translations.php:354
+msgid "{title}"
+msgstr "{title}"
+
+#: inpipe-vue-translations.php:355
+msgid "{message}"
+msgstr "{message}"
+
+#: inpipe-vue-translations.php:356
+msgid "License Updated"
+msgstr "Licencia actualizada"
+
+#: inpipe-vue-translations.php:357
+msgid "Your license information has been updated successfully."
+msgstr "La información de tu licencia se ha actualizado correctamente."
+
+#: inpipe-vue-translations.php:358
+msgid "Update Failed"
+msgstr "Actualización fallida"
+
+#: inpipe-vue-translations.php:359
+msgid "Failed to update license information. Please try again."
+msgstr "Error al actualizar la información de la licencia. Por favor, inténtalo de nuevo."
+
+#: inpipe-vue-translations.php:360
+msgid "Welcome to inPipe Premium"
+msgstr "Bienvenido a inPipe Premium"
+
+#: inpipe-vue-translations.php:361
+msgid "You have access to {count} premium features."
+msgstr "Tienes acceso a {count} funciones premium."
+
+#: inpipe-vue-translations.php:364
+msgid "Connections"
+msgstr "Conexiones"
+
+#: inpipe-vue-translations.php:365
+msgid "Manage your data destinations by configuring available connections. Each configured connection creates a dedicated outPIPE, allowing you to seamlessly stream your tracked events to your preferred analytics platforms and marketing tools."
+msgstr "Gestiona tus destinos de datos configurando las conexiones disponibles. Cada conexión configurada crea un outPIPE dedicado, permitiéndote transmitir sin problemas tus eventos rastreados a tus plataformas de análisis y herramientas de marketing preferidas."
+
+#: inpipe-vue-translations.php:366
+msgid "Current Plan: {plan}"
+msgstr "Plan actual: {plan}"
+
+#: inpipe-vue-translations.php:367
+msgid "Loading available connections..."
+msgstr "Cargando conexiones disponibles..."
+
+#: inpipe-vue-translations.php:369
+msgid "Connection Statistics"
+msgstr "Estadísticas de conexión"
+
+#: inpipe-vue-translations.php:370
+msgid "Total Connections"
+msgstr "Total de conexiones"
+
+#: inpipe-vue-translations.php:371
+msgid "Active"
+msgstr "Activo"
+
+#: inpipe-vue-translations.php:372
+msgid "Failed"
+msgstr "Fallido"
+
+#: inpipe-vue-translations.php:373
+msgid "Health Score"
+msgstr "Puntuación de salud"
+
+#: inpipe-vue-translations.php:375
+msgid "Available Connections"
+msgstr "Conexiones disponibles"
+
+#: inpipe-vue-translations.php:376
+msgid "Coming Soon"
+msgstr "Próximamente"
+
+#: inpipe-vue-translations.php:378
+msgid "Configure"
+msgstr "Configurar"
+
+#: inpipe-vue-translations.php:379
+msgid "Connect"
+msgstr "Conectar"
+
+#: inpipe-vue-translations.php:380
+msgid "Test"
+msgstr "Probar"
+
+#: inpipe-vue-translations.php:381
+msgid "Edit"
+msgstr "Editar"
+
+#: inpipe-vue-translations.php:382
+msgid "Delete"
+msgstr "Eliminar"
+
+#: inpipe-vue-translations.php:385
+msgid "Connected"
+msgstr "Conectado"
+
+#: inpipe-vue-translations.php:387
+msgid "Manage Connections"
+msgstr "Gestionar conexiones"
+
+#: inpipe-vue-translations.php:389
+msgid "Test Passed"
+msgstr "Prueba exitosa"
+
+#: inpipe-vue-translations.php:390
+msgid "Test Failed"
+msgstr "Prueba fallida"
+
+#: inpipe-vue-translations.php:391
+msgid "Connection test failed: {error}"
+msgstr "Prueba de conexión fallida: {error}"
+
+#: inpipe-vue-translations.php:392
+msgid "Connection test successful"
+msgstr "Prueba de conexión exitosa"
+
+#: inpipe-vue-translations.php:393
+msgid "Test failed: {error}"
+msgstr "Prueba fallida: {error}"
+
+#: inpipe-vue-translations.php:396
+msgid "Create Connection: {name}"
+msgstr "Crear conexión: {name}"
+
+#: inpipe-vue-translations.php:397
+msgid "Edit Connection: {name}"
+msgstr "Editar conexión: {name}"
+
+#: inpipe-vue-translations.php:400
+msgid "Are you sure you want to delete the connection \"{name}\"? This action cannot be undone."
+msgstr "¿Estás seguro de que quieres eliminar la conexión \"{name}\"? Esta acción no se puede deshacer."
+
+#: inpipe-vue-translations.php:401
+msgid "Connection deleted successfully"
+msgstr "Conexión eliminada correctamente"
+
+#: inpipe-vue-translations.php:402
+msgid "Failed to delete connection"
+msgstr "Error al eliminar la conexión"
+
+#: inpipe-vue-translations.php:405
+msgid "Connection updated successfully"
+msgstr "Conexión actualizada correctamente"
+
+#: inpipe-vue-translations.php:406
+msgid "Connection created successfully"
+msgstr "Conexión creada correctamente"
+
+#: inpipe-vue-translations.php:407
+msgid "Failed to save connection"
+msgstr "Error al guardar la conexión"
+
+#: inpipe-vue-translations.php:408
+msgid "Please fix the form errors and try again"
+msgstr "Por favor, corrige los errores del formulario e inténtalo de nuevo"
+
+#: inpipe-vue-translations.php:410
+msgid "Failed to load connections. Please refresh the page."
+msgstr "Error al cargar las conexiones. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:415
+msgid "Edit {name} Configuration"
+msgstr "Editar configuración de {name}"
+
+#: inpipe-vue-translations.php:416
+msgid "Create {name} Configuration"
+msgstr "Crear configuración de {name}"
+
+#: inpipe-vue-translations.php:417
+msgid "Configure your {name} integration settings"
+msgstr "Configura tu configuración de integración de {name}"
+
+#: inpipe-vue-translations.php:418
+msgid "Connection Name"
+msgstr "Nombre de la conexión"
+
+#: inpipe-vue-translations.php:419
+msgid "Enter connection name"
+msgstr "Ingresa el nombre de la conexión"
+
+#: inpipe-vue-translations.php:420
+msgid "A friendly name to identify this connection"
+msgstr "Un nombre amigable para identificar esta conexión"
+
+#: inpipe-vue-translations.php:422
+msgid "Advanced Settings"
+msgstr "Configuración avanzada"
+
+#: inpipe-vue-translations.php:423
+msgid "Data Stream Name"
+msgstr "Nombre del flujo de datos"
+
+#: inpipe-vue-translations.php:424
+msgid "Enter data stream name"
+msgstr "Ingresa el nombre del flujo de datos"
+
+#: inpipe-vue-translations.php:425
+msgid "Enable Enhanced Ecommerce"
+msgstr "Habilitar comercio electrónico mejorado"
+
+#: inpipe-vue-translations.php:428
+msgid "Pixel Configuration"
+msgstr "Configuración del píxel"
+
+#: inpipe-vue-translations.php:429
+msgid "Conversion API"
+msgstr "API de conversión"
+
+#: inpipe-vue-translations.php:430
+msgid "Enabled"
+msgstr "Habilitado"
+
+#: inpipe-vue-translations.php:431
+msgid "Disabled"
+msgstr "Deshabilitado"
+
+#: inpipe-vue-translations.php:434
+msgid "Request Configuration"
+msgstr "Configuración de solicitud"
+
+#: inpipe-vue-translations.php:435
+msgid "HTTP Method"
+msgstr "Método HTTP"
+
+#: inpipe-vue-translations.php:436
+msgid "Timeout (seconds)"
+msgstr "Tiempo de espera (segundos)"
+
+#: inpipe-vue-translations.php:437
+msgid "Enable Batch Processing"
+msgstr "Habilitar procesamiento por lotes"
+
+#: inpipe-vue-translations.php:440
+msgid "General Settings"
+msgstr "Configuración general"
+
+#: inpipe-vue-translations.php:441
+msgid "Enable Connection"
+msgstr "Habilitar conexión"
+
+#: inpipe-vue-translations.php:442
+msgid "Event Filtering"
+msgstr "Filtrado de eventos"
+
+#: inpipe-vue-translations.php:443
+msgid "Processing Priority"
+msgstr "Prioridad de procesamiento"
+
+#: inpipe-vue-translations.php:446
+msgid "Connection Test"
+msgstr "Prueba de conexión"
+
+#: inpipe-vue-translations.php:447
+msgid "Test Connection"
+msgstr "Probar conexión"
+
+#: inpipe-vue-translations.php:448
+msgid "Connection successful"
+msgstr "Conexión exitosa"
+
+#: inpipe-vue-translations.php:449
+msgid "Connection failed"
+msgstr "Conexión fallida"
+
+#: inpipe-vue-translations.php:450
+msgid "Connection test failed: {error}"
+msgstr "Prueba de conexión fallida: {error}"
+
+#: inpipe-vue-translations.php:451
+msgid "Connection test successful"
+msgstr "Prueba de conexión exitosa"
+
+#: inpipe-vue-translations.php:452
+msgid "Test failed: {error}"
+msgstr "Prueba fallida: {error}"
+
+#: inpipe-vue-translations.php:455
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: inpipe-vue-translations.php:456
+msgid "Update Connection"
+msgstr "Actualizar conexión"
+
+#: inpipe-vue-translations.php:457
+msgid "Create Connection"
+msgstr "Crear conexión"
+
+#: inpipe-vue-translations.php:458
+msgid "Saving..."
+msgstr "Guardando..."
+
+#: inpipe-vue-translations.php:461
+msgid "Send all events"
+msgstr "Enviar todos los eventos"
+
+#: inpipe-vue-translations.php:462
+msgid "Send selected events only"
+msgstr "Enviar solo eventos seleccionados"
+
+#: inpipe-vue-translations.php:463
+msgid "Send all except excluded events"
+msgstr "Enviar todos excepto eventos excluidos"
+
+#: inpipe-vue-translations.php:466
+msgid "Low"
+msgstr "Bajo"
+
+#: inpipe-vue-translations.php:467
+msgid "Normal"
+msgstr "Normal"
+
+#: inpipe-vue-translations.php:468
+msgid "High"
+msgstr "Alto"
+
+#: inpipe-vue-translations.php:471
+msgid "Please fix the form errors and try again"
+msgstr "Por favor, corrige los errores del formulario e inténtalo de nuevo"
+
+#: inpipe-vue-translations.php:474
+msgid "Failed to save configuration"
+msgstr "Error al guardar la configuración"
+
+#: inpipe-vue-translations.php:479
+msgid "Event Management"
+msgstr "Gestión de eventos"
+
+#: inpipe-vue-translations.php:480
+msgid "Configure and manage event types for your tracking system."
+msgstr "Configura y gestiona los tipos de eventos para tu sistema de seguimiento."
+
+#: inpipe-vue-translations.php:481
+msgid "Enable or disable event types, set processing priorities, and monitor event usage."
+msgstr "Habilita o deshabilita tipos de eventos, establece prioridades de procesamiento y monitorea el uso de eventos."
+
+#: inpipe-vue-translations.php:482
+msgid "Retry"
+msgstr "Reintentar"
+
+#: inpipe-vue-translations.php:483
+msgid "Loading event configuration..."
+msgstr "Cargando configuración de eventos..."
+
+#: inpipe-vue-translations.php:485
+msgid "Event Statistics"
+msgstr "Estadísticas de eventos"
+
+#: inpipe-vue-translations.php:486
+msgid "Overview of event processing and usage"
+msgstr "Resumen del procesamiento y uso de eventos"
+
+#: inpipe-vue-translations.php:489
+msgid "Total Processed"
+msgstr "Total procesado"
+
+#: inpipe-vue-translations.php:490
+msgid "Success Rate"
+msgstr "Tasa de éxito"
+
+#: inpipe-vue-translations.php:491
+msgid "Enabled Types"
+msgstr "Tipos habilitados"
+
+#: inpipe-vue-translations.php:492
+msgid "Queue Health"
+msgstr "Salud de la cola"
+
+#: inpipe-vue-translations.php:494
+msgid "Event queue requires attention. Check failed events or processing configuration."
+msgstr "La cola de eventos requiere atención. Revisa los eventos fallidos o la configuración de procesamiento."
+
+#: inpipe-vue-translations.php:495
+msgid "Enable All"
+msgstr "Habilitar todo"
+
+#: inpipe-vue-translations.php:496
+msgid "Disable All"
+msgstr "Deshabilitar todo"
+
+#: inpipe-vue-translations.php:498
+msgid "Event Type"
+msgstr "Tipo de evento"
+
+#: inpipe-vue-translations.php:499
+msgid "Enabled"
+msgstr "Habilitado"
+
+#: inpipe-vue-translations.php:500
+msgid "Priority"
+msgstr "Prioridad"
+
+#: inpipe-vue-translations.php:501
+msgid "Auto Process"
+msgstr "Procesamiento automático"
+
+#: inpipe-vue-translations.php:502
+msgid "Schedule"
+msgstr "Programación"
+
+#: inpipe-vue-translations.php:505
+msgid "Processing Configuration"
+msgstr "Configuración de procesamiento"
+
+#: inpipe-vue-translations.php:506
+msgid "Configure how events are processed in the queue"
+msgstr "Configura cómo se procesan los eventos en la cola"
+
+#: inpipe-vue-translations.php:507
+msgid "Batch Size"
+msgstr "Tamaño de lote"
+
+#: inpipe-vue-translations.php:508
+msgid "Number of events to process in each batch"
+msgstr "Número de eventos a procesar en cada lote"
+
+#: inpipe-vue-translations.php:509
+msgid "Max Retries"
+msgstr "Máx. reintentos"
+
+#: inpipe-vue-translations.php:510
+msgid "Maximum number of retries for failed events"
+msgstr "Número máximo de reintentos para eventos fallidos"
+
+#: inpipe-vue-translations.php:511
+msgid "Retry Delay"
+msgstr "Retraso de reintento"
+
+#: inpipe-vue-translations.php:512
+msgid "Delay between retry attempts"
+msgstr "Retraso entre intentos de reintento"
+
+#: inpipe-vue-translations.php:513
+msgid "Processing Interval"
+msgstr "Intervalo de procesamiento"
+
+#: inpipe-vue-translations.php:514
+msgid "Interval between processing batches"
+msgstr "Intervalo entre el procesamiento de lotes"
+
+#: inpipe-vue-translations.php:515
+msgid "Max Queue Size"
+msgstr "Tamaño máx. de cola"
+
+#: inpipe-vue-translations.php:516
+msgid "Maximum number of events in the queue"
+msgstr "Número máximo de eventos en la cola"
+
+#: inpipe-vue-translations.php:517
+msgid "Cleanup After (days)"
+msgstr "Limpiar después de (días)"
+
+#: inpipe-vue-translations.php:518
+msgid "Delete processed events after this many days"
+msgstr "Eliminar eventos procesados después de estos días"
+
+#: inpipe-vue-translations.php:519
+msgid "Enable Auto Processing"
+msgstr "Habilitar procesamiento automático"
+
+#: inpipe-vue-translations.php:520
+msgid "Save Configuration"
+msgstr "Guardar configuración"
+
+#: inpipe-vue-translations.php:521
+msgid "Reset to Defaults"
+msgstr "Restablecer a valores predeterminados"
+
+#: inpipe-vue-translations.php:524
+msgid "Performance Metrics"
+msgstr "Métricas de rendimiento"
+
+#: inpipe-vue-translations.php:525
+msgid "Monitor event processing performance and optimization opportunities"
+msgstr "Monitorea el rendimiento del procesamiento de eventos y las oportunidades de optimización"
+
+#: inpipe-vue-translations.php:526
+msgid "Avg Processing Time"
+msgstr "Tiempo promedio de procesamiento"
+
+#: inpipe-vue-translations.php:527
+msgid "Events/Hour"
+msgstr "Eventos/Hora"
+
+#: inpipe-vue-translations.php:528
+msgid "Queue Size"
+msgstr "Tamaño de cola"
+
+#: inpipe-vue-translations.php:529
+msgid "Success Rate"
+msgstr "Tasa de éxito"
+
+#: inpipe-vue-translations.php:530
+msgid "Queue Health"
+msgstr "Salud de la cola"
+
+#: inpipe-vue-translations.php:531
+msgid "Recent Processing Runs"
+msgstr "Ejecuciones de procesamiento recientes"
+
+#: inpipe-vue-translations.php:534
+msgid "Tracking Events"
+msgstr "Eventos de seguimiento"
+
+#: inpipe-vue-translations.php:535
+msgid "Events related to user behavior and UTM tracking"
+msgstr "Eventos relacionados con el comportamiento del usuario y seguimiento UTM"
+
+#: inpipe-vue-translations.php:538
+msgid "Integration Events"
+msgstr "Eventos de integración"
+
+#: inpipe-vue-translations.php:539
+msgid "Events for syncing data with external services"
+msgstr "Eventos para sincronizar datos con servicios externos"
+
+#: inpipe-vue-translations.php:542
+msgid "Reporting Events"
+msgstr "Eventos de informes"
+
+#: inpipe-vue-translations.php:543
+msgid "Events for generating reports and analytics"
+msgstr "Eventos para generar informes y análisis"
+
+#: inpipe-vue-translations.php:546
+msgid "Maintenance Events"
+msgstr "Eventos de mantenimiento"
+
+#: inpipe-vue-translations.php:547
+msgid "Events for system maintenance and optimization"
+msgstr "Eventos para mantenimiento y optimización del sistema"
+
+#: inpipe-vue-translations.php:550
+msgid "Low"
+msgstr "Bajo"
+
+#: inpipe-vue-translations.php:551
+msgid "Normal"
+msgstr "Normal"
+
+#: inpipe-vue-translations.php:552
+msgid "High"
+msgstr "Alto"
+
+#: inpipe-vue-translations.php:555
+msgid "No Schedule"
+msgstr "Sin programación"
+
+#: inpipe-vue-translations.php:556
+msgid "Hourly"
+msgstr "Cada hora"
+
+#: inpipe-vue-translations.php:557
+msgid "Daily"
+msgstr "Diario"
+
+#: inpipe-vue-translations.php:558
+msgid "Weekly"
+msgstr "Semanal"
+
+#: inpipe-vue-translations.php:561
+msgid "Event type updated successfully"
+msgstr "Tipo de evento actualizado correctamente"
+
+#: inpipe-vue-translations.php:562
+msgid "Priority updated successfully"
+msgstr "Prioridad actualizada correctamente"
+
+#: inpipe-vue-translations.php:563
+msgid "Auto processing updated successfully"
+msgstr "Procesamiento automático actualizado correctamente"
+
+#: inpipe-vue-translations.php:564
+msgid "Schedule updated successfully"
+msgstr "Programación actualizada correctamente"
+
+#: inpipe-vue-translations.php:565
+msgid "Category updated successfully"
+msgstr "Categoría actualizada correctamente"
+
+#: inpipe-vue-translations.php:566
+msgid "Processing configuration saved successfully"
+msgstr "Configuración de procesamiento guardada correctamente"
+
+#: inpipe-vue-translations.php:569
+msgid "Failed to update event type"
+msgstr "Error al actualizar el tipo de evento"
+
+#: inpipe-vue-translations.php:570
+msgid "Failed to update priority"
+msgstr "Error al actualizar la prioridad"
+
+#: inpipe-vue-translations.php:571
+msgid "Failed to update auto processing"
+msgstr "Error al actualizar el procesamiento automático"
+
+#: inpipe-vue-translations.php:572
+msgid "Failed to update schedule"
+msgstr "Error al actualizar la programación"
+
+#: inpipe-vue-translations.php:573
+msgid "Failed to update category"
+msgstr "Error al actualizar la categoría"
+
+#: inpipe-vue-translations.php:574
+msgid "Failed to save configuration"
+msgstr "Error al guardar la configuración"
+
+#: inpipe-vue-translations.php:575
+msgid "Failed to initialize event management"
+msgstr "Error al inicializar la gestión de eventos"
+
+#: inpipe-vue-translations.php:578
+msgid "Configuration reset to saved values"
+msgstr "Configuración restablecida a valores guardados"
+
+#: inpipe-vue-translations.php:583
+msgid "Event Queue Monitor"
+msgstr "Monitor de cola de eventos"
+
+#: inpipe-vue-translations.php:585
+msgid "Track and manage your event processing in real-time."
+msgstr "Rastrea y gestiona el procesamiento de tus eventos en tiempo real."
+
+#: inpipe-vue-translations.php:586
+msgid "Monitor processed, pending, and failed events at batch level."
+msgstr "Monitorea eventos procesados, pendientes y fallidos a nivel de lote."
+
+#: inpipe-vue-translations.php:587
+msgid "Keep your data flowing smoothly with Seresa inPIPE!"
+msgstr "¡Mantén tus datos fluyendo sin problemas con Seresa inPIPE!"
+
+#: inpipe-vue-translations.php:589
+msgid "Loading queue statistics..."
+msgstr "Cargando estadísticas de la cola..."
+
+#: inpipe-vue-translations.php:591
+msgid "Processing Events"
+msgstr "Procesando eventos"
+
+#: inpipe-vue-translations.php:592
+msgid "Stop"
+msgstr "Detener"
+
+#: inpipe-vue-translations.php:593
+msgid "Processing: {type}"
+msgstr "Procesando: {type}"
+
+#: inpipe-vue-translations.php:594
+msgid "Queue processing completed"
+msgstr "Procesamiento de cola completado"
+
+#: inpipe-vue-translations.php:595
+msgid "Queue processing failed: {error}"
+msgstr "Procesamiento de cola fallido: {error}"
+
+#: inpipe-vue-translations.php:596
+msgid "Processing stopped"
+msgstr "Procesamiento detenido"
+
+#: inpipe-vue-translations.php:599
+msgid "Queue Statistics"
+msgstr "Estadísticas de la cola"
+
+#: inpipe-vue-translations.php:600
+msgid "Real-time overview of your event processing status"
+msgstr "Resumen en tiempo real del estado de procesamiento de eventos"
+
+#: inpipe-vue-translations.php:601
+msgid "events"
+msgstr "eventos"
+
+#: inpipe-vue-translations.php:602
+msgid "{count} high priority"
+msgstr "{count} alta prioridad"
+
+#: inpipe-vue-translations.php:603
+msgid "Batch processing active"
+msgstr "Procesamiento por lotes activo"
+
+#: inpipe-vue-translations.php:604
+msgid "{rate}% success rate"
+msgstr "{rate}% tasa de éxito"
+
+#: inpipe-vue-translations.php:605
+msgid "Requires attention"
+msgstr "Requiere atención"
+
+#: inpipe-vue-translations.php:607
+msgid "Pending Events"
+msgstr "Eventos pendientes"
+
+#: inpipe-vue-translations.php:608
+msgid "Events waiting to be processed"
+msgstr "Eventos esperando ser procesados"
+
+#: inpipe-vue-translations.php:611
+msgid "Processing"
+msgstr "Procesando"
+
+#: inpipe-vue-translations.php:612
+msgid "Currently being processed"
+msgstr "Siendo procesado actualmente"
+
+#: inpipe-vue-translations.php:615
+msgid "Completed"
+msgstr "Completado"
+
+#: inpipe-vue-translations.php:616
+msgid "Successfully processed events"
+msgstr "Eventos procesados exitosamente"
+
+#: inpipe-vue-translations.php:619
+msgid "Failed Events"
+msgstr "Eventos fallidos"
+
+#: inpipe-vue-translations.php:620
+msgid "Failed events requiring attention"
+msgstr "Eventos fallidos que requieren atención"
+
+#: inpipe-vue-translations.php:621
+msgid "No failed events in queue"
+msgstr "No hay eventos fallidos en la cola"
+
+#: inpipe-vue-translations.php:625
+msgid "Queue Management"
+msgstr "Gestión de cola"
+
+#: inpipe-vue-translations.php:626
+msgid "Auto Processing"
+msgstr "Procesamiento automático"
+
+#: inpipe-vue-translations.php:627
+msgid "Process Queue"
+msgstr "Procesar cola"
+
+#: inpipe-vue-translations.php:628
+msgid "Retry Failed ({count})"
+msgstr "Reintentar fallidos ({count})"
+
+#: inpipe-vue-translations.php:629
+msgid "Clear Completed"
+msgstr "Limpiar completados"
+
+#: inpipe-vue-translations.php:632
+msgid "Auto-processing enabled"
+msgstr "Procesamiento automático habilitado"
+
+#: inpipe-vue-translations.php:633
+msgid "Auto-processing disabled"
+msgstr "Procesamiento automático deshabilitado"
+
+#: inpipe-vue-translations.php:634
+msgid "Failed to toggle auto-processing"
+msgstr "Error al cambiar el procesamiento automático"
+
+#: inpipe-vue-translations.php:637
+msgid "Filter Events"
+msgstr "Filtrar eventos"
+
+#: inpipe-vue-translations.php:638
+msgid "Clear Filters"
+msgstr "Limpiar filtros"
+
+#: inpipe-vue-translations.php:639
+msgid "Search events..."
+msgstr "Buscar eventos..."
+
+#: inpipe-vue-translations.php:640
+msgid "Status"
+msgstr "Estado"
+
+#: inpipe-vue-translations.php:641
+msgid "Event Type"
+msgstr "Tipo de evento"
+
+#: inpipe-vue-translations.php:642
+msgid "Priority"
+msgstr "Prioridad"
+
+#: inpipe-vue-translations.php:643
+msgid "Date Range"
+msgstr "Rango de fechas"
+
+#: inpipe-vue-translations.php:644
+msgid "All Statuses"
+msgstr "Todos los estados"
+
+#: inpipe-vue-translations.php:645
+msgid "Pending"
+msgstr "Pendiente"
+
+#: inpipe-vue-translations.php:646
+msgid "Processing"
+msgstr "Procesando"
+
+#: inpipe-vue-translations.php:647
+msgid "Completed"
+msgstr "Completado"
+
+#: inpipe-vue-translations.php:648
+msgid "Failed"
+msgstr "Fallido"
+
+#: inpipe-vue-translations.php:649
+msgid "All Types"
+msgstr "Todos los tipos"
+
+#: inpipe-vue-translations.php:650
+msgid "All Priorities"
+msgstr "Todas las prioridades"
+
+#: inpipe-vue-translations.php:651
+msgid "High"
+msgstr "Alto"
+
+#: inpipe-vue-translations.php:652
+msgid "Medium"
+msgstr "Medio"
+
+#: inpipe-vue-translations.php:653
+msgid "Low"
+msgstr "Bajo"
+
+#: inpipe-vue-translations.php:654
+msgid "All Time"
+msgstr "Todo el tiempo"
+
+#: inpipe-vue-translations.php:655
+msgid "Today"
+msgstr "Hoy"
+
+#: inpipe-vue-translations.php:656
+msgid "This Week"
+msgstr "Esta semana"
+
+#: inpipe-vue-translations.php:657
+msgid "This Month"
+msgstr "Este mes"
+
+#: inpipe-vue-translations.php:658
+msgid "All filters cleared"
+msgstr "Todos los filtros limpiados"
+
+#: inpipe-vue-translations.php:661
+msgid "Event Queue"
+msgstr "Cola de eventos"
+
+#: inpipe-vue-translations.php:662
+msgid "Showing {count} of {total} events"
+msgstr "Mostrando {count} de {total} eventos"
+
+#: inpipe-vue-translations.php:663
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: inpipe-vue-translations.php:664
+msgid "Export"
+msgstr "Exportar"
+
+#: inpipe-vue-translations.php:665
+msgid "Loading events..."
+msgstr "Cargando eventos..."
+
+#: inpipe-vue-translations.php:666
+msgid "No events found"
+msgstr "No se encontraron eventos"
+
+#: inpipe-vue-translations.php:667
+msgid "Try adjusting your filters to see more events."
+msgstr "Intenta ajustar tus filtros para ver más eventos."
+
+#: inpipe-vue-translations.php:668
+msgid "Events will appear here when they are created."
+msgstr "Los eventos aparecerán aquí cuando se creen."
+
+#: inpipe-vue-translations.php:669
+msgid "Created"
+msgstr "Creado"
+
+#: inpipe-vue-translations.php:670
+msgid "Type"
+msgstr "Tipo"
+
+#: inpipe-vue-translations.php:671
+msgid "Status"
+msgstr "Estado"
+
+#: inpipe-vue-translations.php:672
+msgid "Priority"
+msgstr "Prioridad"
+
+#: inpipe-vue-translations.php:673
+msgid "Attempts"
+msgstr "Intentos"
+
+#: inpipe-vue-translations.php:674
+msgid "Actions"
+msgstr "Acciones"
+
+#: inpipe-vue-translations.php:677
+msgid "pending"
+msgstr "pendiente"
+
+#: inpipe-vue-translations.php:678
+msgid "processing"
+msgstr "procesando"
+
+#: inpipe-vue-translations.php:679
+msgid "completed"
+msgstr "completado"
+
+#: inpipe-vue-translations.php:680
+msgid "failed"
+msgstr "fallido"
+
+#: inpipe-vue-translations.php:683
+msgid "View Details"
+msgstr "Ver detalles"
+
+#: inpipe-vue-translations.php:684
+msgid "Retry Event"
+msgstr "Reintentar evento"
+
+#: inpipe-vue-translations.php:685
+msgid "Delete Event"
+msgstr "Eliminar evento"
+
+#: inpipe-vue-translations.php:688
+msgid "Retrying {count} failed events"
+msgstr "Reintentando {count} eventos fallidos"
+
+#: inpipe-vue-translations.php:689
+msgid "Failed to retry events"
+msgstr "Error al reintentar eventos"
+
+#: inpipe-vue-translations.php:690
+msgid "Event queued for retry"
+msgstr "Evento en cola para reintento"
+
+#: inpipe-vue-translations.php:691
+msgid "Failed to retry event"
+msgstr "Error al reintentar evento"
+
+#: inpipe-vue-translations.php:694
+msgid "Are you sure you want to clear {count} completed events? This action cannot be undone."
+msgstr "¿Estás seguro de que quieres limpiar {count} eventos completados? Esta acción no se puede deshacer."
+
+#: inpipe-vue-translations.php:695
+msgid "Completed events cleared"
+msgstr "Eventos completados limpiados"
+
+#: inpipe-vue-translations.php:696
+msgid "Failed to clear completed events"
+msgstr "Error al limpiar eventos completados"
+
+#: inpipe-vue-translations.php:699
+msgid "Queue refreshed"
+msgstr "Cola actualizada"
+
+#: inpipe-vue-translations.php:700
+msgid "Failed to refresh queue"
+msgstr "Error al actualizar la cola"
+
+#: inpipe-vue-translations.php:703
+msgid "{count} events selected"
+msgstr "{count} eventos seleccionados"
+
+#: inpipe-vue-translations.php:704
+msgid "Retry Selected"
+msgstr "Reintentar seleccionados"
+
+#: inpipe-vue-translations.php:705
+msgid "Delete Selected"
+msgstr "Eliminar seleccionados"
+
+#: inpipe-vue-translations.php:706
+msgid "Selected events queued for retry"
+msgstr "Eventos seleccionados en cola para reintento"
+
+#: inpipe-vue-translations.php:707
+msgid "Failed to retry selected events"
+msgstr "Error al reintentar eventos seleccionados"
+
+#: inpipe-vue-translations.php:708
+msgid "Are you sure you want to delete {count} selected events? This action cannot be undone."
+msgstr "¿Estás seguro de que quieres eliminar {count} eventos seleccionados? Esta acción no se puede deshacer."
+
+#: inpipe-vue-translations.php:709
+msgid "Selected events deleted"
+msgstr "Eventos seleccionados eliminados"
+
+#: inpipe-vue-translations.php:710
+msgid "Failed to delete selected events"
+msgstr "Error al eliminar eventos seleccionados"
+
+#: inpipe-vue-translations.php:713
+msgid "Are you sure you want to delete this {type} event? This action cannot be undone."
+msgstr "¿Estás seguro de que quieres eliminar este evento {type}? Esta acción no se puede deshacer."
+
+#: inpipe-vue-translations.php:714
+msgid "Event deleted"
+msgstr "Evento eliminado"
+
+#: inpipe-vue-translations.php:715
+msgid "Failed to delete event"
+msgstr "Error al eliminar evento"
+
+#: inpipe-vue-translations.php:718
+msgid "Previous"
+msgstr "Anterior"
+
+#: inpipe-vue-translations.php:719
+msgid "Next"
+msgstr "Siguiente"
+
+#: inpipe-vue-translations.php:720
+msgid "Page {current} of {total}"
+msgstr "Página {current} de {total}"
+
+#: inpipe-vue-translations.php:723
+msgid "Event Details"
+msgstr "Detalles del evento"
+
+#: inpipe-vue-translations.php:724
+msgid "Basic Information"
+msgstr "Información básica"
+
+#: inpipe-vue-translations.php:725
+msgid "Event ID"
+msgstr "ID del evento"
+
+#: inpipe-vue-translations.php:726
+msgid "Type"
+msgstr "Tipo"
+
+#: inpipe-vue-translations.php:727
+msgid "Status"
+msgstr "Estado"
+
+#: inpipe-vue-translations.php:728
+msgid "Priority"
+msgstr "Prioridad"
+
+#: inpipe-vue-translations.php:729
+msgid "Created At"
+msgstr "Creado el"
+
+#: inpipe-vue-translations.php:730
+msgid "Attempts"
+msgstr "Intentos"
+
+#: inpipe-vue-translations.php:731
+msgid "Error Information"
+msgstr "Información del error"
+
+#: inpipe-vue-translations.php:732
+msgid "Event Payload"
+msgstr "Carga útil del evento"
+
+#: inpipe-vue-translations.php:733
+msgid "Retry Event"
+msgstr "Reintentar evento"
+
+#: inpipe-vue-translations.php:734
+msgid "Delete Event"
+msgstr "Eliminar evento"
+
+#: inpipe-vue-translations.php:737
+msgid "Events exported successfully"
+msgstr "Eventos exportados exitosamente"
+
+#: inpipe-vue-translations.php:738
+msgid "Failed to export events"
+msgstr "Error al exportar eventos"
+
+#: inpipe-vue-translations.php:741
+msgid "Failed to load event queue. Please refresh the page."
+msgstr "Error al cargar la cola de eventos. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:746
+msgid "Event Usage Overview"
+msgstr "Resumen de uso de eventos"
+
+#: inpipe-vue-translations.php:747
+msgid "Monitor and manage your event processing allowance and performance."
+msgstr "Monitorea y gestiona tu cuota de procesamiento de eventos y rendimiento."
+
+#: inpipe-vue-translations.php:748
+msgid "Track usage trends, set notifications, and optimize your event processing strategy."
+msgstr "Rastrea tendencias de uso, configura notificaciones y optimiza tu estrategia de procesamiento de eventos."
+
+#: inpipe-vue-translations.php:749
+msgid "Maximize your event processing efficiency with Seresa inPIPE!"
+msgstr "¡Maximiza la eficiencia de tu procesamiento de eventos con Seresa inPIPE!"
+
+#: inpipe-vue-translations.php:750
+msgid "Loading usage analytics..."
+msgstr "Cargando análisis de uso..."
+
+#: inpipe-vue-translations.php:752
+msgid "Current Usage Status"
+msgstr "Estado de uso actual"
+
+#: inpipe-vue-translations.php:753
+msgid "Monitor your event processing usage and performance metrics"
+msgstr "Monitorea el uso de procesamiento de eventos y métricas de rendimiento"
+
+#: inpipe-vue-translations.php:756
+msgid "Usage Overview"
+msgstr "Resumen de uso"
+
+#: inpipe-vue-translations.php:757
+msgid "Track your event processing activity"
+msgstr "Rastrea tu actividad de procesamiento de eventos"
+
+#: inpipe-vue-translations.php:760
+msgid "Total Events Processed"
+msgstr "Total de eventos procesados"
+
+#: inpipe-vue-translations.php:761
+msgid "Success Rate"
+msgstr "Tasa de éxito"
+
+#: inpipe-vue-translations.php:762
+msgid "Avg Processing Time"
+msgstr "Tiempo promedio de procesamiento"
+
+#: inpipe-vue-translations.php:765
+msgid "Processing Performance"
+msgstr "Rendimiento de procesamiento"
+
+#: inpipe-vue-translations.php:766
+msgid "Performance chart visualization would appear here"
+msgstr "La visualización del gráfico de rendimiento aparecería aquí"
+
+#: inpipe-vue-translations.php:769
+msgid "Today"
+msgstr "Hoy"
+
+#: inpipe-vue-translations.php:770
+msgid "This Week"
+msgstr "Esta semana"
+
+#: inpipe-vue-translations.php:771
+msgid "This Month"
+msgstr "Este mes"
+
+#: inpipe-vue-translations.php:774
+msgid "Event queue requires attention. Check the Event Queue Monitor for details."
+msgstr "La cola de eventos requiere atención. Revisa el Monitor de Cola de Eventos para más detalles."
+
+#: inpipe-vue-translations.php:777
+msgid "Performance Metrics"
+msgstr "Métricas de rendimiento"
+
+#: inpipe-vue-translations.php:778
+msgid "Detailed performance analysis and optimization insights"
+msgstr "Análisis detallado de rendimiento e insights de optimización"
+
+#: inpipe-vue-translations.php:779
+msgid "Throughput"
+msgstr "Rendimiento"
+
+#: inpipe-vue-translations.php:780
+msgid "Events processed per hour"
+msgstr "Eventos procesados por hora"
+
+#: inpipe-vue-translations.php:781
+msgid "Trending up"
+msgstr "Tendencia al alza"
+
+#: inpipe-vue-translations.php:782
+msgid "Efficiency"
+msgstr "Eficiencia"
+
+#: inpipe-vue-translations.php:783
+msgid "Processing success rate"
+msgstr "Tasa de éxito del procesamiento"
+
+#: inpipe-vue-translations.php:784
+msgid "Latency"
+msgstr "Latencia"
+
+#: inpipe-vue-translations.php:785
+msgid "Average processing time"
+msgstr "Tiempo promedio de procesamiento"
+
+#: inpipe-vue-translations.php:786
+msgid "vs 500ms target"
+msgstr "vs objetivo 500ms"
+
+#: inpipe-vue-translations.php:787
+msgid "Queue Health"
+msgstr "Salud de la cola"
+
+#: inpipe-vue-translations.php:788
+msgid "Overall system health"
+msgstr "Salud general del sistema"
+
+#: inpipe-vue-translations.php:791
+msgid "Excellent"
+msgstr "Excelente"
+
+#: inpipe-vue-translations.php:792
+msgid "Good"
+msgstr "Bueno"
+
+#: inpipe-vue-translations.php:793
+msgid "Warning"
+msgstr "Advertencia"
+
+#: inpipe-vue-translations.php:794
+msgid "Critical"
+msgstr "Crítico"
+
+#: inpipe-vue-translations.php:797
+msgid "Event Types Breakdown"
+msgstr "Desglose por tipos de eventos"
+
+#: inpipe-vue-translations.php:798
+msgid "Usage distribution across different event types"
+msgstr "Distribución de uso entre diferentes tipos de eventos"
+
+#: inpipe-vue-translations.php:801
+msgid "Usage Settings"
+msgstr "Configuración de uso"
+
+#: inpipe-vue-translations.php:802
+msgid "Configure monitoring and notification preferences"
+msgstr "Configura las preferencias de monitoreo y notificaciones"
+
+#: inpipe-vue-translations.php:803
+msgid "Notification Settings"
+msgstr "Configuración de notificaciones"
+
+#: inpipe-vue-translations.php:804
+msgid "Get notified about important usage events"
+msgstr "Recibe notificaciones sobre eventos importantes de uso"
+
+#: inpipe-vue-translations.php:805
+msgid "Queue Health Alerts"
+msgstr "Alertas de salud de la cola"
+
+#: inpipe-vue-translations.php:806
+msgid "Get notified when queue health is low"
+msgstr "Recibe notificaciones cuando la salud de la cola sea baja"
+
+#: inpipe-vue-translations.php:807
+msgid "Performance Alerts"
+msgstr "Alertas de rendimiento"
+
+#: inpipe-vue-translations.php:808
+msgid "Get notified when processing performance degrades"
+msgstr "Recibe notificaciones cuando el rendimiento de procesamiento se degrade"
+
+#: inpipe-vue-translations.php:809
+msgid "Daily Summary Email"
+msgstr "Email de resumen diario"
+
+#: inpipe-vue-translations.php:810
+msgid "Receive daily usage summary via email"
+msgstr "Recibe un resumen diario de uso por email"
+
+#: inpipe-vue-translations.php:811
+msgid "Alert Threshold (%)"
+msgstr "Umbral de alerta (%)"
+
+#: inpipe-vue-translations.php:812
+msgid "Get alerts when queue health drops below this percentage"
+msgstr "Recibe alertas cuando la salud de la cola caiga por debajo de este porcentaje"
+
+#: inpipe-vue-translations.php:813
+msgid "Save Settings"
+msgstr "Guardar configuración"
+
+#: inpipe-vue-translations.php:814
+msgid "Test Notifications"
+msgstr "Probar notificaciones"
+
+#: inpipe-vue-translations.php:815
+msgid "Notification settings saved successfully"
+msgstr "Configuración de notificaciones guardada correctamente"
+
+#: inpipe-vue-translations.php:816
+msgid "Failed to save settings"
+msgstr "Error al guardar la configuración"
+
+#: inpipe-vue-translations.php:817
+msgid "Test notification sent successfully"
+msgstr "Notificación de prueba enviada correctamente"
+
+#: inpipe-vue-translations.php:818
+msgid "Failed to send test notification"
+msgstr "Error al enviar la notificación de prueba"
+
+#: inpipe-vue-translations.php:821
+msgid "Reports & Export"
+msgstr "Informes y exportación"
+
+#: inpipe-vue-translations.php:822
+msgid "Generate usage reports and export data for analysis"
+msgstr "Genera informes de uso y exporta datos para análisis"
+
+#: inpipe-vue-translations.php:823
+msgid "Usage Report"
+msgstr "Informe de uso"
+
+#: inpipe-vue-translations.php:824
+msgid "Detailed usage analytics and trends"
+msgstr "Análisis detallado de uso y tendencias"
+
+#: inpipe-vue-translations.php:825
+msgid "Performance Report"
+msgstr "Informe de rendimiento"
+
+#: inpipe-vue-translations.php:826
+msgid "System performance metrics and optimization insights"
+msgstr "Métricas de rendimiento del sistema e insights de optimización"
+
+#: inpipe-vue-translations.php:827
+msgid "Raw Data Export"
+msgstr "Exportación de datos en bruto"
+
+#: inpipe-vue-translations.php:828
+msgid "Export raw event data for custom analysis"
+msgstr "Exporta datos de eventos en bruto para análisis personalizado"
+
+#: inpipe-vue-translations.php:829
+msgid "Generate Report"
+msgstr "Generar informe"
+
+#: inpipe-vue-translations.php:830
+msgid "Export Data"
+msgstr "Exportar datos"
+
+#: inpipe-vue-translations.php:831
+msgid "Usage report generated successfully"
+msgstr "Informe de uso generado correctamente"
+
+#: inpipe-vue-translations.php:832
+msgid "Failed to generate usage report"
+msgstr "Error al generar el informe de uso"
+
+#: inpipe-vue-translations.php:833
+msgid "Performance report generated successfully"
+msgstr "Informe de rendimiento generado correctamente"
+
+#: inpipe-vue-translations.php:834
+msgid "Failed to generate performance report"
+msgstr "Error al generar el informe de rendimiento"
+
+#: inpipe-vue-translations.php:835
+msgid "Raw data exported successfully"
+msgstr "Datos en bruto exportados correctamente"
+
+#: inpipe-vue-translations.php:836
+msgid "Failed to export raw data"
+msgstr "Error al exportar los datos en bruto"
+
+#: inpipe-vue-translations.php:839
+msgid "Failed to load usage analytics. Please refresh the page."
+msgstr "Error al cargar los análisis de uso. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:844
+msgid "UTM Tracking Logs"
+msgstr "Registros de seguimiento UTM"
+
+#: inpipe-vue-translations.php:846
+msgid "View and analyze all UTM code transformations on your site."
+msgstr "Visualiza y analiza todas las transformaciones de códigos UTM en tu sitio."
+
+#: inpipe-vue-translations.php:847
+msgid "Monitor how your marketing campaign UTM parameters are being used."
+msgstr "Monitorea cómo se están utilizando los parámetros UTM de tus campañas de marketing."
+
+#: inpipe-vue-translations.php:848
+msgid "Get insights into your tracking performance!"
+msgstr "¡Obtén información sobre el rendimiento de tu seguimiento!"
+
+#: inpipe-vue-translations.php:851
+msgid "UTM Analytics"
+msgstr "Análisis UTM"
+
+#: inpipe-vue-translations.php:852
+msgid "Summary of UTM code usage"
+msgstr "Resumen del uso de códigos UTM"
+
+#: inpipe-vue-translations.php:853
+msgid "Refresh Stats"
+msgstr "Actualizar estadísticas"
+
+#: inpipe-vue-translations.php:854
+msgid "Loading analytics..."
+msgstr "Cargando análisis..."
+
+#: inpipe-vue-translations.php:855
+msgid "Total Clicks"
+msgstr "Total de clics"
+
+#: inpipe-vue-translations.php:856
+msgid "Top Sources"
+msgstr "Principales fuentes"
+
+#: inpipe-vue-translations.php:857
+msgid "Top Campaigns"
+msgstr "Principales campañas"
+
+#: inpipe-vue-translations.php:858
+msgid "Conversion Rate"
+msgstr "Tasa de conversión"
+
+#: inpipe-vue-translations.php:859
+msgid "{count} conversions"
+msgstr "{count} conversiones"
+
+#: inpipe-vue-translations.php:860
+msgid "No data available"
+msgstr "No hay datos disponibles"
+
+#: inpipe-vue-translations.php:861
+msgid "Analytics refreshed"
+msgstr "Análisis actualizados"
+
+#: inpipe-vue-translations.php:862
+msgid "Failed to refresh analytics"
+msgstr "Error al actualizar los análisis"
+
+#: inpipe-vue-translations.php:865
+msgid "Filter Logs"
+msgstr "Filtrar registros"
+
+#: inpipe-vue-translations.php:866
+msgid "Refine your UTM logs view"
+msgstr "Refina tu vista de registros UTM"
+
+#: inpipe-vue-translations.php:867
+msgid "Clear Filters"
+msgstr "Limpiar filtros"
+
+#: inpipe-vue-translations.php:868
+msgid "Date Range"
+msgstr "Rango de fechas"
+
+#: inpipe-vue-translations.php:869
+msgid "Search UTM logs..."
+msgstr "Buscar registros UTM..."
+
+#: inpipe-vue-translations.php:870
+msgid "Source"
+msgstr "Fuente"
+
+#: inpipe-vue-translations.php:871
+msgid "Campaign"
+msgstr "Campaña"
+
+#: inpipe-vue-translations.php:872
+msgid "Medium"
+msgstr "Medio"
+
+#: inpipe-vue-translations.php:873
+msgid "Today"
+msgstr "Hoy"
+
+#: inpipe-vue-translations.php:874
+msgid "Yesterday"
+msgstr "Ayer"
+
+#: inpipe-vue-translations.php:875
+msgid "Last 7 days"
+msgstr "Últimos 7 días"
+
+#: inpipe-vue-translations.php:876
+msgid "Last 30 days"
+msgstr "Últimos 30 días"
+
+#: inpipe-vue-translations.php:877
+msgid "Last 90 days"
+msgstr "Últimos 90 días"
+
+#: inpipe-vue-translations.php:878
+msgid "All time"
+msgstr "Todo el tiempo"
+
+#: inpipe-vue-translations.php:879
+msgid "All sources"
+msgstr "Todas las fuentes"
+
+#: inpipe-vue-translations.php:880
+msgid "All campaigns"
+msgstr "Todas las campañas"
+
+#: inpipe-vue-translations.php:881
+msgid "All mediums"
+msgstr "Todos los medios"
+
+#: inpipe-vue-translations.php:882
+msgid "All filters cleared"
+msgstr "Todos los filtros limpiados"
+
+#: inpipe-vue-translations.php:885
+msgid "UTM Tracking Logs"
+msgstr "Registros de seguimiento UTM"
+
+#: inpipe-vue-translations.php:886
+msgid "Loading..."
+msgstr "Cargando..."
+
+#: inpipe-vue-translations.php:887
+msgid "Showing {count} of {total} logs"
+msgstr "Mostrando {count} de {total} registros"
+
+#: inpipe-vue-translations.php:888
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: inpipe-vue-translations.php:889
+msgid "Export CSV"
+msgstr "Exportar CSV"
+
+#: inpipe-vue-translations.php:890
+msgid "Loading UTM logs..."
+msgstr "Cargando registros UTM..."
+
+#: inpipe-vue-translations.php:891
+msgid "Try Again"
+msgstr "Intentar de nuevo"
+
+#: inpipe-vue-translations.php:892
+msgid "No UTM logs found"
+msgstr "No se encontraron registros UTM"
+
+#: inpipe-vue-translations.php:893
+msgid "UTM logs will appear here when visitors use your coded UTM URLs."
+msgstr "Los registros UTM aparecerán aquí cuando los visitantes usen tus URLs UTM codificadas."
+
+#: inpipe-vue-translations.php:894
+msgid "Date"
+msgstr "Fecha"
+
+#: inpipe-vue-translations.php:895
+msgid "UTM Code"
+msgstr "Código UTM"
+
+#: inpipe-vue-translations.php:896
+msgid "Source"
+msgstr "Fuente"
+
+#: inpipe-vue-translations.php:897
+msgid "Medium"
+msgstr "Medio"
+
+#: inpipe-vue-translations.php:898
+msgid "Campaign"
+msgstr "Campaña"
+
+#: inpipe-vue-translations.php:899
+msgid "IP Address"
+msgstr "Dirección IP"
+
+#: inpipe-vue-translations.php:900
+msgid "Actions"
+msgstr "Acciones"
+
+#: inpipe-vue-translations.php:901
+msgid "View Details"
+msgstr "Ver detalles"
+
+#: inpipe-vue-translations.php:902
+msgid "Logs refreshed"
+msgstr "Registros actualizados"
+
+#: inpipe-vue-translations.php:903
+msgid "Failed to refresh logs"
+msgstr "Error al actualizar los registros"
+
+#: inpipe-vue-translations.php:906
+msgid "Previous"
+msgstr "Anterior"
+
+#: inpipe-vue-translations.php:907
+msgid "Next"
+msgstr "Siguiente"
+
+#: inpipe-vue-translations.php:908
+msgid "Page {current} of {total}"
+msgstr "Página {current} de {total}"
+
+#: inpipe-vue-translations.php:911
+msgid "Back to UTM Generator"
+msgstr "Volver al generador UTM"
+
+#: inpipe-vue-translations.php:914
+msgid "UTM Log Details"
+msgstr "Detalles del registro UTM"
+
+#: inpipe-vue-translations.php:915
+msgid "UTM Code Information"
+msgstr "Información del código UTM"
+
+#: inpipe-vue-translations.php:916
+msgid "Code:"
+msgstr "Código:"
+
+#: inpipe-vue-translations.php:917
+msgid "Date:"
+msgstr "Fecha:"
+
+#: inpipe-vue-translations.php:918
+msgid "URL Transformation"
+msgstr "Transformación de URL"
+
+#: inpipe-vue-translations.php:919
+msgid "Original URL:"
+msgstr "URL original:"
+
+#: inpipe-vue-translations.php:920
+msgid "Decoded URL:"
+msgstr "URL decodificada:"
+
+#: inpipe-vue-translations.php:921
+msgid "UTM Parameters"
+msgstr "Parámetros UTM"
+
+#: inpipe-vue-translations.php:922
+msgid "Source:"
+msgstr "Fuente:"
+
+#: inpipe-vue-translations.php:923
+msgid "Medium:"
+msgstr "Medio:"
+
+#: inpipe-vue-translations.php:924
+msgid "Campaign:"
+msgstr "Campaña:"
+
+#: inpipe-vue-translations.php:925
+msgid "Content:"
+msgstr "Contenido:"
+
+#: inpipe-vue-translations.php:926
+msgid "Term:"
+msgstr "Término:"
+
+#: inpipe-vue-translations.php:927
+msgid "Visitor Information"
+msgstr "Información del visitante"
+
+#: inpipe-vue-translations.php:928
+msgid "IP Address:"
+msgstr "Dirección IP:"
+
+#: inpipe-vue-translations.php:929
+msgid "Browser:"
+msgstr "Navegador:"
+
+#: inpipe-vue-translations.php:930
+msgid "Referrer:"
+msgstr "Referente:"
+
+#: inpipe-vue-translations.php:931
+msgid "Country:"
+msgstr "País:"
+
+#: inpipe-vue-translations.php:932
+msgid "Conversion Information"
+msgstr "Información de conversión"
+
+#: inpipe-vue-translations.php:933
+msgid "Converted:"
+msgstr "Convertido:"
+
+#: inpipe-vue-translations.php:934
+msgid "Value:"
+msgstr "Valor:"
+
+#: inpipe-vue-translations.php:937
+msgid "UTM logs exported successfully"
+msgstr "Registros UTM exportados correctamente"
+
+#: inpipe-vue-translations.php:938
+msgid "Failed to export logs: {error}"
+msgstr "Error al exportar registros: {error}"
+
+#: inpipe-vue-translations.php:941
+msgid "Failed to load UTM logs. Please refresh the page."
+msgstr "Error al cargar los registros UTM. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:946
+msgid "Premium Support"
+msgstr "Soporte Premium"
+
+#: inpipe-vue-translations.php:948
+msgid "Get help with your Seresa inPIPE implementation and configuration."
+msgstr "Obtén ayuda con tu implementación y configuración de Seresa inPIPE."
+
+#: inpipe-vue-translations.php:949
+msgid "Create support tickets and access our comprehensive documentation."
+msgstr "Crea tickets de soporte y accede a nuestra documentación completa."
+
+#: inpipe-vue-translations.php:950
+msgid "Our support team is here to help you succeed!"
+msgstr "¡Nuestro equipo de soporte está aquí para ayudarte a tener éxito!"
+
+#: inpipe-vue-translations.php:953
+msgid "Support Overview"
+msgstr "Resumen de soporte"
+
+#: inpipe-vue-translations.php:954
+msgid "Current support status and system health"
+msgstr "Estado actual del soporte y salud del sistema"
+
+#: inpipe-vue-translations.php:955
+msgid "Loading support data..."
+msgstr "Cargando datos de soporte..."
+
+#: inpipe-vue-translations.php:958
+msgid "System Status"
+msgstr "Estado del sistema"
+
+#: inpipe-vue-translations.php:959
+msgid "Current system operational status"
+msgstr "Estado operacional actual del sistema"
+
+#: inpipe-vue-translations.php:960
+msgid "Avg uptime: {uptime}%"
+msgstr "Tiempo de actividad promedio: {uptime}%"
+
+#: inpipe-vue-translations.php:961
+msgid "All Systems Operational"
+msgstr "Todos los sistemas operativos"
+
+#: inpipe-vue-translations.php:962
+msgid "Systems Operational"
+msgstr "Sistemas operativos"
+
+#: inpipe-vue-translations.php:963
+msgid "Performance Degraded"
+msgstr "Rendimiento degradado"
+
+#: inpipe-vue-translations.php:964
+msgid "Service Issues"
+msgstr "Problemas de servicio"
+
+#: inpipe-vue-translations.php:965
+msgid "Status Unknown"
+msgstr "Estado desconocido"
+
+#: inpipe-vue-translations.php:968
+msgid "Active Support"
+msgstr "Soporte activo"
+
+#: inpipe-vue-translations.php:969
+msgid "Currently open support tickets"
+msgstr "Tickets de soporte actualmente abiertos"
+
+#: inpipe-vue-translations.php:970
+msgid "Active Tickets"
+msgstr "Tickets activos"
+
+#: inpipe-vue-translations.php:971
+msgid "{count} high priority"
+msgstr "{count} alta prioridad"
+
+#: inpipe-vue-translations.php:974
+msgid "Response Time"
+msgstr "Tiempo de respuesta"
+
+#: inpipe-vue-translations.php:975
+msgid "Average support response time"
+msgstr "Tiempo promedio de respuesta del soporte"
+
+#: inpipe-vue-translations.php:976
+msgid "minutes"
+msgstr "minutos"
+
+#: inpipe-vue-translations.php:977
+msgid "Target: < 2 hours"
+msgstr "Objetivo: < 2 horas"
+
+#: inpipe-vue-translations.php:980
+msgid "Create Support Ticket"
+msgstr "Crear ticket de soporte"
+
+#: inpipe-vue-translations.php:981
+msgid "Subject"
+msgstr "Asunto"
+
+#: inpipe-vue-translations.php:982
+msgid "Type"
+msgstr "Tipo"
+
+#: inpipe-vue-translations.php:983
+msgid "Priority"
+msgstr "Prioridad"
+
+#: inpipe-vue-translations.php:984
+msgid "Description"
+msgstr "Descripción"
+
+#: inpipe-vue-translations.php:985
+msgid "Please describe your issue in detail..."
+msgstr "Por favor, describe tu problema en detalle..."
+
+#: inpipe-vue-translations.php:986
+msgid "Attachments"
+msgstr "Adjuntos"
+
+#: inpipe-vue-translations.php:987
+msgid "optional"
+msgstr "opcional"
+
+#: inpipe-vue-translations.php:988
+msgid "Click to upload files"
+msgstr "Haz clic para subir archivos"
+
+#: inpipe-vue-translations.php:989
+msgid "Max 10MB, PDF, images, docs allowed"
+msgstr "Máx. 10MB, PDF, imágenes, documentos permitidos"
+
+#: inpipe-vue-translations.php:990
+msgid "Submitting..."
+msgstr "Enviando..."
+
+#: inpipe-vue-translations.php:991
+msgid "Submit Ticket"
+msgstr "Enviar ticket"
+
+#: inpipe-vue-translations.php:992
+msgid "Reset Form"
+msgstr "Restablecer formulario"
+
+#: inpipe-vue-translations.php:993
+msgid "Form reset"
+msgstr "Formulario restablecido"
+
+#: inpipe-vue-translations.php:994
+msgid "Support ticket created successfully"
+msgstr "Ticket de soporte creado correctamente"
+
+#: inpipe-vue-translations.php:995
+msgid "Failed to create ticket: {error}"
+msgstr "Error al crear el ticket: {error}"
+
+#: inpipe-vue-translations.php:998
+msgid "File uploaded: {filename}"
+msgstr "Archivo subido: {filename}"
+
+#: inpipe-vue-translations.php:999
+msgid "Failed to upload {filename}"
+msgstr "Error al subir {filename}"
+
+#: inpipe-vue-translations.php:1000
+msgid "Attachment removed"
+msgstr "Adjunto eliminado"
+
+#: inpipe-vue-translations.php:1003
+msgid "Help Resources"
+msgstr "Recursos de ayuda"
+
+#: inpipe-vue-translations.php:1004
+msgid "Search knowledge base..."
+msgstr "Buscar en la base de conocimientos..."
+
+#: inpipe-vue-translations.php:1007
+msgid "Service Status"
+msgstr "Estado del servicio"
+
+#: inpipe-vue-translations.php:1009
+msgid "operational"
+msgstr "operativo"
+
+#: inpipe-vue-translations.php:1010
+msgid "degraded"
+msgstr "degradado"
+
+#: inpipe-vue-translations.php:1011
+msgid "down"
+msgstr "caído"
+
+#: inpipe-vue-translations.php:1013
+msgid "Last updated: {time}"
+msgstr "Última actualización: {time}"
+
+#: inpipe-vue-translations.php:1014
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: inpipe-vue-translations.php:1015
+msgid "System status updated"
+msgstr "Estado del sistema actualizado"
+
+#: inpipe-vue-translations.php:1016
+msgid "Failed to refresh system status"
+msgstr "Error al actualizar el estado del sistema"
+
+#: inpipe-vue-translations.php:1019
+msgid "My Support Tickets"
+msgstr "Mis tickets de soporte"
+
+#: inpipe-vue-translations.php:1020
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: inpipe-vue-translations.php:1021
+msgid "View"
+msgstr "Ver"
+
+#: inpipe-vue-translations.php:1022
+msgid "View All Tickets ({count})"
+msgstr "Ver todos los tickets ({count})"
+
+#: inpipe-vue-translations.php:1023
+msgid "Tickets refreshed"
+msgstr "Tickets actualizados"
+
+#: inpipe-vue-translations.php:1024
+msgid "Failed to refresh tickets"
+msgstr "Error al actualizar los tickets"
+
+#: inpipe-vue-translations.php:1025
+msgid "Viewing ticket #{id}"
+msgstr "Viendo ticket #{id}"
+
+#: inpipe-vue-translations.php:1026
+msgid "Opening full tickets list"
+msgstr "Abriendo lista completa de tickets"
+
+#: inpipe-vue-translations.php:1029
+msgid "open"
+msgstr "abierto"
+
+#: inpipe-vue-translations.php:1030
+msgid "pending"
+msgstr "pendiente"
+
+#: inpipe-vue-translations.php:1031
+msgid "resolved"
+msgstr "resuelto"
+
+#: inpipe-vue-translations.php:1032
+msgid "closed"
+msgstr "cerrado"
+
+#: inpipe-vue-translations.php:1035
+msgid "Failed to load support data. Please refresh the page."
+msgstr "Error al cargar los datos de soporte. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:1040
+msgid "Version Manager"
+msgstr "Gestor de versiones"
+
+#: inpipe-vue-translations.php:1041
+msgid "Manage your inPIPE plugin version with our secure version control system."
+msgstr "Gestiona la versión de tu plugin inPIPE con nuestro sistema seguro de control de versiones."
+
+#: inpipe-vue-translations.php:1042
+msgid "Update to the latest features or rollback to previous versions when needed."
+msgstr "Actualiza a las últimas funciones o regresa a versiones anteriores cuando sea necesario."
+
+#: inpipe-vue-translations.php:1043
+msgid "Current version: {version}"
+msgstr "Versión actual: {version}"
+
+#: inpipe-vue-translations.php:1045
+msgid "Version Status"
+msgstr "Estado de la versión"
+
+#: inpipe-vue-translations.php:1046
+msgid "Current installation status and available updates"
+msgstr "Estado actual de la instalación y actualizaciones disponibles"
+
+#: inpipe-vue-translations.php:1047
+msgid "Loading version information..."
+msgstr "Cargando información de la versión..."
+
+#: inpipe-vue-translations.php:1050
+msgid "Installation Status"
+msgstr "Estado de la instalación"
+
+#: inpipe-vue-translations.php:1051
+msgid "Channel: {channel}"
+msgstr "Canal: {channel}"
+
+#: inpipe-vue-translations.php:1052
+msgid "Security updates available"
+msgstr "Actualizaciones de seguridad disponibles"
+
+#: inpipe-vue-translations.php:1053
+msgid "Critical updates available"
+msgstr "Actualizaciones críticas disponibles"
+
+#: inpipe-vue-translations.php:1054
+msgid "Updates available"
+msgstr "Actualizaciones disponibles"
+
+#: inpipe-vue-translations.php:1055
+msgid "Up to date"
+msgstr "Actualizado"
+
+#: inpipe-vue-translations.php:1056
+msgid "Operation in progress"
+msgstr "Operación en progreso"
+
+#: inpipe-vue-translations.php:1057
+msgid "Maintenance mode active"
+msgstr "Modo de mantenimiento activo"
+
+#: inpipe-vue-translations.php:1058
+msgid "Current installation status and health"
+msgstr "Estado actual de la instalación y salud"
+
+#: inpipe-vue-translations.php:1061
+msgid "Available Updates"
+msgstr "Actualizaciones disponibles"
+
+#: inpipe-vue-translations.php:1062
+msgid "New versions available for installation"
+msgstr "Nuevas versiones disponibles para instalación"
+
+#: inpipe-vue-translations.php:1063
+msgid "updates"
+msgstr "actualizaciones"
+
+#: inpipe-vue-translations.php:1064
+msgid "Security updates available"
+msgstr "Actualizaciones de seguridad disponibles"
+
+#: inpipe-vue-translations.php:1065
+msgid "Critical updates available"
+msgstr "Actualizaciones críticas disponibles"
+
+#: inpipe-vue-translations.php:1068
+msgid "System Backups"
+msgstr "Copias de seguridad del sistema"
+
+#: inpipe-vue-translations.php:1069
+msgid "Available system restore points"
+msgstr "Puntos de restauración del sistema disponibles"
+
+#: inpipe-vue-translations.php:1070
+msgid "backups"
+msgstr "copias de seguridad"
+
+#: inpipe-vue-translations.php:1071
+msgid "Latest: {date}"
+msgstr "Última: {date}"
+
+#: inpipe-vue-translations.php:1073
+msgid "Recent Backups"
+msgstr "Copias de seguridad recientes"
+
+#: inpipe-vue-translations.php:1074
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: inpipe-vue-translations.php:1075
+msgid "Restore"
+msgstr "Restaurar"
+
+#: inpipe-vue-translations.php:1076
+msgid "Delete"
+msgstr "Eliminar"
+
+#: inpipe-vue-translations.php:1077
+msgid "View All Backups ({count})"
+msgstr "Ver todas las copias de seguridad ({count})"
+
+#: inpipe-vue-translations.php:1081
+msgid "Updating Plugin"
+msgstr "Actualizando plugin"
+
+#: inpipe-vue-translations.php:1082
+msgid "Rolling Back Version"
+msgstr "Revirtiendo versión"
+
+#: inpipe-vue-translations.php:1083
+msgid "Creating Backup"
+msgstr "Creando copia de seguridad"
+
+#: inpipe-vue-translations.php:1084
+msgid "Restoring Backup"
+msgstr "Restaurando copia de seguridad"
+
+#: inpipe-vue-translations.php:1085
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: inpipe-vue-translations.php:1086
+msgid "Step {current} of {total}: {name}"
+msgstr "Paso {current} de {total}: {name}"
+
+#: inpipe-vue-translations.php:1089
+msgid "Operation Failed"
+msgstr "Operación fallida"
+
+#: inpipe-vue-translations.php:1090
+msgid "Dismiss"
+msgstr "Descartar"
+
+#: inpipe-vue-translations.php:1093
+msgid "Quick Actions"
+msgstr "Acciones rápidas"
+
+#: inpipe-vue-translations.php:1094
+msgid "Check for Updates"
+msgstr "Buscar actualizaciones"
+
+#: inpipe-vue-translations.php:1095
+msgid "Update to Latest"
+msgstr "Actualizar a la última versión"
+
+#: inpipe-vue-translations.php:1096
+msgid "Rollback Version"
+msgstr "Revertir versión"
+
+#: inpipe-vue-translations.php:1097
+msgid "Creating..."
+msgstr "Creando..."
+
+#: inpipe-vue-translations.php:1098
+msgid "Create Backup"
+msgstr "Crear copia de seguridad"
+
+#: inpipe-vue-translations.php:1099
+msgid "Version Settings"
+msgstr "Configuración de versión"
+
+#: inpipe-vue-translations.php:1102
+msgid "Available Versions"
+msgstr "Versiones disponibles"
+
+#: inpipe-vue-translations.php:1103
+msgid "Update Channel"
+msgstr "Canal de actualización"
+
+#: inpipe-vue-translations.php:1104
+msgid "Checking for available versions..."
+msgstr "Verificando versiones disponibles..."
+
+#: inpipe-vue-translations.php:1105
+msgid "No versions available"
+msgstr "No hay versiones disponibles"
+
+#: inpipe-vue-translations.php:1106
+msgid "Try checking for updates or changing your update channel."
+msgstr "Intenta buscar actualizaciones o cambiar tu canal de actualización."
+
+#: inpipe-vue-translations.php:1107
+msgid "Current"
+msgstr "Actual"
+
+#: inpipe-vue-translations.php:1108
+msgid "Security"
+msgstr "Seguridad"
+
+#: inpipe-vue-translations.php:1109
+msgid "Critical"
+msgstr "Crítico"
+
+#: inpipe-vue-translations.php:1110
+msgid "Breaking"
+msgstr "Rompedor"
+
+#: inpipe-vue-translations.php:1111
+msgid "Upgrade"
+msgstr "Actualización"
+
+#: inpipe-vue-translations.php:1112
+msgid "Details"
+msgstr "Detalles"
+
+#: inpipe-vue-translations.php:1113
+msgid "What's New"
+msgstr "Qué hay de nuevo"
+
+#: inpipe-vue-translations.php:1114
+msgid "and {count} more changes..."
+msgstr "y {count} cambios más..."
+
+#: inpipe-vue-translations.php:1115
+msgid "Backup recommended before upgrading"
+msgstr "Se recomienda copia de seguridad antes de actualizar"
+
+#: inpipe-vue-translations.php:1118
+msgid "Updates available! Latest version: {version}"
+msgstr "¡Actualizaciones disponibles! Última versión: {version}"
+
+#: inpipe-vue-translations.php:1119
+msgid "You are running the latest version"
+msgstr "Estás usando la última versión"
+
+#: inpipe-vue-translations.php:1120
+msgid "Failed to check for updates"
+msgstr "Error al buscar actualizaciones"
+
+#: inpipe-vue-translations.php:1121
+msgid "No updates available"
+msgstr "No hay actualizaciones disponibles"
+
+#: inpipe-vue-translations.php:1122
+msgid "Successfully updated to version {version}"
+msgstr "Actualizado correctamente a la versión {version}"
+
+#: inpipe-vue-translations.php:1123
+msgid "Update failed: {error}"
+msgstr "Actualización fallida: {error}"
+
+#: inpipe-vue-translations.php:1124
+msgid "Successfully upgraded to version {version}"
+msgstr "Actualizado correctamente a la versión {version}"
+
+#: inpipe-vue-translations.php:1125
+msgid "Upgrade failed: {error}"
+msgstr "Actualización fallida: {error}"
+
+#: inpipe-vue-translations.php:1126
+msgid "No previous version available for rollback"
+msgstr "No hay versión anterior disponible para revertir"
+
+#: inpipe-vue-translations.php:1127
+msgid "Successfully rolled back to previous version"
+msgstr "Revertido correctamente a la versión anterior"
+
+#: inpipe-vue-translations.php:1128
+msgid "Rollback failed: {error}"
+msgstr "Reversión fallida: {error}"
+
+#: inpipe-vue-translations.php:1129
+msgid "Backup created successfully"
+msgstr "Copia de seguridad creada correctamente"
+
+#: inpipe-vue-translations.php:1130
+msgid "Failed to create backup: {error}"
+msgstr "Error al crear copia de seguridad: {error}"
+
+#: inpipe-vue-translations.php:1131
+msgid "Backup restored successfully"
+msgstr "Copia de seguridad restaurada correctamente"
+
+#: inpipe-vue-translations.php:1132
+msgid "Failed to restore backup: {error}"
+msgstr "Error al restaurar copia de seguridad: {error}"
+
+#: inpipe-vue-translations.php:1133
+msgid "Backup deleted successfully"
+msgstr "Copia de seguridad eliminada correctamente"
+
+#: inpipe-vue-translations.php:1134
+msgid "Failed to delete backup"
+msgstr "Error al eliminar copia de seguridad"
+
+#: inpipe-vue-translations.php:1135
+msgid "Backups list refreshed"
+msgstr "Lista de copias de seguridad actualizada"
+
+#: inpipe-vue-translations.php:1136
+msgid "Failed to refresh backups"
+msgstr "Error al actualizar copias de seguridad"
+
+#: inpipe-vue-translations.php:1137
+msgid "Update channel changed to {channel}"
+msgstr "Canal de actualización cambiado a {channel}"
+
+#: inpipe-vue-translations.php:1138
+msgid "Failed to change update channel"
+msgstr "Error al cambiar el canal de actualización"
+
+#: inpipe-vue-translations.php:1139
+msgid "Version settings panel coming soon"
+msgstr "Panel de configuración de versión próximamente"
+
+#: inpipe-vue-translations.php:1140
+msgid "Version details for {version}"
+msgstr "Detalles de la versión para {version}"
+
+#: inpipe-vue-translations.php:1141
+msgid "Failed to load version details"
+msgstr "Error al cargar detalles de la versión"
+
+#: inpipe-vue-translations.php:1142
+msgid "Operation cancellation not yet implemented"
+msgstr "Cancelación de operación aún no implementada"
+
+#: inpipe-vue-translations.php:1143
+msgid "Full backups management coming soon"
+msgstr "Gestión completa de copias de seguridad próximamente"
+
+#: inpipe-vue-translations.php:1144
+msgid "Security updates available! Please update as soon as possible."
+msgstr "¡Actualizaciones de seguridad disponibles! Por favor, actualiza lo antes posible."
+
+#: inpipe-vue-translations.php:1145
+msgid "Critical updates available! Update recommended immediately."
+msgstr "¡Actualizaciones críticas disponibles! Se recomienda actualizar inmediatamente."
+
+#: inpipe-vue-translations.php:1148
+msgid "Update to the latest version ({version})? This operation may take several minutes."
+msgstr "¿Actualizar a la última versión ({version})? Esta operación puede tomar varios minutos."
+
+#: inpipe-vue-translations.php:1149
+msgid "Upgrade to version {version}? A backup will be created automatically."
+msgstr "¿Actualizar a la versión {version}? Se creará una copia de seguridad automáticamente."
+
+#: inpipe-vue-translations.php:1150
+msgid "Rollback to the previous version? This will restore your installation to the previous state."
+msgstr "¿Revertir a la versión anterior? Esto restaurará tu instalación al estado anterior."
+
+#: inpipe-vue-translations.php:1151
+msgid "Restore backup from {date}? This will replace your current installation."
+msgstr "¿Restaurar copia de seguridad del {date}? Esto reemplazará tu instalación actual."
+
+#: inpipe-vue-translations.php:1152
+msgid "Delete backup from {date}? This action cannot be undone."
+msgstr "¿Eliminar copia de seguridad del {date}? Esta acción no se puede deshacer."
+
+#: inpipe-vue-translations.php:1155
+msgid "Failed to load version manager. Please refresh the page."
+msgstr "Error al cargar el gestor de versiones. Por favor, recarga la página."
+
+#: inpipe-vue-translations.php:1161
+msgid "Analytics & Tracking"
+msgstr "Análisis y seguimiento"
+
+#: inpipe-vue-translations.php:1162
+msgid "Configure advanced analytics and tracking features"
+msgstr "Configura funciones avanzadas de análisis y seguimiento"
+
+#: inpipe-vue-translations.php:1163
+msgid "Event Tracking"
+msgstr "Seguimiento de eventos"
+
+#: inpipe-vue-translations.php:1164
+msgid "Track user interactions and conversion events"
+msgstr "Rastrea interacciones de usuario y eventos de conversión"
+
+#: inpipe-vue-translations.php:1165
+msgid "Advanced Analytics"
+msgstr "Análisis avanzados"
+
+#: inpipe-vue-translations.php:1166
+msgid "Enable detailed UTM performance analytics and reporting"
+msgstr "Habilita análisis detallados de rendimiento UTM e informes"
+
+#: inpipe-vue-translations.php:1167
+msgid "Data Retention Period"
+msgstr "Período de retención de datos"
+
+#: inpipe-vue-translations.php:1168
+msgid "How long to keep tracking data"
+msgstr "Cuánto tiempo mantener los datos de seguimiento"
+
+#: inpipe-vue-translations.php:1171
+msgid "Platform Integrations"
+msgstr "Integraciones de plataforma"
+
+#: inpipe-vue-translations.php:1172
+msgid "Connect inPipe with your marketing and analytics platforms"
+msgstr "Conecta inPipe con tus plataformas de marketing y análisis"
+
+#: inpipe-vue-translations.php:1173
+msgid "Google Analytics"
+msgstr "Google Analytics"
+
+#: inpipe-vue-translations.php:1174
+msgid "Sync UTM data with Google Analytics"
+msgstr "Sincroniza datos UTM con Google Analytics"
+
+#: inpipe-vue-translations.php:1175
+msgid "Facebook Pixel"
+msgstr "Pixel de Facebook"
+
+#: inpipe-vue-translations.php:1176
+msgid "Track conversions with Facebook Pixel"
+msgstr "Rastrea conversiones con el Pixel de Facebook"
+
+#: inpipe-vue-translations.php:1177
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+#: inpipe-vue-translations.php:1178
+msgid "Track eCommerce events and conversions"
+msgstr "Rastrea eventos de comercio electrónico y conversiones"
+
+#: inpipe-vue-translations.php:1181
+msgid "API & Developer Settings"
+msgstr "Configuración de API y desarrollador"
+
+#: inpipe-vue-translations.php:1182
+msgid "Configure API access and developer features"
+msgstr "Configura acceso a la API y funciones de desarrollador"
+
+#: inpipe-vue-translations.php:1183
+msgid "Enable API Access"
+msgstr "Habilitar acceso a la API"
+
+#: inpipe-vue-translations.php:1184
+msgid "Allow external applications to access your UTM data via API"
+msgstr "Permite que aplicaciones externas accedan a tus datos UTM vía API"
+
+#: inpipe-vue-translations.php:1185
+msgid "API Key"
+msgstr "Clave API"
+
+#: inpipe-vue-translations.php:1186
+msgid "Regenerate"
+msgstr "Regenerar"
+
+#: inpipe-vue-translations.php:1187
+msgid "Copy"
+msgstr "Copiar"
+
+#: inpipe-vue-translations.php:1188
+msgid "Webhook URL"
+msgstr "URL de Webhook"
+
+#: inpipe-vue-translations.php:1189
+msgid "Receive real-time notifications for UTM events"
+msgstr "Recibe notificaciones en tiempo real para eventos UTM"
+
+#: inpipe-vue-translations.php:1190
+msgid "https://example.com/webhook"
+msgstr "https://ejemplo.com/webhook"
+
+#: inpipe-vue-translations.php:1191
+msgid "API key generated successfully"
+msgstr "Clave API generada correctamente"
+
+#: inpipe-vue-translations.php:1192
+msgid "Failed to generate API key"
+msgstr "Error al generar la clave API"
+
+#: inpipe-vue-translations.php:1193
+msgid "This will invalidate the current API key. Continue?"
+msgstr "Esto invalidará la clave API actual. ¿Continuar?"
+
+#: inpipe-vue-translations.php:1194
+msgid "API key copied to clipboard"
+msgstr "Clave API copiada al portapapeles"
+
+#: inpipe-vue-translations.php:1195
+msgid "Failed to copy API key"
+msgstr "Error al copiar la clave API"
+
+#: inpipe-vue-translations.php:1198
+msgid "Premium Status"
+msgstr "Estado Premium"
+
+#: inpipe-vue-translations.php:1199
+msgid "You have access to all premium features"
+msgstr "Tienes acceso a todas las funciones premium"
+
+#: inpipe-vue-translations.php:1200
+msgid "Premium Features Enabled"
+msgstr "Funciones Premium habilitadas"
+
+#: inpipe-vue-translations.php:1201
+msgid "Premium settings saved successfully!"
+msgstr "¡Configuración premium guardada correctamente!"
+
+#: inpipe-vue-translations.php:1202
+msgid "{setting} updated successfully"
+msgstr "{setting} actualizado correctamente"
+
+#: inpipe-vue-translations.php:1203
+msgid "Premium settings saved successfully"
+msgstr "Configuración premium guardada correctamente"
+
+#: inpipe-vue-translations.php:1204
+msgid "Failed to save premium settings"
+msgstr "Error al guardar la configuración premium"
+
+#: inpipe-vue-translations.php:1205
+msgid "Failed to load premium settings"
+msgstr "Error al cargar la configuración premium"
+
+#: inpipe-vue-translations.php:1208
+msgid "30 Days"
+msgstr "30 días"
+
+#: inpipe-vue-translations.php:1209
+msgid "90 Days"
+msgstr "90 días"
+
+#: inpipe-vue-translations.php:1210
+msgid "180 Days"
+msgstr "180 días"
+
+#: inpipe-vue-translations.php:1211
+msgid "1 Year"
+msgstr "1 año"
+
+#: inpipe-vue-translations.php:1212
+msgid "2 Years"
+msgstr "2 años"
+
+#: inpipe-vue-translations.php:1213
+msgid "Indefinite"
+msgstr "Indefinido"
+
+#: inpipe-vue-translations.php:1220
+msgid "Welcome to inPipe Premium"
+msgstr "Bienvenido a inPipe Premium"
+
+#: inpipe-vue-translations.php:1221
+msgid "You have access to all premium features"
+msgstr "Tienes acceso a todas las funciones premium"
+
+#: inpipe-vue-translations.php:1222
+msgid "Plan"
+msgstr "Plan"
+
+#: inpipe-vue-translations.php:1223
+msgid "Features"
+msgstr "Funciones"
+
+#: inpipe-vue-translations.php:1224
+msgid "Expires"
+msgstr "Expira"
+
+#: inpipe-vue-translations.php:1227
+msgid "License Management"
+msgstr "Gestión de licencias"
+
+#: inpipe-vue-translations.php:1228
+msgid "Manage your premium license and billing information"
+msgstr "Gestiona tu licencia premium e información de facturación"
+
+#: inpipe-vue-translations.php:1229
+msgid "License Key:"
+msgstr "Clave de licencia:"
+
+#: inpipe-vue-translations.php:1230
+msgid "Copy"
+msgstr "Copiar"
+
+#: inpipe-vue-translations.php:1231
+msgid "Status:"
+msgstr "Estado:"
+
+#: inpipe-vue-translations.php:1232
+msgid "Plan Type:"
+msgstr "Tipo de plan:"
+
+#: inpipe-vue-translations.php:1233
+msgid "Expires On:"
+msgstr "Expira el:"
+
+#: inpipe-vue-translations.php:1234
+msgid "Licensed Domain:"
+msgstr "Dominio con licencia:"
+
+#: inpipe-vue-translations.php:1235
+msgid "Activated On:"
+msgstr "Activado el:"
+
+#: inpipe-vue-translations.php:1236
+msgid "Refresh License"
+msgstr "Actualizar licencia"
+
+#: inpipe-vue-translations.php:1237
+msgid "View Billing"
+msgstr "Ver facturación"
+
+#: inpipe-vue-translations.php:1238
+msgid "Deactivate"
+msgstr "Desactivar"
+
+#: inpipe-vue-translations.php:1239
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: inpipe-vue-translations.php:1240
+msgid "Expired"
+msgstr "Expirado"
+
+#: inpipe-vue-translations.php:1241
+msgid "Expires Today"
+msgstr "Expira hoy"
+
+#: inpipe-vue-translations.php:1242
+msgid "Expires Tomorrow"
+msgstr "Expira mañana"
+
+#: inpipe-vue-translations.php:1243
+msgid "Expires in {days} days"
+msgstr "Expira en {days} días"
+
+#: inpipe-vue-translations.php:1244
+msgid "License key copied to clipboard"
+msgstr "Clave de licencia copiada al portapapeles"
+
+#: inpipe-vue-translations.php:1245
+msgid "Failed to copy license key"
+msgstr "Error al copiar la clave de licencia"
+
+#: inpipe-vue-translations.php:1246
+msgid "License refreshed successfully"
+msgstr "Licencia actualizada correctamente"
+
+#: inpipe-vue-translations.php:1247
+msgid "Failed to refresh license"
+msgstr "Error al actualizar la licencia"
+
+#: inpipe-vue-translations.php:1250
+msgid "Active"
+msgstr "Activo"
+
+#: inpipe-vue-translations.php:1251
+msgid "Expired"
+msgstr "Expirado"
+
+#: inpipe-vue-translations.php:1252
+msgid "Suspended"
+msgstr "Suspendido"
+
+#: inpipe-vue-translations.php:1253
+msgid "Cancelled"
+msgstr "Cancelado"
+
+#: inpipe-vue-translations.php:1254
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: inpipe-vue-translations.php:1257
+msgid "Premium Features"
+msgstr "Funciones Premium"
+
+#: inpipe-vue-translations.php:1258
+msgid "Features included with your premium subscription"
+msgstr "Funciones incluidas con tu suscripción premium"
+
+#: inpipe-vue-translations.php:1261
+msgid "Deactivate License"
+msgstr "Desactivar licencia"
+
+#: inpipe-vue-translations.php:1262
+msgid "Please confirm that you want to deactivate your premium license on this site. You can reactivate it later on this or another site."
+msgstr "Por favor, confirma que quieres desactivar tu licencia premium en este sitio. Puedes reactivarla más tarde en este u otro sitio."
+
+#: inpipe-vue-translations.php:1263
+msgid "Temporarily deactivating - will reactivate later"
+msgstr "Desactivación temporal - reactivaré más tarde"
+
+#: inpipe-vue-translations.php:1264
+msgid "Moving license to another site"
+msgstr "Moviendo licencia a otro sitio"
+
+#: inpipe-vue-translations.php:1265
+msgid "Other reason"
+msgstr "Otra razón"
+
+#: inpipe-vue-translations.php:1266
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: inpipe-vue-translations.php:1267
+msgid "Deactivating..."
+msgstr "Desactivando..."
+
+#: inpipe-vue-translations.php:1268
+msgid "Deactivate License"
+msgstr "Desactivar licencia"
+
+#: inpipe-vue-translations.php:1269
+msgid "License deactivated successfully"
+msgstr "Licencia desactivada correctamente"
+
+#: inpipe-vue-translations.php:1270
+msgid "Failed to deactivate license"
+msgstr "Error al desactivar la licencia"
+
+#: inpipe-vue-translations.php:1275
+msgid "Platform Connections"
+msgstr "Conexiones de plataforma"
+
+#: inpipe-vue-translations.php:1276
+msgid "Event Management"
+msgstr "Gestión de eventos"
+
+#: inpipe-vue-translations.php:1277
+msgid "UTM Tracking Logs"
+msgstr "Registros de seguimiento UTM"
+
+#: inpipe-vue-translations.php:1278
+msgid "Premium Support"
+msgstr "Soporte Premium"
+
+#: inpipe-vue-translations.php:1279
+msgid "Advanced Analytics"
+msgstr "Análisis avanzados"
+
+#: inpipe-vue-translations.php:1280
+msgid "API Access"
+msgstr "Acceso API"
+
+#: inpipe-vue-translations.php:1285
+msgid "UTM Generator"
+msgstr "Generador UTM"
+
+#: inpipe-vue-translations.php:1286
+msgid "UTM Logs"
+msgstr "Registros UTM"
+
+#: inpipe-vue-translations.php:1287
+msgid "Analytics"
+msgstr "Análisis"
+
+#: inpipe-vue-translations.php:1288
+msgid "Generated"
+msgstr "Generado"
+
+#: inpipe-vue-translations.php:1289
+msgid "Tracked"
+msgstr "Rastreado"
+
+#: inpipe-vue-translations.php:1290
+msgid "Clicks"
+msgstr "Clics"
+
+#: inpipe-vue-translations.php:1291
+msgid "UTM Tracking Logs"
+msgstr "Registros de seguimiento UTM"
+
+#: inpipe-vue-translations.php:1292
+msgid "View and analyze your UTM parameter usage and tracking data."
+msgstr "Visualice y analice el uso de sus parámetros UTM y datos de seguimiento."
+
+#: inpipe-vue-translations.php:1293
+msgid "UTM Analytics"
+msgstr "Análisis UTM"
+
+#: inpipe-vue-translations.php:1294
+msgid "Analyze performance and track conversion rates for your UTM campaigns."
+msgstr "Analice el rendimiento y rastree las tasas de conversión de sus campañas UTM."
+
+#: inpipe-vue-translations.php:1295
+msgid "Analytics Dashboard Coming Soon"
+msgstr "Panel de análisis próximamente"
+
+#: inpipe-vue-translations.php:1296
+msgid "Advanced UTM analytics and conversion tracking will be available here."
+msgstr "Los análisis UTM avanzados y el seguimiento de conversiones estarán disponibles aquí."
+
+#: inpipe-vue-translations.php:1297
+msgid "Premium Feature"
+msgstr "Función Premium"
+
+#: inpipe-vue-translations.php:1298
+msgid "UTM Logs and Analytics are available with inPipe Premium."
+msgstr "Los registros UTM y análisis están disponibles con inPipe Premium."
+
+#: inpipe-vue-translations.php:1299
+msgid "Upgrade to Premium"
+msgstr "Actualizar a Premium"

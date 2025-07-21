@@ -74,12 +74,17 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 	/**
 	 * Constructor
+	 * 
 	 * @since 1.0.0
+	 * @since 1.0.1 Added premium status initialization via validate_license().
 	 */
 	public function __construct() {
 		parent::__construct();
 		$this->settings = array();
 		$this->load_settings();
+		
+		// Premium status now handled by Status Manager
+		$this->is_premium = null;
 	}
 
 	/**
@@ -305,15 +310,6 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 	}
 
 	/**
-	 * Check if current instance is premium
-	 * @since 1.0.0
-	 * @return bool True if premium, false otherwise.
-	 */
-	public function is_premium() {
-		return $this->is_premium;
-	}
-
-	/**
 	 * Get all plugin settings
 	 * @since 1.0.0
 	 * @param string $key Optional. Specific setting key to retrieve.
@@ -401,6 +397,15 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 			// Update object cache.
 			wp_cache_set( 'core_settings', $this->settings, $this->cache_group, HOUR_IN_SECONDS );
+
+			// Trigger subscription change event for Status Manager
+			if (in_array($key, ['subscription_status', 'subscription_type', 'subscription_expiry'])) {
+				// debug log removed for production
+				
+				if (class_exists('InPipe_Status_Manager')) {
+					InPipe_Status_Manager::on_subscription_changed();
+				}
+			}
 
 			// Log the update.
 			if ( isset( $this->logger ) ) {
@@ -592,7 +597,7 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 		// Create safe version of settings for JavaScript.
 		$js_settings = array(
-			'is_premium'     => $this->is_premium,
+			'is_premium'     => InPipe_Status_Manager::inpipe_is_premium_active(),
 			'subscription'   => array(
 				'has_license'  => ! empty( $this->settings['subscription_key'] ),
 				'is_active'    => isset( $this->settings['payment_status'] ) ? 'active' === $this->settings['payment_status'] : false,

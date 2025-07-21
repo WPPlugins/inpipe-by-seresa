@@ -3,10 +3,14 @@
  * Initialize API endpoints for InPipe.
  *
  * Handles the loading and registration of both free and premium API endpoints.
+ * Uses the Status Manager for premium detection through the inpipe_is_premium_active() function.
  *
  * @package InPipe
+ * @subpackage Core
  * @author Seresa
  * @license GPL-2.0+
+ * @since 1.0.0
+ * @since 1.0.1 Updated to use unified premium detection via Status Manager
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,13 +31,15 @@ if ( ! defined( 'INPIPE_PLUGIN_DIR' ) ) {
  * Initialize API endpoints
  *
  * This function loads and initializes the appropriate API endpoint classes
- * based on whether the premium version is active or not.
+ * based on whether the premium version is active or not. Uses the Status Manager's
+ * inpipe_is_premium_active() function to determine if premium features are available.
  *
  * @since 1.0.0
- * @return object The API endpoints instance.
+ * @since 1.0.1 Updated to use unified premium detection via Status Manager
+ * @return object|null The API endpoints instance or null on failure.
  */
 function inpipe_init_api_endpoints() {
-	inpipe_debug_log( 'Initializing API Endpoints' );
+	// debug log removed for production
 
 	$premium_instance = null;
 
@@ -45,7 +51,7 @@ function inpipe_init_api_endpoints() {
 	}
 
 	if ( empty( $wp_filesystem ) ) {
-		inpipe_debug_log( 'Could not initialize the WordPress filesystem API.' );
+		// debug log removed for production
 		return null;
 	}
 
@@ -57,17 +63,17 @@ function inpipe_init_api_endpoints() {
 
 		// Check if required files exist
 		if ( ! $wp_filesystem->exists( $interface_file ) ) {
-			inpipe_debug_log( 'API interface file not found: ' . $interface_file );
+			// debug log removed for production
 			return null;
 		}
 
 		if ( ! $wp_filesystem->exists( $base_file ) ) {
-			inpipe_debug_log( 'API base class file not found: ' . $base_file );
+			// debug log removed for production
 			return null;
 		}
 
 		if ( ! $wp_filesystem->exists( $free_file ) ) {
-			inpipe_debug_log( 'API free endpoints file not found: ' . $free_file );
+			// debug log removed for production
 			return null;
 		}
 
@@ -86,30 +92,34 @@ function inpipe_init_api_endpoints() {
 		// Always initialize the free endpoints
 		$free_instance = InPipe_API_Endpoints_Free::get_instance();
 
-		inpipe_debug_log( 'Free API Endpoints Instance Created' );
+		// debug log removed for production
 
 		// If premium is active, also initialize premium endpoints
-		if ( function_exists( 'inpipe_is_premium_active' ) && inpipe_is_premium_active() ) {
-			inpipe_debug_log( 'Premium is active, initializing Premium API Endpoints' );
+		// Updated to use unified Status Manager premium detection (1.0.1)
+		// This ensures consistent premium detection across the plugin
+		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
+			// debug log removed for production
 
 			$premium_file = dirname( __DIR__, 3 ) . '/premium/api/class-inpipe-api-endpoints-premium.php';
 
 			// Load the premium endpoints class if it exists
+			// @since 1.0.1 Ensure consistent premium class detection
 			if ( $wp_filesystem->exists( $premium_file ) ) {
 				require_once $premium_file;
 				$premium_instance = InPipe_API_Endpoints_Premium::get_instance();
 
 				// Initialize premium components
-				if ( method_exists( $premium_instance, 'initialize_premium_components' ) ) {
+				// @since 1.0.1 Added unified premium detection check for component initialization
+				if ( InPipe_Status_Manager::inpipe_is_premium_active() && method_exists( $premium_instance, 'initialize_premium_components' ) ) {
 					$premium_instance->initialize_premium_components();
 				}
 
 				// Register premium routes
 				add_action( 'rest_api_init', array( $premium_instance, 'register_routes' ) );
 
-				inpipe_debug_log( 'Premium API Endpoints Instance Created' );
+				// debug log removed for production
 			} else {
-				inpipe_debug_log( 'Premium API Endpoints file not found: ' . $premium_file );
+				// debug log removed for production
 			}
 		}
 
@@ -120,7 +130,7 @@ function inpipe_init_api_endpoints() {
 		return $premium_instance ? $premium_instance : $free_instance;
 
 	} catch ( Exception $e ) {
-		inpipe_debug_log( 'Error initializing API endpoints: ' . $e->getMessage() );
+		// debug log removed for production
 		return null;
 	}
 }

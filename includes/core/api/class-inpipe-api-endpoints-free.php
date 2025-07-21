@@ -112,6 +112,34 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	}
 
 	/**
+	 * Validate public UTM decode requests with rate limiting.
+	 *
+	 * This method serves as a permission callback for the public UTM decode endpoint,
+	 * applying rate limiting to prevent abuse while allowing legitimate public access.
+	 * Uses the existing rate limiting infrastructure from the parent base class.
+	 *
+	 * @since 1.0.1
+	 *
+	 * @param WP_REST_Request $request The REST request object containing request data.
+	 *
+	 * @return bool|WP_Error True if the request is allowed to proceed, WP_Error object
+	 *                       if the request should be blocked due to rate limiting or
+	 *                       other validation failures.
+	 *
+	 * @see InPipe_API_Endpoints_Base::apply_rate_limit() For the underlying rate limiting logic.
+	 */
+	public function validate_public_utm_request( $request ) {
+		// Use existing rate limiting infrastructure from parent class
+		$rate_check = $this->apply_rate_limit( 'utm_decode', 50 ); // 50 requests per hour per IP
+		
+		if ( is_wp_error( $rate_check ) ) {
+			return $rate_check; // Return the rate limit error
+		}
+		
+		return true; // Allow the request
+	}
+
+	/**
 	 * Handle subscription status request
 	 *
 	 * @since 1.0.0			
@@ -219,17 +247,50 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 			// Store subscription key in settings table
 			$settings_manager = new InPipe_Settings_Manager();
+			// Validate required subscription data
+			if (empty($subscription_data) || !is_array($subscription_data)) {
+				// debug log removed for production
+				return new WP_Error(
+					'missing_subscription_data',
+					__('No subscription data received', 'inpipe-by-seresa'),
+					['status' => 400]
+				);
+			}
+
+			// Validate required fields
+			$required_fields = ['plan', 'status', 'expires'];
+			$missing_fields = array_diff($required_fields, array_keys(array_filter($subscription_data)));
+			
+			if (!empty($missing_fields)) {
+				// debug log removed for production
+				
+				return new WP_Error(
+					'missing_required_fields',
+					sprintf(
+						// translators: %s is the raw response body returned from the verification service.
+						__('Missing required subscription fields: %s', 'inpipe-by-seresa'),
+						implode(', ', $missing_fields)
+					),
+					['status' => 400, 'missing_fields' => $missing_fields]
+				);
+			}
+
+			// Only mark as active if the subscription is actually active and not expired
+			$is_active = ($subscription_data['status'] === 'active');
+			$is_expired = !empty($subscription_data['expires_at']) && (time() > strtotime($subscription_data['expires_at']));
+			$subscription_status = ($is_active && !$is_expired) ? 'active' : 'inactive';
+
+			// debug log removed for production
+
+			// Store the subscription data
 			$settings_manager->update_setting('subscription_key', $code);
-
-			update_option( 'inpipe_subscription', $subscription_data, false );
-
-			// Set license data in settings table (primary)
-			$settings_manager->update_setting('subscription_status', 'active');
+			$settings_manager->update_setting('subscription_status', $subscription_status);
 			$settings_manager->update_setting('subscription_type', $subscription_data['plan']);
-			$settings_manager->update_setting('plan_type', $subscription_data['plan']);
+			$settings_manager->update_setting('subscription_expiry', $subscription_data['expires_at']);
 
-			// Set legacy options for backward compatibility with Feature Manager
-			update_option('inpipe_license_key', $code, false);
+			// Store the full subscription data with timestamp
+			$subscription_data['last_verified'] = current_time('mysql');
+			update_option('inpipe_subscription', $subscription_data, false);
 			update_option('inpipe_license_status', 'valid', false);
 
 			// Clear any feature/premium caches
@@ -238,6 +299,13 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 			// Trigger any post-verification actions
 			$this->subscription_manager->after_subscription_verified( $subscription_data );
+
+			// Update premium status via Status Manager
+			if ( class_exists( 'InPipe_Status_Manager' ) ) {
+				// debug log removed for production
+				
+				InPipe_Status_Manager::on_subscription_changed();
+			}
 
 			return $this->create_response( 
 				true, 
@@ -266,6 +334,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * Handle subscription webhook
 	 *
 	 * @since 1.0.0				
+	 * @since 1.0.1 Updated to use Status Manager for premium detection.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -277,11 +346,11 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			$payload_data = $request->get_json_params();
 			
 			// Use premium webhook handlers if available
-			if ( class_exists( 'InPipe_Premium_Webhook_Handler' ) ) {
+			if ( InPipe_Status_Manager::inpipe_is_premium_active() && class_exists( 'InPipe_Premium_Webhook_Handler' ) ) {
 				$webhook_handler = new InPipe_Premium_Webhook_Handler();
 				$signature_valid = $webhook_handler->inpipe_premium_verify_subscription_webhook_signature( $payload, $signature );
 			} else {
-				inpipe_debug_log( 'Premium webhook handler not available' );
+				// debug log removed for production
 				return $this->create_response(
 					false,
 					null,
@@ -328,7 +397,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 				case 'invoice.payment_succeeded':
 				case 'invoice.payment_failed':
-					if ( class_exists( 'InPipe_Premium_Payment_Handler' ) ) {
+					if ( InPipe_Status_Manager::inpipe_is_premium_active() && class_exists( 'InPipe_Premium_Payment_Handler' ) ) {
 						$payment_handler = new InPipe_Premium_Payment_Handler();
 						if ( $event_type === 'invoice.payment_succeeded' ) {
 							$result = $payment_handler->inpipe_premium_handle_payment_succeeded( $payload_data );
@@ -336,6 +405,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 							$result = $payment_handler->inpipe_premium_handle_payment_failed( $payload_data );
 						}
 					} else {
+						// debug log removed for production
 						$result = new WP_Error( 'payment_handler_unavailable', 'Payment handler not available' );
 					}
 					break;
@@ -516,9 +586,11 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	}
 
 	/**
-	 * Handle premium integration check
+	 * Handle premium integration check.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use inpipe_is_premium_active() for premium detection.
+	 * 				Updated to use Status Manager for premium detection.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response Response object.
 	 */
@@ -529,12 +601,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			if ( !function_exists( 'is_plugin_active' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			}
-			$premium_plugin_path = 'inpipe-premium/inpipe-premium.php';
-			$premium_plugin_alt_path = 'inpipe-premium/index.php';
-			$integrated = is_plugin_active( $premium_plugin_path ) || is_plugin_active( $premium_plugin_alt_path );
+			// Use Status Manager for premium detection
+			$integrated = InPipe_Status_Manager::inpipe_is_premium_active();
+			
+			// debug log removed for production
 			
 			return $this->create_response(
 				true,
@@ -590,9 +660,11 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	/**
 	 * Handle premium status check
 	 *
-	 * @since 1.0.0
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
+	 *
+	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use the new 3-state premium detection system.
 	 */
 	public function handle_premium_status( WP_REST_Request $request ) {
 		$validation = $this->validate_admin_request( $request );
@@ -601,58 +673,65 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			inpipe_debug_log( 'Checking premium status' );
+			// debug log removed for production
 
-			// Get subscription data from options
+			// Use the new 3-state premium detection system
+			$premium_state = InPipe_Status_Manager::inpipe_get_premium_state()->value;
+			
+			// Get subscription data from options for additional details
 			$subscription = get_option( 'inpipe_subscription', array() );
 			
-			$is_premium = false;
 			$plan = '';
 			$expires = '';
 			$features = array();
+			$has_subscription = InPipe_Status_Manager::inpipe_has_premium_subscription();
+			$is_premium_active = InPipe_Status_Manager::inpipe_is_premium_active();
 			
+			// Get details from subscription data if available
 			if ( !empty( $subscription ) && is_array( $subscription ) ) {
-				if ( isset( $subscription['status'] ) && $subscription['status'] === 'active' ) {
-					$is_expired = false;
-					if ( isset( $subscription['expires'] ) && !empty( $subscription['expires'] ) ) {
-						$expires = sanitize_text_field( $subscription['expires'] );
-						$expiry_time = strtotime( $expires );
-						
-						if ( $expiry_time && $expiry_time < time() ) {
-							$is_expired = true;
-							inpipe_debug_log( 'Subscription expired on: ' . $expires );
-						}
-					}
-					
-					if ( !$is_expired ) {
-						$is_premium = true;
-						
-						if ( isset( $subscription['plan'] ) && !empty( $subscription['plan'] ) ) {
-							$plan = sanitize_text_field( $subscription['plan'] );
-						}
-						
-						if ( isset( $subscription['features'] ) && is_array( $subscription['features'] ) ) {
-							$features = array_map( 'sanitize_text_field', $subscription['features'] );
-						}
-					}
+				if ( isset( $subscription['plan'] ) && !empty( $subscription['plan'] ) ) {
+					$plan = sanitize_text_field( $subscription['plan'] );
+				}
+				
+				if ( isset( $subscription['expires'] ) && !empty( $subscription['expires'] ) ) {
+					$expires = sanitize_text_field( $subscription['expires'] );
+				}
+				
+				if ( isset( $subscription['features'] ) && is_array( $subscription['features'] ) ) {
+					$features = array_map( 'sanitize_text_field', $subscription['features'] );
 				}
 			}
 			
-			inpipe_debug_log( 'Premium status: ' . ($is_premium ? 'true' : 'false') . ', Plan: ' . $plan );
+			// debug log removed for production
+			
+			// Build status response with new 3-state system
+			$status_data = array(
+				// Legacy field for backward compatibility
+				'is_premium' => $is_premium_active,
+				
+				// New 3-state fields
+				'premium_state' => $premium_state,
+				'has_subscription' => $has_subscription,
+				'is_premium_active' => $is_premium_active,
+				
+				// Additional subscription details
+				'plan' => $plan,
+				'expires' => $expires,
+				'features' => $features,
+				
+				// For debugging - what needs to be done
+				'needs_install' => ($premium_state === 'subscription_active'),
+				'ready_to_use' => ($premium_state === 'premium_active')
+			);
 			
 			return $this->create_response( 
 				true, 
-				array(
-					'is_premium' => $is_premium,
-					'plan' => $plan,
-					'expires' => $expires,
-					'features' => $features
-				), 
+				$status_data, 
 				__( 'Premium status retrieved successfully', 'inpipe-by-seresa' ), 
 				200 
 			);
 		} catch ( Exception $e ) {
-			inpipe_debug_log( 'Premium status error: ' . $e->getMessage() );
+			// debug log removed for production
 			return $this->create_response( 
 				false, 
 				null, 
@@ -666,6 +745,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * Handle premium installation
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Now uses seamless installation flow via install_premium_package().
+	 *              Removed separate validation step as it's handled internally.
+	 * 				Updated to use Status Manager for premium detection.
+	 * 				Updated to use the new 3-state premium detection system.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response Response object.
 	 */
@@ -676,12 +759,34 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			inpipe_debug_log( 'Starting premium plugin installation' );
+			// debug log removed for production
 
-			// Get subscription data from options
-			$subscription = get_option( 'inpipe_subscription', array() );
+			// Check premium state first to avoid unnecessary work
+			$premium_state = InPipe_Status_Manager::inpipe_get_premium_state()->value;
+			$has_subscription = InPipe_Status_Manager::inpipe_has_premium_subscription();
 			
-			if ( empty( $subscription ) || !is_array( $subscription ) ) {
+			// debug log removed for production
+
+			// If already fully installed, return success immediately
+			if ( $premium_state === 'premium_active' ) {
+				// debug log removed for production
+				
+				return $this->create_response(
+					true,
+					array(
+						'installed' => true,
+						'activated' => true,
+						'message' => __( 'Premium features are already installed and active.', 'inpipe-by-seresa' ),
+					),
+					__( 'Premium features are already installed and active.', 'inpipe-by-seresa' ),
+					200
+				);
+			}
+			
+			// Check subscription first
+			if ( !$has_subscription ) {
+				// debug log removed for production
+				
 				return $this->create_response(
 					false,
 					null,
@@ -690,69 +795,78 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 			
-			if ( !isset( $subscription['status'] ) || $subscription['status'] !== 'active' ) {
-				return $this->create_response(
-					false,
-					null,
-					__( 'Your subscription is not active. Please verify your subscription first.', 'inpipe-by-seresa' ),
-					400
-				);
-			}
+			// Get subscription data for logging and updating later
+			$subscription = get_option( 'inpipe_subscription', array() );
 			
-			// Delegate complex installation to existing installer
-			if ( class_exists( 'InPipe_Package_Installer' ) ) {
-				$installer = InPipe_Package_Installer::get_instance();
-				$result = $installer->install_premium_package( $request );
+			// Check installer availability
+			if ( !class_exists( 'InPipe_Package_Installer' ) ) {
+				// debug log removed for production
 				
-				if ( is_wp_error( $result ) ) {
-					return $this->create_response(
-						false,
-						null,
-						$result->get_error_message(),
-						500
-					);
-				}
-				
-				// Validate installation using install manager
-				$validation_result = $this->install_manager->validate_premium_installation();
-				if ( is_wp_error( $validation_result ) ) {
-					inpipe_debug_log( 'Premium installation validation failed: ' . $validation_result->get_error_message() );
-					$this->install_manager->rollback_premium_installation( $validation_result->get_error_message() );
-					
-					return $this->create_response(
-						false,
-						null,
-						__( 'Premium installation validation failed: ', 'inpipe-by-seresa' ) . $validation_result->get_error_message(),
-						500
-					);
-				}
-				
-				// Mark installation as complete
-				$subscription['installed'] = true;
-				$subscription['installed_at'] = current_time( 'mysql' );
-				update_option( 'inpipe_subscription', $subscription, false );
-				
-				return $this->create_response(
-					true,
-					array(
-						'installed' => true,
-						'activated' => true,
-						'message' => __( 'Premium package successfully installed.', 'inpipe-by-seresa' ),
-					),
-					__( 'Premium package successfully installed.', 'inpipe-by-seresa' ),
-					200
-				);
-			} else {
 				return $this->create_response(
 					false,
 					null,
-					__( 'Premium installer not available.', 'inpipe-by-seresa' ),
+					__( 'Premium installer not available. Please contact support.', 'inpipe-by-seresa' ),
 					503
 				);
 			}
 			
+			// Run installation
+			$installer = InPipe_Package_Installer::get_instance();
+			
+			// debug log removed for production
+			
+			// Fix: removed the request parameter as it's not needed
+			$result = $installer->install_premium_package();
+			
+			if ( is_wp_error( $result ) ) {
+				// debug log removed for production
+				
+				return $this->create_response(
+					false,
+					null,
+					$result->get_error_message(),
+					500
+				);
+			}
+   
+			// Mark installation as complete in subscription data
+			if ( !empty( $subscription ) && is_array( $subscription ) ) {
+				$subscription['installed'] = true;
+				$subscription['installed_at'] = current_time( 'mysql' );
+				update_option( 'inpipe_subscription', $subscription, false );
+				
+				// debug log removed for production
+			}
+			
+			// Verify installation success by checking state again
+			$new_premium_state = InPipe_Status_Manager::inpipe_get_premium_state()->value;
+			
+			// debug log removed for production
+			
+			$success_message = __( 'Premium package successfully installed.', 'inpipe-by-seresa' );
+			
+			if ( $new_premium_state !== 'premium_active' ) {
+				// Something went wrong but no error was thrown
+				// debug log removed for production
+				
+				$success_message = __( 'Installation completed, but activation may require a page reload.', 'inpipe-by-seresa' );
+			}
+			
+			return $this->create_response(
+				true,
+				array(
+					'installed' => true,
+					'activated' => ($new_premium_state === 'premium_active'),
+					'message' => $success_message,
+					'premium_state' => $new_premium_state
+				),
+				$success_message,
+				200
+			);
+			
 		} catch ( Exception $e ) {
-			inpipe_debug_log( 'Premium install error: ' . $e->getMessage() );
+			// debug log removed for production
+			
 			return $this->create_response(
 				false,
 				null,
@@ -766,6 +880,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * Handle premium installation status check
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for unified premium detection.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response Response object.
 	 */
@@ -776,7 +891,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			inpipe_debug_log( 'Checking premium integration status' );
+			// debug log removed for production
 			
 			// Initialize filesystem if not already done
 			if ( ! $this->init_wp_filesystem() ) {
@@ -807,9 +922,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				}
 			}
 			
-			// Check for premium classes
-			$has_premium_class = class_exists('InPipe_Premium_Features') || 
-			                     class_exists('InPipe_Premium_Integrator');
+			// Use Status Manager for unified premium detection
+			$is_premium_active = InPipe_Status_Manager::inpipe_is_premium_active();
+			
+			// debug log removed for production
 			
 			// Check settings flag
 			$settings_manager = new InPipe_Settings_Manager();
@@ -818,7 +934,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			
 			$is_installed = (
 				count($found_indicators) >= 1 ||
-				($has_premium_class && (count($found_indicators) > 0 || $has_premium_flag)) ||
+				($is_premium_active && (count($found_indicators) > 0 || $has_premium_flag)) ||
 				$is_installed_in_db
 			);
 			
@@ -853,7 +969,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				$message
 			);
 		} catch ( Exception $e ) {
-			inpipe_debug_log( 'Error checking premium integration status: ' . $e->getMessage() );
+			// debug log removed for production
 			return $this->create_response(
 				false,
 				null,
@@ -867,6 +983,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * Handle backup creation
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for unified premium detection.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response Response object.
 	 */
@@ -877,7 +994,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			if ( !class_exists('InPipe_Backup_Manager') ) {
+			// debug log removed for production
+			
+			if ( !InPipe_Status_Manager::inpipe_is_premium_active() || !class_exists('InPipe_Backup_Manager') ) {
+				// debug log removed for production
 				return $this->create_response(
 					false,
 					null,
@@ -904,6 +1024,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				200
 			);
 		} catch ( Exception $e ) {
+			// debug log removed for production
 			return $this->create_response(
 				false,
 				null,
@@ -917,6 +1038,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * Handle backup restoration
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for unified premium detection.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -927,7 +1049,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 		
 		try {
-			if ( !class_exists('InPipe_Backup_Manager') ) {
+			// debug log removed for production
+			
+			if ( !InPipe_Status_Manager::inpipe_is_premium_active() || !class_exists('InPipe_Backup_Manager') ) {
+				// debug log removed for production
 				return $this->create_response(
 					false,
 					null,
@@ -955,6 +1080,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			);
 			
 		} catch ( Exception $e ) {
+			// debug log removed for production
 			return $this->create_response(
 				false,
 				null,
@@ -1076,19 +1202,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 	}
 
-	/**
-	 * Handle test request
-	 *
-	 * @since 1.0.0					
-	 * @return WP_REST_Response Response object
-	 */
-	public function handle_test_request() {
-		return $this->create_response(
-			true,
-			null,
-			__( 'REST API is working correctly', 'inpipe-by-seresa' )
-		);
-	}
+	// debug log removed for production
 
 	/**
 	 * Handle settings requests with improved security
@@ -1548,16 +1662,8 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 
 		$routes = array(
-			// Test endpoint
-			array(
-				'namespace' => 'inpipe/v1',
-				'route'     => '/inpipe-test',
-				'args'      => array(
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => array( $this, 'handle_test_request' ),
-					'permission_callback' => '__return_true',
-				),
-			),
+
+			// debug log removed for production
 
 			// Settings endpoints
 			array(
@@ -1604,7 +1710,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				'args'      => array(
 					'methods'             => 'POST',
 					'callback'            => array( $this, 'handle_utm_decode' ),
-					'permission_callback' => '__return_true',
+					'permission_callback' => array( $this, 'validate_public_utm_request' ),
 				),
 			),
 

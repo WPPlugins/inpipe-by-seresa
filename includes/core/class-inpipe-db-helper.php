@@ -434,7 +434,7 @@ class InPipe_DB_Helper {
         // Use the proper singleton instance for premium detection
         $premium_loader = InPipe_Premium_Loader::get_instance();
         
-        if ( $premium_loader->is_premium_active() ) {
+        if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
             // Premium: default 250, extensible via filter
             return apply_filters( 'inpipe_utm_records_max_limit', 250 );
         }

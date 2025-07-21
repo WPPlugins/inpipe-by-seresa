@@ -75,6 +75,10 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 		 * Integrate premium package into the free plugin.
 		 *
 		 * @since 1.0.0
+		 * @since 1.0.1 Added proper rollback mechanism for partial failures.
+		 * 				Added support for wrapper directory structure in premium packages.
+		 * 				Added debug comments.
+		 * 				Added Status Manager integration hook for automatic premium status update.
 		 * @param string $package_dir Directory containing premium package.
 		 * @return true|WP_Error True on success, WP_Error on failure.
 		 */
@@ -102,6 +106,8 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 				return new WP_Error( 'plugin_constant_missing', __( 'Plugin file reference not defined.', 'inpipe-by-seresa' ) );
 			}
 
+			// debug log removed for production
+
 			$plugin_dir = plugin_dir_path( INPIPE_FILE );
 
 			// Use the singleton pattern to get the backup manager instance
@@ -111,23 +117,147 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 				return $backup_result;
 			}
 
-			$result = $this->inject_includes( $package_dir, $plugin_dir );
+			// STEP 1: Inject includes (premium files) - use actual package directory
+			$result = $this->inject_includes( $actual_package_dir, $plugin_dir );
 			if ( is_wp_error( $result ) ) {
+				// debug log removed for production
+				
+				// Rollback: Restore from backup since inject_includes failed
+				$this->rollback_integration( $backup_manager );
 				return $result;
 			}
 
-			$result = $this->overwrite_dist( $package_dir, $plugin_dir );
+			// STEP 2: Overwrite dist folder - use actual package directory
+			$result = $this->overwrite_dist( $actual_package_dir, $plugin_dir );
 			if ( is_wp_error( $result ) ) {
+				// debug log removed for production
+				
+				// CRITICAL FIX: Rollback since premium files were installed but dist failed
+				$this->rollback_integration( $backup_manager );
 				return $result;
 			}
 
+			// SUCCESS: Mark as integrated
 			update_option( 'inpipe_premium_integrated', true );
-			update_option( 'inpipe_premium_version', $this->get_package_version( $package_dir ) );
-			update_option( 'inpipe_premium_install_date', current_time( 'mysql' ) );
+			$premium_version = $this->get_package_version( $actual_package_dir );
+			update_option( 'inpipe_premium_version', $premium_version );
+			$install_date = current_time( 'mysql' );
+			update_option( 'inpipe_premium_install_date', $install_date );
+			
+			// Create data for post-install hooks
+			$trigger_data = array(
+				'version' => $premium_version,
+				'install_date' => $install_date,
+				'package_dir' => $actual_package_dir,
+				'plugin_dir' => $plugin_dir
+			);
 
+			// UPDATE SETTINGS TABLE with valid fields only
+			if ( class_exists( 'InPipe_Settings_Manager' ) ) {
+				try {
+					$settings_manager = InPipe_Settings_Manager::get_instance();
+					
+					// Update subscription_type to indicate premium is installed
+					$settings_manager->update_setting( 'subscription_type', 'premium' );
+					
+					// Update subscription_status to active (if not already)
+					$current_status = $settings_manager->get_setting( 'subscription_status' );
+					if ( empty( $current_status ) || $current_status !== 'active' ) {
+						$settings_manager->update_setting( 'subscription_status', 'active' );
+					}
+					
+					// Update plugin version
+					$settings_manager->update_setting( 'plugin_version', INPIPE_VERSION );
+					
+					// debug log removed for production
+					
+				} catch ( Exception $e ) {
+					// debug log removed for production
+					
+					// Log but don't fail the integration for this
+					$this->log( 'settings_update', false, 'Failed to update settings table: ' . $e->getMessage() );
+				}
+			}
+
+			do_action( 'inpipe_premium_post_install_cleanup', $trigger_data );	// Clean up function IN premium
+			
+			// Notify Status Manager that premium status has changed
+			// debug log removed for production
+			
+			// Call Status Manager integration hooks
+			if (class_exists('InPipe_Status_Manager')) {
+				// debug log removed for production
+				
+				// Tell Status Manager premium files are installed
+				InPipe_Status_Manager::on_premium_files_installed();
+				
+				// Update premium version in Status Manager
+				update_option('inpipe_premium_version', $premium_version);
+				
+				// Tell Status Manager subscription state has changed
+				InPipe_Status_Manager::on_subscription_changed();
+				
+				// Tell Status Manager integration is complete
+				InPipe_Status_Manager::on_premium_integrated();
+			}
+			
 			$this->log( 'integration', true, __( 'Premium features successfully integrated.', 'inpipe-by-seresa' ) );
 
 			return true;
+		}
+
+		/**
+		 * Rollback integration on failure
+		 *
+		 * @since 1.0.1
+		 * @param InPipe_Backup_Manager $backup_manager Backup manager instance.
+		 * @return void
+		 */
+		private function rollback_integration( $backup_manager ) {
+			// debug log removed for production
+			
+			try {
+				$rollback_result = $backup_manager->restore_from_backup();
+				
+				if ( is_wp_error( $rollback_result ) ) {
+					// debug log removed for production
+					
+					// Log the rollback failure but don't throw - original error is more important
+					$this->log( 'rollback', false, 'Integration rollback failed: ' . $rollback_result->get_error_message() );
+				} else {
+					// debug log removed for production
+					
+					$this->log( 'rollback', true, 'Integration rolled back successfully' );
+				}
+				
+				// ROLLBACK SETTINGS TABLE CHANGES
+				if ( class_exists( 'InPipe_Settings_Manager' ) ) {
+					try {
+						$settings_manager = InPipe_Settings_Manager::get_instance();
+						
+						// Revert subscription_type back to free
+						$settings_manager->update_setting( 'subscription_type', 'free' );
+						
+						// debug log removed for production
+						
+					} catch ( Exception $e ) {
+						// debug log removed for production
+					}
+				}
+				
+				// ROLLBACK WORDPRESS OPTIONS
+				delete_option( 'inpipe_premium_integrated' );
+				delete_option( 'inpipe_premium_version' );
+				delete_option( 'inpipe_premium_install_date' );
+				
+				// debug log removed for production
+				
+			} catch ( Exception $e ) {
+				// debug log removed for production
+				
+				// Log but don't throw - we want to return the original integration error
+				$this->log( 'rollback', false, 'Integration rollback exception: ' . $e->getMessage() );
+			}
 		}
 
 		/**

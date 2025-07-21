@@ -12,6 +12,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Load WordPress core functions if not already loaded
+if ( ! function_exists( 'home_url' ) || ! function_exists( 'get_site_url' ) ) {
+    require_once ABSPATH . 'wp-includes/link-template.php';
+}
+
+if ( ! function_exists( 'add_query_arg' ) ) {
+    require_once ABSPATH . 'wp-includes/formatting.php';
+}
+
+if ( ! function_exists( 'wp_parse_url' ) ) {
+    require_once ABSPATH . 'wp-includes/http.php';
+}
+
 // Define time constants if not already defined.
 if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
 	define( 'MINUTE_IN_SECONDS', 60 );
@@ -207,7 +220,7 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 			'status'      => isset( $old_data['status'] ) ? $old_data['status'] : '',
 			'last_check'  => isset( $old_data['last_check'] ) ? (int) $old_data['last_check'] : 0,
 			'attempts'    => isset( $old_data['attempts'] ) ? (int) $old_data['attempts'] : 0,
-			'site_url'    => home_url(),
+			'site_url'    => inpipe_get_clean_site_domain(),
 			'verify_date' => current_time( 'mysql' ),
 			'created_at'  => current_time( 'mysql' ),
 			'updated_at'  => current_time( 'mysql' ),
@@ -282,7 +295,7 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 		$this->verification_data['code']       = $code;
 		$this->verification_data['status']     = 'verified';
 		$this->verification_data['last_check'] = time();
-		$this->verification_data['site_url']   = home_url();
+		$this->verification_data['site_url']   = inpipe_get_clean_site_domain();
 		$this->save_verification_data();
 		
 		// Generate and store webhook secret used for HMAC code verification.
@@ -313,7 +326,7 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 		
 		// Use provided domain or get current site domain
 		if ( empty( $domain ) ) {
-			$domain = wp_parse_url( home_url(), PHP_URL_HOST );
+			$domain = inpipe_get_clean_site_domain();
 			
 			
 			// debug log removed for production
@@ -412,7 +425,7 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 			'status'      => $this->verification_data['status'],
 			'last_check'  => $this->verification_data['last_check'],
 			'attempts'    => $this->verification_data['attempts'],
-			'site_url'    => isset( $this->verification_data['site_url'] ) ? $this->verification_data['site_url'] : home_url(),
+			'site_url'    => inpipe_get_clean_site_domain(),
 			'verify_date' => current_time( 'mysql' ),
 			'updated_at'  => current_time( 'mysql' ),
 		);
@@ -544,9 +557,25 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 	 *
 	 * @param string $code Subscription code.
 	 * @param int    $max_retries Maximum number of retry attempts (default: 3).
-	 * @return bool|WP_Error True if verified, WP_Error otherwise.
+	 * @return array|WP_Error {
+	 *     Response data on success, WP_Error on failure.
+	 *
+	 *     @type bool   $success      Whether the verification was successful.
+	 *     @type string $plan         The subscription plan name.
+	 *     @type string $status       The subscription status.
+	 *     @type string $expires      The subscription expiration date.
+	 *     @type array  $download_info {
+	 *         Download information for the premium package.
+	 *
+	 *         @type string $token     Download token.
+	 *         @type string $nonce     Security nonce.
+	 *         @type string $expires   Expiration timestamp.
+	 *         @type string $download_url Full download URL.
+	 *     }
+	 * }
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated return type to include download information
 	 */
 	private function verify_with_server( $code, $max_retries = 3 ) {
 		// debug log removed for production
@@ -557,12 +586,11 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 			return new WP_Error( 'invalid_parameter', __( 'Invalid subscription code parameter.', 'inpipe-by-seresa' ) );
 		}
 
-		// Prepare the request.
+		// Prepare the request with query parameters
 		$url = add_query_arg(
 			array(
-				'code'    => $code,
-				'site'    => inpipe_get_clean_site_domain(), // Clean site domain for subscription verification
-				'version' => INPIPE_VERSION,
+				'key'  => $code, // Changed from 'code' to 'key' to match API requirements
+				'site' => inpipe_get_clean_site_domain(),
 			),
 			$this->api_url
 		);
@@ -622,16 +650,27 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 						$last_error = new WP_Error( 'invalid_response', __( 'Invalid response from verification server.', 'inpipe-by-seresa' ) );
 						// debug log removed for production
 					} else {
-						// Check verification status.
-						if ( ! $data['success'] ) {
+						// Check verification status and extract download info
+						if ( ! $data['success'] || $data['data']['status'] !== 'valid' ) {
 							$message = isset( $data['message'] ) ? $data['message'] : __( 'Verification failed.', 'inpipe-by-seresa' );
 							// debug log removed for production
 							return new WP_Error( 'verification_failed', $message );
 						}
 
-						// Success!
+						// Extract download information from response
+						$download_info = $data['data']['download_info'];
+
+						// Success! Return the download information
 						// debug log removed for production
-						return true;
+
+						// Return the complete response data for further processing
+						return array(
+							'success'      => true,
+							'plan'         => $data['data']['details']['plan'] ?? '',
+							'status'       => $data['data']['details']['status'] ?? '',
+							'expires'      => $data['data']['details']['expires'] ?? '',
+							'download_info' => $download_info,
+						);
 					}
 				} else {
 					// Server error responses may benefit from retry.
@@ -707,7 +746,7 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 				'status'      => $success ? 'success' : 'failed',
 				'last_check'  => time(),
 				'attempts'    => $this->verification_data['attempts'],
-				'site_url'    => home_url(),
+				'site_url'    => inpipe_get_clean_site_domain(),
 				'verify_date' => current_time( 'mysql' ),
 				'created_at'  => current_time( 'mysql' ),
 				'updated_at'  => current_time( 'mysql' ),

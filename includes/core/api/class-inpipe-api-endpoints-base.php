@@ -338,8 +338,8 @@ abstract class InPipe_API_Endpoints_Base extends InPipe_Base_Handler implements 
 	/**
 	 * Sanitize configuration data recursively
 	 * @since 1.0.0
-	 * @param array $data Configuration data to sanitize.
-	 * @return array Sanitized configuration data.
+	 * @param mixed $data Configuration data to sanitize.
+	 * @return mixed Sanitized configuration data (array if input is array, string otherwise).
 	 * @throws \Exception If an error occurs.
 	 */
 	protected function sanitize_config_data( $data ) {
@@ -606,11 +606,6 @@ protected function create_response( $success, $data = null, $message = '', $stat
 			$exception->getMessage(),
 			array(
 				'exception_type' => get_class( $exception ),
-			)
-		);
-	}
-
-	/**
 			)
 		);
 	}

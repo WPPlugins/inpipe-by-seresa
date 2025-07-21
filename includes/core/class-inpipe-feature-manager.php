@@ -18,8 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Feature Manager Class
  *
  * Centralized system to control access to premium features based on licensing.
+ * Uses unified Status Manager for premium detection.
  *
  * @since 1.0.0
+ * @since 1.0.1 Enhanced with unified premium detection system.
  */
 class InPipe_Feature_Manager {
 
@@ -41,7 +43,7 @@ class InPipe_Feature_Manager {
 		);
 
 		// If not premium, return only free features.
-		if ( ! self::is_premium() ) {
+		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			return $free_features;
 		}
 
@@ -76,51 +78,7 @@ class InPipe_Feature_Manager {
 		return ! empty( $features[ $feature ] );
 	}
 
-	/**
-	 * Check if premium version is active
-	 *
-	 * @since 1.0.0
-	 * @return bool True if premium is active
-	 */
-	public static function is_premium() {
-	    // Check for the constant first (most reliable).
-	    if ( defined( 'INPIPE_PREMIUM_VERSION' ) ) {
-	        // debug log removed for production
-	        return true;
-	    }
-
-	    // Check existence of premium class.
-	    if ( class_exists( 'InPipe_Premium' ) ) {
-	        // debug log removed for production
-	        return true;
-	    }
-
-	    // Check settings table first (primary method)
-	    if ( class_exists( 'InPipe_Settings_Manager' ) ) {
-	        $settings_manager = InPipe_Settings_Manager::get_instance();
-	        $subscription_status = $settings_manager->get_setting( 'subscription_status' );
-	        
-	        if ( 'active' === $subscription_status ) {
-	            // debug log removed for production
-	            return true;
-	        }
-	    }
-
-	    // Check legacy license key option (fallback for backward compatibility)
-	    $license_key = get_option( 'inpipe_license_key', '' );
-	    if ( ! empty( $license_key ) ) {
-	        $license_status = get_option( 'inpipe_license_status', '' );
-	        $is_valid = 'valid' === $license_status;
-	        
-	        // debug log removed for production
-	        
-	        return $is_valid;
-	    }
-
-	    // debug log removed for production
-
-	    return false;
-	}
+	// is_premium method removed in favor of direct calls to InPipe_Status_Manager::inpipe_is_premium_active()
 
 	/**
 	 * Get all available premium features

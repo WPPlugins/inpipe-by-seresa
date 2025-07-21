@@ -1,4 +1,4 @@
-// vite.config.js - Unified Namespace Build Configuration
+// v1.0.3 - 2025 Jul 4 - FIXED: DEBUG Comment Preservation
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
@@ -38,7 +38,7 @@ function createWordPressIndexFilesPlugin() {
         fs.writeFileSync(`${dir}/index.php`, indexContent);
       });
       
-      console.log('✅ WordPress security index.php files created in unified dist/');
+      console.log('✅ WordPress security index.php files created in dist/');
     }
   };
 }
@@ -47,7 +47,7 @@ function createWordPressIndexFilesPlugin() {
 function createRequiredFilesPlugin() {
   return {
     name: 'required-files',
-    closeBundle() {
+    writeBundle() {
       try {
         // Copy Vue library
         const vueSourcePath = path.resolve('./node_modules/vue/dist/vue.global.prod.js');
@@ -144,6 +144,16 @@ if (window.inPipeConfig && window.inPipeConfig.apiKey) {
           console.log(`🧹 Deleted source map: ${file}`);
         });
       }
+      // Clean up unwanted font zip files
+      const fontZips = globSync('dist/assets/*.zip');
+      if (fontZips.length === 0) {
+        console.log('✅ No font zip files found (already clean)');
+      } else {
+        fontZips.forEach(file => {
+          fs.unlinkSync(file);
+          console.log(`🧹 Deleted font zip: ${file}`);
+        });
+      }
     }
   };
 }
@@ -154,7 +164,7 @@ function createBuildValidationPlugin() {
     name: 'build-validation',
     configResolved(config) {
       const buildType = config.mode === 'premium' ? 'PREMIUM' : 'FREE';
-      console.log(`✅ ${buildType} build validation passed - unified namespace`);
+      console.log(`✅ ${buildType} build validation passed`);
     }
   };
 }
@@ -181,7 +191,62 @@ function createBundleAnalysisPlugin(isPremium) {
         .reduce((total, file) => total + (file.code?.length || 0), 0);
       const sizeKB = (totalSize / 1024).toFixed(2);
       const buildType = isPremium ? 'PREMIUM' : 'FREE';
-      console.log(`📦 ${buildType} Bundle size: ${sizeKB}KB → unified dist/js/inPipeMain.js`);
+      console.log(`📦 ${buildType} Bundle size: ${sizeKB}KB →  dist/js/inPipeMain.js`);
+    }
+  };
+}
+
+// ✅ NEW: DEBUG validation plugin to ensure comment pairs are preserved
+function createDebugValidationPlugin() {
+  return {
+    name: 'debug-validation',
+    writeBundle() {
+      console.log('🔍 Validating DEBUG comment pairs in built files...');
+      
+      const jsFiles = globSync('dist/**/*.js');
+      let totalFiles = 0;
+      let totalStartTags = 0;
+      let totalEndTags = 0;
+      let hasErrors = false;
+      
+      jsFiles.forEach(filePath => {
+        const content = fs.readFileSync(filePath, 'utf8');
+        
+        // Use same regex as Grunt for consistency
+        const startCount = (content.match(/\/\/\s*DEBUG_START\b/g) || []).length;
+        const endCount = (content.match(/\/\/\s*DEBUG_END\b/g) || []).length;
+        
+        totalFiles++;
+        totalStartTags += startCount;
+        totalEndTags += endCount;
+        
+        if (startCount !== endCount) {
+          hasErrors = true;
+          console.error(`❌ DEBUG tag mismatch in ${filePath}: ${startCount} START vs ${endCount} END`);
+          
+          // Show context around mismatched tags for debugging
+          const lines = content.split('\n');
+          lines.forEach((line, index) => {
+            if (line.includes('DEBUG_END') || line.includes('DEBUG_START')) {
+              console.log(`   Line ${index + 1}: ${line.trim()}`);
+            }
+          });
+        } else if (startCount > 0) {
+          console.log(`✅ ${path.relative('dist', filePath)}: ${startCount} DEBUG tag pairs preserved`);
+        }
+      });
+      
+      console.log(`📊 Vite Build Summary: Checked ${totalFiles} files`);
+      console.log(`📊 Total DEBUG_START tags: ${totalStartTags}`);
+      console.log(`📊 Total DEBUG_END tags: ${totalEndTags}`);
+      
+      if (hasErrors) {
+        throw new Error('Build failed: DEBUG tag mismatches detected in built files');
+      } else if (totalStartTags > 0) {
+        console.log(`✅ Vite Build: All ${totalStartTags} DEBUG comment pairs preserved correctly`);
+      } else {
+        console.log('✅ Vite Build: No DEBUG tags found (clean production build)');
+      }
     }
   };
 }
@@ -190,9 +255,9 @@ let distAlreadyCleaned = false;
 function cleanDistDirectory() {
   if (distAlreadyCleaned) return;
   if (fs.existsSync('dist')) {
-    console.log('🧹 Cleaning unified dist/ directory...');
+    console.log('🧹 Cleaning  dist/ directory...');
     fs.rmSync('dist', { recursive: true, force: true });
-    console.log('✅ Unified dist/ directory cleaned');
+    console.log('✅  dist/ directory cleaned');
   }
   distAlreadyCleaned = true;
 }
@@ -206,10 +271,35 @@ const alias = {
   '@shared': path.resolve(__dirname, 'src/shared'),
   '@free': path.resolve(__dirname, 'src/free'),
   '@admin': path.resolve(__dirname, 'src/admin'),
+  
+  // Premium aliases - main
   '@premium': path.resolve(__dirname, 'src/admin/premium'),
   '@premium-state': path.resolve(__dirname, 'src/admin/premium/state'),
-  '@premium-components': path.resolve(__dirname, 'src/admin/premium/components')
+  '@premium-components': path.resolve(__dirname, 'src/admin/premium/components'),
+  
+  // Premium aliases - additional for better coverage
+  '@premium-composables': path.resolve(__dirname, 'src/admin/premium/composables'),
+  '@premium-shared': path.resolve(__dirname, 'src/admin/premium/composables/shared'),
+  '@premium-wrappers': path.resolve(__dirname, 'src/admin/premium/wrappers'),
+  '@premium-types': path.resolve(__dirname, 'src/admin/premium/types'),
+  
+  // Premium state modules
+  '@premium-modules': path.resolve(__dirname, 'src/admin/premium/state/modules'),
+  '@premium-plugins': path.resolve(__dirname, 'src/admin/premium/state/plugins'),
+  
+  // Premium component categories
+  '@premium-events': path.resolve(__dirname, 'src/admin/premium/components/events'),
+  '@premium-connections': path.resolve(__dirname, 'src/admin/premium/components/connections'),
+  '@premium-logs': path.resolve(__dirname, 'src/admin/premium/components/logs'),
+  '@premium-support': path.resolve(__dirname, 'src/admin/premium/components/support'),
+  '@premium-version': path.resolve(__dirname, 'src/admin/premium/components/version')
 };
+
+// Add this right after the alias definition
+console.log('🔍 DEBUG: Alias configuration');
+console.log('__dirname:', __dirname);
+console.log('@premium-shared should resolve to:', path.resolve(__dirname, 'src/admin/premium/composables/shared'));
+console.log('File exists at resolved path:', fs.existsSync(path.resolve(__dirname, 'src/admin/premium/composables/shared/inPipePremiumTranslate.js')));
 
 const config = isTest
   ? defineConfig({
@@ -227,7 +317,7 @@ const config = isTest
       const isProduction = mode === 'production' || !isDebug;
 
       cleanDistDirectory();
-      console.log(`🚀 Building ${isPremium ? 'PREMIUM' : 'FREE'} version to unified dist/...`);
+      console.log(`🚀 Building ${isPremium ? 'PREMIUM' : 'FREE'} version to dist/...`);
 
       return {
         plugins: [
@@ -236,11 +326,13 @@ const config = isTest
           createPostCssPlugin(),
           createWordPressIndexFilesPlugin(),
           createRequiredFilesPlugin(),
-          createBundleAnalysisPlugin(isPremium)
+          createBundleAnalysisPlugin(isPremium),
+          createDebugValidationPlugin()  // ✅ Added DEBUG validation plugin
         ],
         build: {
           sourcemap: isDebug,
           minify: isProduction ? 'terser' : false,
+          // ✅ FIXED: Enhanced Terser configuration with DEBUG comment preservation
           terserOptions: isProduction ? {
             compress: {
               drop_console: true,
@@ -249,6 +341,17 @@ const config = isTest
             },
             mangle: {
               safari10: true
+            },
+            // ✅ CRITICAL FIX: Preserve DEBUG comment pairs
+            format: {
+              comments: (node, comment) => {
+                // Always preserve DEBUG_START and DEBUG_END comments
+                if (comment.value.includes('DEBUG_START') || comment.value.includes('DEBUG_END')) {
+                  return true;
+                }
+                // Remove all other comments in production for smaller bundle
+                return false;
+              }
             }
           } : {},
           rollupOptions: {
@@ -271,7 +374,8 @@ const config = isTest
               },
               dir: 'dist',                                       // Always output to dist/
               format: 'iife',                                    // Use IIFE for both (WordPress compatibility)
-              name: 'InPipeAdminApp',                           // Same global name for both
+              name: 'InPipeAdminApp',
+              extend: true,  // This makes Vite auto-execute instead of just assigning                         // Same global name for both
               globals: { vue: 'Vue' },
               
               // Bundle everything for both versions (no code splitting)

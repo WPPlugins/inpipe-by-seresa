@@ -26,8 +26,10 @@ require_once __DIR__ . '/class-inpipe-feature-manager.php';
  *
  * Handles the integration of Vue.js components into the WordPress admin interface.
  * Manages registration of admin pages, scripts, styles, and REST API endpoints.
+ * Uses unified premium detection system for feature availability.
  *
  * @since 1.0.0
+ * @since 1.0.1 Enhanced with unified premium detection system.
  */
 class InPipe_Vue_Admin extends InPipe_Base_Handler {
 
@@ -51,10 +53,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 */
 	private $settings_manager;
 
-	/**
-	 * @var bool Whether the premium version is active
-	 */
-	private $premium_active = false;
+	// Premium detection now handled by Status Manager - Premium active property removed
 
 	/**
 	 * @var object WordPress filesystem object
@@ -65,10 +64,13 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 * Constructor for the Vue Admin handler.
 	 *
 	 * Initializes the settings manager, sets up version information,
-	 * checks premium status, and registers necessary hooks and REST endpoints.
+	 * and registers necessary hooks and REST endpoints.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for premium detection.
+	 * 
 	 * @param InPipe_Settings_Manager|null $settings_manager Optional. Settings manager instance.
+	 * @return void
 	 */
 	public function __construct( $settings_manager = null ) {
 		// Initialize settings manager.
@@ -76,10 +78,6 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 
 		// Set version.
 		$this->version = INPIPE_VERSION;
-
-		// Check if premium is active.
-		$this->premium_active = function_exists( 'is_plugin_active' ) &&
-			is_plugin_active( 'inpipe-premium/inpipe-premium.php' );
 
 		// Add admin hooks.
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ) );
@@ -112,7 +110,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 				$inpipe_config = array(
 					'apiUrl'     => $rest_url,
 					'nonce'      => wp_create_nonce( 'wp_rest' ),
-					'isPremium'  => $this->premium_active ? true : false,
+					'isPremium'  => InPipe_Status_Manager::inpipe_is_premium_active(),
 					'version'    => $this->version,
 					'logoUrl'    => INPIPE_URL . 'public/assets/images/logo.jpg',
 					'premiumUrl' => 'https://seresa.io/wordpress-plugin',
@@ -292,7 +290,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 				'apiUrl'      => rest_url( 'inpipe/v1' ),
 				'baseUrl'     => site_url(),
 				'settings'    => $this->get_settings(),
-				'is_premium'  => $this->is_premium(),
+				'is_premium'  => InPipe_Status_Manager::inpipe_is_premium_active(),
 				'features'    => InPipe_Feature_Manager::get_enabled_features(),
 				'version'     => $this->version,
 				'currentUser' => $this->get_user_data(),
@@ -360,10 +358,13 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	/**
 	 * Get plugin settings for admin interface.
 	 *
-	 * Retrieves and formats all plugin settings needed by the Vue admin app.
+	 * Retrieves and formats all plugin settings needed by the Vue admin app,
+	 * with premium features included conditionally based on activation status.
 	 *
 	 * @since 1.0.0
-	 * @return array Array of plugin settings.
+	 * @since 1.0.1 Updated to use Status Manager for premium detection.
+	 * 
+	 * @return array Array of plugin settings with premium features if active.
 	 */
 	private function get_settings() {
 		$settings = array(
@@ -377,7 +378,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		);
 
 		// Only include premium features if premium is active.
-		if ( $this->is_premium() ) {
+		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			// These are premium features, only include if premium is active.
 			$settings['eventTypes']     = $this->get_cached_event_types();
 			$settings['connections']    = $this->get_cached_connections();
@@ -448,32 +449,22 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		return true;
 	}
 
-	/**
-	 * Check if premium version is active.
-	 *
-	 * Determines whether the premium version of the plugin is active
-	 * by checking various indicators.
-	 *
-	 * @since 1.0.0
-	 * @return bool True if premium version is active, false otherwise.
-	 */
-	private function is_premium() {
-		return ( $this->premium_active ) ||
-			( method_exists( $this->settings_manager, 'is_premium' ) && $this->settings_manager->is_premium() ) ||
-			( defined( 'INPIPE_PREMIUM_ACTIVE' ) && INPIPE_PREMIUM_ACTIVE );
-	}
+
 
 	/**
 	 * Get cached event types with error handling.
 	 *
 	 * Retrieves event types from the database with caching for performance,
-	 * with proper error handling and fallbacks.
+	 * with proper error handling and fallbacks. Returns empty array for free version.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for premium detection.
+	 * 				Removed function_exists check to directly use Status Manager.
+	 * 
 	 * @return array Array of event types or empty array if not available.
 	 */
 	private function get_cached_event_types() {
-		if ( ! $this->is_premium() ) {
+		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			return array();
 		}
 
@@ -497,9 +488,8 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 				$wpdb->prepare( 'SHOW TABLES LIKE %s', $table_like )
 			) === $table;
 		
-			// debug log removed for production
-		
 			if ( ! $table_exists ) {
+				// debug log removed for production
 				return array();
 			}
 		
@@ -526,13 +516,16 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 * Get cached connections with error handling.
 	 *
 	 * Retrieves outpipe connections from the database with caching for performance,
-	 * with proper error handling and fallbacks.
+	 * with proper error handling and fallbacks. Returns empty array for free version.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Updated to use Status Manager for premium detection.
+	 * 				Removed function_exists check to directly use Status Manager
+	 *
 	 * @return array Array of connections or empty array if not available.
 	 */
 	private function get_cached_connections() {
-		if ( ! $this->is_premium() ) {
+		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			return array();
 		}
 

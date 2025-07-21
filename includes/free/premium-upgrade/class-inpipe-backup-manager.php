@@ -56,9 +56,40 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 	 * Constructor.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Added ensure_wp_constants() call for CLI/Docker compatibility.
 	 */
 	private function __construct() {
+		// Ensure critical constants are defined in all environments (e.g. WP-CLI, Docker)
+		$this->ensure_wp_constants();
 		$this->init_filesystem();
+	}
+
+	/**
+	 * Ensure WordPress constants are defined for safe file operations.
+	 *
+	 * These constants are normally defined during a full WordPress load
+	 * but are missing in some CLI or partial-load contexts like WP-CLI, Docker, or CRON jobs.
+	 *
+	 * @since 1.0.1
+	 * @access private
+	 * @return void
+	 */
+	private function ensure_wp_constants() {
+		// debug log removed for production
+
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		if ( ! defined( 'FS_CHMOD_FILE' ) ) {
+			define( 'FS_CHMOD_FILE', ( @fileperms( ABSPATH . 'index.php' ) & 0777 | 0644 ) );
+		}
+
+		if ( ! defined( 'FS_CHMOD_DIR' ) ) {
+			define( 'FS_CHMOD_DIR', ( @fileperms( ABSPATH ) & 0777 | 0755 ) );
+		}
+
+		// debug log removed for production
 	}
 
 	/**

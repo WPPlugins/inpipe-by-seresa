@@ -5,6 +5,8 @@
  * Handles secure downloading and installing of premium package.
  *
  * @package InPipe
+ * @since 1.0.0
+ * @since 1.0.1 Fixed nonce reuse issue in download process.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,11 +20,14 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 
 	/**
 	 * API URL for package download
-	 *0
+	 *
+	 * @since 1.0.0
+	 * @since 1.0.1 Removed trailing slash to match server route configuration.
 	 * @var string
 	 */
-	private $api_url = 'https://sub.seresa.app/premium-downloader/v1/download/';
-	
+	private $api_url = 'https://sub.seresa.app/premium-downloader/v1/download';
+	// NO trailing slash!
+
 	/**
 	 * WordPress Filesystem instance
 	 *
@@ -32,11 +37,44 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 
 	/**
 	 * @since 1.0.0
+	 * @since 1.0.1 Added ensure_wp_constants() call for CLI/Docker compatibility.
+	 *
 	 * Constructor
 	 */
 	public function __construct() {
+		// Ensure critical constants are defined in all environments (e.g. WP-CLI, Docker)
+		$this->ensure_wp_constants();
+		
 		// Handle background installation process.
 		add_action( 'admin_init', array( $this, 'handle_background_installation' ) );
+	}
+
+	/**
+	 * Ensure WordPress constants are defined for safe file operations.
+	 *
+	 * These constants are normally defined during a full WordPress load
+	 * but are missing in some CLI or partial-load contexts like WP-CLI, Docker, or CRON jobs.
+	 *
+	 * @since 1.0.1
+	 * @access private
+	 * @return void
+	 */
+	private function ensure_wp_constants() {
+		// debug log removed for production
+
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		if ( ! defined( 'FS_CHMOD_FILE' ) ) {
+			define( 'FS_CHMOD_FILE', ( @fileperms( ABSPATH . 'index.php' ) & 0777 | 0644 ) );
+		}
+
+		if ( ! defined( 'FS_CHMOD_DIR' ) ) {
+			define( 'FS_CHMOD_DIR', ( @fileperms( ABSPATH ) & 0777 | 0755 ) );
+		}
+
+		// debug log removed for production
 	}
 
 	/**
@@ -126,8 +164,18 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 	}
 
 	/**
-	 * Install premium package
+	 * Installs the premium package with a seamless flow.
+	 *
+	 * Downloads the premium package and automatically continues with integration.
+	 * This method completes the full installation process:
+	 * Download → Integration (with backup) → Validation → Completion.
+	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Converted from two-phase install to seamless installation flow.
+	 *              Now proceeds automatically with integration instead of stopping at 'awaiting_confirmation'.
+	 *              Updated to retrieve subscription code from settings manager instead of temp option.
+	 *
+	 * @return bool|WP_Error True on success, WP_Error on failure with automatic rollback.
 	 */
 	public function install_premium_package() {
 		// debug log removed for production
@@ -141,8 +189,15 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			)
 		);
 
-		// Get subscription code.
-		$subscription_code = get_option( 'inpipe_temp_subscription_code', '' );
+		// Get subscription code from settings manager (main storage) - back up options
+		$settings_manager = new InPipe_Settings_Manager();
+		$settings = $settings_manager->get_all_settings();
+		$subscription_code = $settings['subscription_key'] ?? '';
+
+		// Fallback to temp option if needed
+		if ( empty( $subscription_code ) ) {
+			$subscription_code = get_option( 'inpipe_temp_subscription_code', '' );
+		}
 
 		// debug log removed for production
 
@@ -154,7 +209,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 					'error'   => 'no_code',
 				)
 			);
-			return;
+			return new WP_Error( 'no_code', __( 'No valid subscription code found.', 'inpipe-by-seresa' ) );
 		}
 
 		// Sanitize subscription code.
@@ -177,25 +232,35 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 					'error'   => $download_file->get_error_code(),
 				)
 			);
-			return;
+			return $download_file;
 		}
-
-		// Update status to await confirmation.
+	
+		// debug log removed for production
+	
+		// Update status - proceeding automatically instead of awaiting confirmation
 		$this->update_install_status(
 			array(
-				'status'   => 'awaiting_confirmation',
+				'status'   => 'downloaded',
 				'progress' => 50,
-				'message'  => __( 'Package downloaded. Awaiting installation confirmation.', 'inpipe-by-seresa' ),
+				'message'  => __( 'Package downloaded successfully. Proceeding with installation...', 'inpipe-by-seresa' ),
 			)
 		);
 
-		// Store the downloaded package path.
+		// Store the downloaded package path for continue_installation()
 		update_option( 'inpipe_pending_premium_package', $download_file );
+
+		// Continue automatically with integration (includes backup → integrate → validate)
+		return $this->continue_installation();
 	}
 
 	/**
-	 * Download premium package with retry logic and improved error handling
+	 * Download premium package with retry logic and improved error handling.
+	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Cast delay to int to fix PHP 8.1+ deprecation warning.
+	 *				Added token and nonce authentication for secure downloads.
+	 *				Added debug logging for download process.
+	 *				Fixed nonce reuse issue by getting fresh credentials before download.
 	 * @param string $subscription_code Subscription code for authentication.
 	 * @param int    $max_retries       Maximum number of retry attempts (default: 3).
 	 * @return string|WP_Error Path to downloaded file or error.
@@ -210,7 +275,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			array(
 				'status'   => 'downloading',
 				'progress' => 30,
-				'message'  => __( 'Requesting premium package...', 'inpipe-by-seresa' ),
+				'message'  => __( 'Getting fresh download credentials...', 'inpipe-by-seresa' ),
 			)
 		);
 
@@ -223,6 +288,8 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			return new WP_Error( 'invalid_code', __( 'Invalid subscription code format.', 'inpipe-by-seresa' ) );
 		}
 
+		// debug log removed for production
+
 		// Prepare request with sanitized parameters.
 		$api_params = array(
 			'action'  => 'download_package',
@@ -232,8 +299,44 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			'file'    => 'plugin' // Specify we want the plugin file
 		);
 
-		// Build API URL safely using add_query_arg which handles escaping.
-		$download_url = add_query_arg( $api_params, esc_url_raw( $this->api_url ) );
+		// Get fresh download credentials to avoid nonce reuse
+		if ( class_exists( 'InPipe_Subscription_Manager' ) ) {
+			$manager = new InPipe_Subscription_Manager();
+			$fresh_result = $manager->verify_subscription_with_service( $subscription_code );
+			
+			if ( is_wp_error( $fresh_result ) ) {
+				return $fresh_result;
+			}
+			
+			if ( ! is_array( $fresh_result ) || ! isset( $fresh_result['download_info'] ) ) {
+				return new WP_Error( 'missing_download_info', __( 'Fresh download credentials not available', 'inpipe-by-seresa' ) );
+			}
+			
+			$download_info = $fresh_result['download_info'];
+			
+			// debug log removed for production
+		} else {
+			return new WP_Error( 'missing_manager', __( 'Subscription Manager not available', 'inpipe-by-seresa' ) );
+		}
+
+		if ( empty( $download_info['token'] ) || empty( $download_info['nonce'] ) ) {
+			return new WP_Error( 'missing_download_info', __( 'Fresh download credentials incomplete', 'inpipe-by-seresa' ) );
+		}
+
+		// Check if download credentials are expired
+		if ( ! empty( $download_info['expires'] ) && strtotime( $download_info['expires'] ) < time() ) {
+			return new WP_Error( 'download_expired', __( 'Download credentials expired. Please verify subscription again.', 'inpipe-by-seresa' ) );
+		}
+
+		$api_params = array(
+			'action'  => 'download_package',
+			'code'    => $subscription_code,
+			'site'    => esc_url_raw( home_url() ),
+			'version' => sanitize_text_field( INPIPE_VERSION ),
+			'file'    => 'plugin',
+			'token'   => $download_info['token'],
+			'nonce'   => $download_info['nonce']
+		);
 
 		// debug log removed for production
 
@@ -277,7 +380,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 				// Add exponential backoff with jitter (1-2s, 2-4s, 4-8s).
 				$jitter = wp_rand( 0, 1000 ) / 1000; // Random 0-1 second
 				$delay  = pow( 2, $retry_count - 1 ) + $jitter;
-				sleep( $delay );
+				sleep( (int) $delay );  // Cast to int
 			} else {
 				// First attempt status update.
 				$this->update_install_status(
@@ -311,8 +414,13 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			if ( ! is_wp_error( $response ) ) {
 				$response_code = wp_remote_retrieve_response_code( $response );
 				if ( 200 === $response_code ) {
+
+					// debug log removed for production
+
 					break;
 				}
+
+				// debug log removed for production
 
 				// Handle specific HTTP errors
 				switch ( $response_code ) {
@@ -438,7 +546,22 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 	}
 
 	/**
-	 * Process the installation after user confirmation
+	 * Continues installation with integration and validation.
+	 *
+	 * Handles the integration phase of premium installation including:
+	 * - Package extraction
+	 * - Backup creation (via integrator)
+	 * - Premium feature integration
+	 * - Installation validation
+	 * - Cleanup and finalization
+	 *
+	 * @since 1.0.0
+	 * @since 1.0.1 Now called automatically by install_premium_package() instead
+	 *              of requiring separate user confirmation step.
+	 * 				Added debug logging for integration process.
+	 * 				Added post-installation refresh system.
+	 *
+	 * @return bool|WP_Error True on success, WP_Error on failure with automatic rollback.
 	 */
 	public function continue_installation() {
 		$package_file = get_option( 'inpipe_pending_premium_package', '' );
@@ -470,6 +593,8 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 		// Extract package.
 		$extract_dir = $this->extract_package( $package_file );
 
+		// debug log removed for production
+
 		if ( is_wp_error( $extract_dir ) ) {
 			$this->update_install_status(
 				array(
@@ -493,10 +618,14 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			)
 		);
 
-		// Integrate premium package.
+		// debug log removed for production
+
+		// Integrate premium package - SINGLE INTEGRATION CALL
 		require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-integrator.php';
 		$integrator = new InPipe_Premium_Integrator();
 		$result     = $integrator->integrate_package( $extract_dir );
+
+		// debug log removed for production
 
 		if ( is_wp_error( $result ) ) {
 			$this->update_install_status(
@@ -521,7 +650,36 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			)
 		);
 
+		// Notify Status Manager that premium files are installed
+		// debug log removed for production
+		if ( class_exists( 'InPipe_Status_Manager' ) ) {
+			InPipe_Status_Manager::on_premium_files_installed();
+		}
+
 		inpipe_log_premium_action( 'install', true, __( 'Premium successfully installed', 'inpipe-by-seresa' ) );
+
+		// Trigger premium installer refresh system.
+		if ( class_exists( 'InPipe_Premium_Installer' ) ) {
+			$refresh_data = array(
+				'timestamp' => time(),
+				'user_id' => get_current_user_id(),
+				'reason' => 'premium_installation_complete',
+				'force_refresh' => true,
+				'clear_browser_cache' => true,
+				'expires' => time() + 120, // 2 minutes to catch the refresh
+			);
+			
+			set_transient( 'inpipe_hard_refresh_required', $refresh_data, 120 );
+			
+			// debug log removed for production
+			
+			// Also set a backup option in case transients fail
+			update_option( 'inpipe_pending_refresh_after_install', array(
+				'scheduled_time' => time(),
+				'user_id' => get_current_user_id(),
+				'reason' => 'premium_installation_complete'
+			));
+		}
 
 		// Clean up.
 		$this->cleanup_package( $package_file, $extract_dir );
@@ -530,12 +688,16 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 	}
 
 	/**
-	 * Extract premium package to temporary directory
+	 * Extract premium package to temporary directory.
 	 * @since 1.0.0
+	 * 
 	 * @param string $package_file Path to package file.
 	 * @return string|WP_Error Extract directory or error.
 	 */
 	private function extract_package( $package_file ) {
+
+		// debug log removed for production
+
 		if ( ! $this->init_filesystem() ) {
 			return new WP_Error( 'fs_unavailable', __( 'Could not initialize filesystem.', 'inpipe-by-seresa' ) );
 		}
@@ -565,9 +727,12 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 		$base_dir   = $upload_dir['basedir']; // Don't sanitize this, it's a path, not a filename.
 		$temp_dir   = trailingslashit( $base_dir ) . 'inpipe-temp';
 
+		// debug log removed for production
+
 		// Create temp base directory if it doesn't exist.
 		if ( ! $this->filesystem->exists( $temp_dir ) ) {
 			wp_mkdir_p( $temp_dir );
+			// debug log removed for production
 			$this->ensure_directory_security_files( $temp_dir );
 		}
 
@@ -577,8 +742,13 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			return new WP_Error( 'temp_dir_creation_failed', __( 'Could not create temporary directory.', 'inpipe-by-seresa' ) );
 		}
 
+		// debug log removed for production
+
 		// Extract package.
 		$unzip_result = unzip_file( $package_file, $unique_temp_dir );
+
+		// debug log removed for production
+		
 		if ( is_wp_error( $unzip_result ) ) {
 			$this->filesystem->rmdir( $unique_temp_dir, true );
 			return $unzip_result;

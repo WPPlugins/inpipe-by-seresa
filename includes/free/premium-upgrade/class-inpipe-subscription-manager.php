@@ -33,12 +33,15 @@ class InPipe_Subscription_Manager {
     public function verify_subscription_with_service( $verification_code ) {
         // Validate input parameters first
         if ( empty( $verification_code ) || ! is_string( $verification_code ) ) {
+            // debug log removed for production
             return new WP_Error(
                 'invalid_verification_code',
                 __( 'Invalid verification code provided', 'inpipe-by-seresa' ),
                 array( 'status' => 400 )
             );
         }
+
+        // debug log removed for production
 
         try {
             inpipe_debug_log( 'Real API verification starting for key: ' . substr( $verification_code, 0, 8 ) . '...' );
@@ -47,7 +50,10 @@ class InPipe_Subscription_Manager {
             $site_url = site_url();
             $parsed_url = wp_parse_url( $site_url );
 
+            // debug log removed for production
+
             if ( empty( $parsed_url['host'] ) ) {
+                // debug log removed for production
                 return new WP_Error(
                     'invalid_domain',
                     __( 'Failed to parse site domain for verification', 'inpipe-by-seresa' ),
@@ -56,6 +62,8 @@ class InPipe_Subscription_Manager {
             }
 
             $site_domain = sanitize_text_field( strtolower( rtrim( $parsed_url['host'], '/' ) ) );
+
+            // debug log removed for production
 
             // Construct API request URL
             $verify_url = add_query_arg(
@@ -67,22 +75,22 @@ class InPipe_Subscription_Manager {
             );
             $verify_url = esc_url_raw( $verify_url );
 
-            inpipe_debug_log( 'Calling verification URL: ' . $verify_url );
+            // debug log removed for production
 
             // Make WordPress-compliant API call
             $response = wp_safe_remote_get( 
                 $verify_url, 
                 array(
-                    'timeout'   => 15,
-                    'sslverify' => true,
-                    'headers'   => array(
-                        'Accept'     => 'application/json',
-                        'User-Agent' => sprintf( 
-                            'InPIPE-WordPress-Plugin/%s; %s', 
-                            defined('INPIPE_VERSION') ? INPIPE_VERSION : '1.0.0',
-                            home_url()
-                        )
+                'timeout'   => 15,
+                'sslverify' => true,
+                'headers'   => array(
+                    'Accept'     => 'application/json',
+                    'User-Agent' => sprintf( 
+                        'InPIPE-WordPress-Plugin/%s; %s', 
+                        defined('INPIPE_VERSION') ? INPIPE_VERSION : '1.0.0',
+                        home_url()
                     )
+                )
                 )
             );
 
@@ -99,11 +107,13 @@ class InPipe_Subscription_Manager {
 
             $response_code = wp_remote_retrieve_response_code( $response );
             $response_body = wp_remote_retrieve_body( $response );
+            $response_headers = wp_remote_retrieve_headers( $response );
 
-            inpipe_debug_log( 'API Response Code: ' . $response_code );
+            // debug log removed for production
 
             // Validate response body before JSON parsing
             if ( empty( $response_body ) ) {
+                // debug log removed for production
                 return new WP_Error(
                     'empty_response',
                     __( 'Empty response from verification service', 'inpipe-by-seresa' ),
@@ -124,30 +134,46 @@ class InPipe_Subscription_Manager {
             $response_data = json_decode( $response_body, true );
             
             if ( json_last_error() !== JSON_ERROR_NONE ) {
+                // debug log removed for production
                 return new WP_Error(
                     'invalid_json_response',
-                    __( 'Invalid response format from verification service', 'inpipe-by-seresa' ),
+                    sprintf( 
+                        // translators: %s is the raw response body returned from the verification service.
+                        __( 'Invalid response format from verification service: %s', 'inpipe-by-seresa' ),
+                        json_last_error_msg()
+                    ),
                     array( 'status' => 502 )
                 );
             }
+            
+            // debug log removed for production
+
+            // debug log removed for production
 
             // Handle different response codes
             switch ( $response_code ) {
                 case 200:
                     // Success - verify the subscription is valid
                     if ( ! isset( $response_data['success'] ) || ! $response_data['success'] ) {
-                        inpipe_debug_log( 'API returned success=false' );
+                        // debug log removed for production
                     
                         $error_message = isset( $response_data['message'] ) && is_string( $response_data['message'] )
                             ? $response_data['message']
-                            : __( 'Verification failed', 'inpipe-by-seresa' );
+                            : ( isset( $response_data['data']['message'] ) ? $response_data['data']['message'] : __( 'Verification failed', 'inpipe-by-seresa' ) );
                     
+                        // debug log removed for production
+                        
                         return new WP_Error(
                             'verification_failed',
                             $error_message,
-                            array( 'status' => 400 )
+                            array( 
+                                'status' => 400,
+                                'response_data' => $response_data // Include full response for debugging
+                            )
                         );
-                    }                    
+                    }
+                    
+                    // debug log removed for production                    
 
                     // Safely extract and validate nested data
                     $verification_data = array();
@@ -180,6 +206,9 @@ class InPipe_Subscription_Manager {
                     $subscription_info = array();
                     if ( isset( $verification_data['subscription'] ) && is_array( $verification_data['subscription'] ) ) {
                         $subscription_info = $verification_data['subscription'];
+                        // debug log removed for production
+                    } else {
+                        // debug log removed for production
                     }
 
                     // Sanitize individual fields after extraction
@@ -242,7 +271,24 @@ class InPipe_Subscription_Manager {
                         }
                     }
 
-                    inpipe_debug_log( 'Subscription verified successfully - Plan: ' . $plan_name );
+                    // debug log removed for production
+
+                    // Save subscription data to database as option for premium installation
+                    $subscription_option = array(
+                        'status' => 'active',
+                        'plan' => $plan_name,
+                        'expires_at' => $expires_at,
+                        'subscription_id' => $subscription_id,
+                        'customer_id' => $customer_id,
+                        'created_at' => current_time('mysql'),
+                        'last_synced' => current_time('mysql'),
+                        'download_info' => $download_info  // Package installer needs this!
+                    );
+
+                    // Update the inpipe_subscription option
+                    update_option('inpipe_subscription', $subscription_option);
+
+                    // debug log removed for production
 
                     // Return validated and sanitized subscription data
                     return array(

@@ -81,8 +81,10 @@ if ( file_exists( $db_helper_file ) ) {
  *
  * Handles the complete uninstallation process for InPipe, intelligently detecting
  * whether premium features are present and adjusting cleanup accordingly.
+ * Uses Status Manager when available with robust fallback detection methods.
  *
  * @since 1.0.0
+ * @since 1.0.1 Enhanced with Status Manager integration and improved detection.
  * @package InPipe
  */
 class InPipe_Smart_Uninstaller {
@@ -100,32 +102,42 @@ class InPipe_Smart_Uninstaller {
 	/**
 	 * Determines the installation scope by examining multiple indicators.
 	 *
-	 * Checks file structure, database options, and runtime state to determine
-	 * if premium features are present, then sets the appropriate cleanup scope.
+	 * Checks Status Manager first if available, then falls back to examining
+	 * file structure, database options, and runtime state to determine
+	 * if premium features are present.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.1 Enhanced with Status Manager integration and fallback detection.
 	 * @access private
 	 * @return void
 	 */
 	private function detect_installation_scope() {
 		// debug log removed for production
 		
-		// Method 1: Check for premium directory structure (most reliable)
-		if ( $this->check_premium_file_structure() ) {
+		// Method 1: Try Status Manager first (most reliable if available)
+		// But only if the uninstall context is safe for its usage
+		if ( $this->is_uninstall_context_safe() && $this->check_status_manager_detection() ) {
+			$this->has_premium_features = true;
+			$this->detected_features[] = 'status_manager';
+			// debug log removed for production
+		}
+		
+		// Method 2: Check for premium directory structure (fallback)
+		if ( !$this->has_premium_features && $this->check_premium_file_structure() ) {
 			$this->has_premium_features = true;
 			$this->detected_features[] = 'premium_files';
 			// debug log removed for production
 		}
 		
-		// Method 2: Check for premium database options
-		if ( $this->check_premium_database_state() ) {
+		// Method 3: Check for premium database options (fallback)
+		if ( !$this->has_premium_features && $this->check_premium_database_state() ) {
 			$this->has_premium_features = true;
 			$this->detected_features[] = 'premium_options';
 			// debug log removed for production
 		}
 		
-		// Method 3: Check for premium constants/classes
-		if ( $this->check_premium_runtime_state() ) {
+		// Method 4: Check for premium constants/classes (fallback)
+		if ( !$this->has_premium_features && $this->check_premium_runtime_state() ) {
 			$this->has_premium_features = true;
 			$this->detected_features[] = 'premium_runtime';
 			// debug log removed for production
@@ -262,6 +274,104 @@ class InPipe_Smart_Uninstaller {
 		return false;
 	}
 	
+	/**
+	 * Checks if the uninstall context is safe for Status Manager usage.
+	 * 
+	 * Validates that the current uninstall environment won't cause issues
+	 * when loading the Status Manager class or using database connections.
+	 * This prevents potential issues during plugin removal.
+	 *
+	 * @since 1.0.1
+	 * @access private
+	 * @return bool True if it's safe to use Status Manager, false otherwise.
+	 */
+	private function is_uninstall_context_safe() {
+		// debug log removed for production
+
+		// Check if we're actually in a proper uninstall context
+		if ( !defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+			// debug log removed for production
+			return false;
+		}
+
+		// Verify database connection is available and functional
+		global $wpdb;
+		if ( !is_object( $wpdb ) || !method_exists( $wpdb, 'query' ) ) {
+			// debug log removed for production
+			return false;
+		}
+
+		// Check if crucial WordPress functions are available
+		$required_functions = array( 'get_option', 'delete_option' );
+		foreach ( $required_functions as $function ) {
+			if ( !function_exists( $function ) ) {
+				// debug log removed for production
+				return false;
+			}
+		}
+
+		// debug log removed for production
+		return true;
+	}
+
+	/**
+	 * Attempts to use Status Manager for premium detection.
+	 *
+	 * Tries to load and use the Status Manager for premium detection
+	 * while handling cases where it may not be available during uninstall.
+	 *
+	 * @since 1.0.1
+	 * @access private
+	 * @return bool True if Status Manager indicates premium is active, false otherwise.
+	 */
+	private function check_status_manager_detection() {
+		// debug log removed for production
+		
+		// Try to load Status Manager if not already loaded
+		$status_manager_file = $this->plugin_base_dir . '/includes/core/class-inpipe-status-manager.php';
+		
+		if ( file_exists( $status_manager_file ) ) {
+			// debug log removed for production
+			
+			// Load Status Manager if not already loaded
+			if ( !class_exists( 'InPipe_Status_Manager' ) ) {
+				require_once $status_manager_file;
+			}
+			
+			// First try to use Status Manager class directly as the preferred method
+			if ( class_exists( 'InPipe_Status_Manager' ) ) {
+				// debug log removed for production
+				
+				try {
+					$is_premium = InPipe_Status_Manager::inpipe_is_premium_active();
+					// debug log removed for production
+					return $is_premium;
+				} catch ( Exception $e ) {
+					// debug log removed for production
+				}
+			}
+			
+			// Try static method if global function not available
+			if ( class_exists( 'InPipe_Status_Manager' ) ) {
+				// debug log removed for production
+				
+				try {
+					$is_premium = class_exists('InPipe_Status_Manager') ? InPipe_Status_Manager::inpipe_is_premium_active() : false;
+					// debug log removed for production
+					return $is_premium;
+				} catch ( Exception $e ) {
+					// debug log removed for production
+				}
+			}
+		} else {
+			// debug log removed for production
+		}
+		
+		// debug log removed for production
+		
+		return false;
+	}
+
 	/**
 	 * Checks for premium-specific constants and classes.
 	 *
