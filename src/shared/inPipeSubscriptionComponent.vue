@@ -8,6 +8,7 @@
  * @package InPipe
  * @subpackage Free/Shared
  * @since 1.0.0
+ * @since 1.0.2 Updated auto-refresh to use cache-busting URL instead of deprecated reload(true)
  * @author Seresa
  * @license GPL-2.0+
  * @link https://seresa.io
@@ -39,12 +40,14 @@
       <!-- Header Card -->
       <inPipeBaseCard>
         <div class="text-center">
-          <inPipeBaseText variant="title" tag="h2">
+          <inPipeBaseText variant="title" tag="h2" class="main-title">
             {{ $__("components.subscription.title", "Subscription Management") }}
           </inPipeBaseText>
-          <inPipeBaseText variant="description">
-            {{ $__("components.subscription.description", "Manage your Seresa inPIPE subscription details") }}
-          </inPipeBaseText>
+          <div class="text-group">
+            <inPipeBaseText variant="description">
+              {{ $__("components.subscription.description", "Manage your Seresa Transmute Engine™ subscription") }}
+            </inPipeBaseText>
+          </div>
         </div>
       </inPipeBaseCard>
 
@@ -100,88 +103,35 @@
       <inPipeBaseCard class="mt-6">
         <div class="upgrade-header">
           <inPipeBaseText variant="title" tag="h3">
-            {{ $__("components.subscription.upgrade.title", "Upgrade to Premium") }}
+            {{ $__("components.subscription.upgrade.title", "Upgrade to our Premium Transmute Engine™ service for WordPress") }}
           </inPipeBaseText>
           <inPipeBaseText variant="description">
-            {{ $__("components.subscription.upgrade.description", "Unlock advanced features with inPIPE Premium") }}
+            {{ $__("components.subscription.upgrade.description", "Managed through inPIPE plugin seamlessly send your event data to multiple endpoints like GA4, gAds, Facebook Ads, Klaviyo & Big Query all processed server side for maximum efficiency and reliability. No Google Tag Manager Required!") }}
           </inPipeBaseText>
         </div>
 
-        <div class="premium-features">
-          <div class="premium-features-grid">
-            <div class="premium-feature">
-              <span class="premium-icon">📊</span>
-              <div class="premium-feature-content">
-                <inPipeBaseText variant="title" tag="h5">
-                  {{ $__("components.subscription.premium.analytics", "Advanced Analytics") }}
-                </inPipeBaseText>
-                <inPipeBaseText variant="description">
-                  {{ $__("components.subscription.premium.analytics_desc", "Detailed UTM tracking and performance insights") }}
-                </inPipeBaseText>
-              </div>
+        <div class="upgrade-actions">
+          <inPipeBaseButton
+            variant="primary"
+            @click="handleLearnMore"
+            class="upgrade-button"
+          >
+            <div class="button-content">
+              <span class="button-icon">🚀</span>
+              <span>{{ $__("components.subscription.upgrade.learn_more", "Learn More") }}</span>
             </div>
+          </inPipeBaseButton>
 
-            <div class="premium-feature">
-              <span class="premium-icon">🔄</span>
-              <div class="premium-feature-content">
-                <inPipeBaseText variant="title" tag="h5">
-                  {{ $__("components.subscription.premium.integrations", "Platform Integrations") }}
-                </inPipeBaseText>
-                <inPipeBaseText variant="description">
-                  {{ $__("components.subscription.premium.integrations_desc", "Connect with WooCommerce, EDD, MemberPress and more") }}
-                </inPipeBaseText>
-              </div>
+          <inPipeBaseButton
+            variant="ghost"
+            @click="handleFreeTrial"
+            class="upgrade-button"
+          >
+            <div class="button-content">
+              <span class="button-icon">🎁</span>
+              <span>{{ $__("components.subscription.upgrade.free_trial", "Free Trial") }}</span>
             </div>
-
-            <div class="premium-feature">
-              <span class="premium-icon">⚡</span>
-              <div class="premium-feature-content">
-                <inPipeBaseText variant="title" tag="h5">
-                  {{ $__("components.subscription.premium.events", "Event Tracking") }}
-                </inPipeBaseText>
-                <inPipeBaseText variant="description">
-                  {{ $__("components.subscription.premium.events_desc", "Track conversions, purchases, and custom events") }}
-                </inPipeBaseText>
-              </div>
-            </div>
-
-            <div class="premium-feature">
-              <span class="premium-icon">🎯</span>
-              <div class="premium-feature-content">
-                <inPipeBaseText variant="title" tag="h5">
-                  {{ $__("components.subscription.premium.targeting", "Smart Targeting") }}
-                </inPipeBaseText>
-                <inPipeBaseText variant="description">
-                  {{ $__("components.subscription.premium.targeting_desc", "Advanced segmentation and targeting capabilities") }}
-                </inPipeBaseText>
-              </div>
-            </div>
-          </div>
-
-          <div class="upgrade-actions">
-            <inPipeBaseButton 
-              variant="primary" 
-              size="large"
-              @click="handleLearnMore"
-              class="upgrade-button"
-            >
-              <div class="button-content">
-                <span class="button-icon">🚀</span>
-                <span>{{ $__("components.subscription.upgrade.learn_more", "Learn More About Premium") }}</span>
-              </div>
-            </inPipeBaseButton>
-
-            <inPipeBaseButton 
-              variant="ghost" 
-              @click="handleContactSales"
-              class="contact-button"
-            >
-              <div class="button-content">
-                <span class="button-icon">💬</span>
-                <span>{{ $__("components.subscription.upgrade.contact_sales", "Contact Sales") }}</span>
-              </div>
-            </inPipeBaseButton>
-          </div>
+          </inPipeBaseButton>
         </div>
       </inPipeBaseCard>
 
@@ -288,10 +238,10 @@
               <span class="support-icon">🎯</span>
               <div class="support-option-content">
                 <inPipeBaseText variant="title" tag="h5">
-                  {{ $__("components.subscription.support.tutorials", "Video Tutorials") }}
+                  {{ $__("components.subscription.support.tutorials", "Videos") }}
                 </inPipeBaseText>
                 <inPipeBaseText variant="description">
-                  {{ $__("components.subscription.support.tutorials_desc", "Step-by-step video guides") }}
+                  {{ $__("components.subscription.support.tutorials_desc", "Youtube video channel") }}
                 </inPipeBaseText>
                 <inPipeBaseButton variant="ghost" size="small" @click="openTutorials">
                   {{ $__("components.subscription.support.watch_videos", "Watch Videos") }}
@@ -518,55 +468,60 @@ const handleSubscriptionVerification = async () => {
 
 /**
  * Handle learn more button click
- * 
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to new Transmute Engine URL
  */
 const handleLearnMore = () => {
   // DEBUG_START
   console.log("[inPipe Subscription] Learn more clicked");
   // DEBUG_END
 
-  window.open("https://seresa.io/wordpress-plugin", "_blank");
+  window.open("https://seresa.io/transmute-engine-by-seresa", "_blank");
 };
 
 /**
- * Handle contact sales button click
- * 
+ * Handle free trial button click
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to new free trial URL
  */
-const handleContactSales = () => {
+const handleFreeTrial = () => {
   // DEBUG_START
-  console.log("[inPipe Subscription] Contact sales clicked");
+  console.log("[inPipe Subscription] Free trial clicked");
   // DEBUG_END
 
-  window.open("https://seresa.io/contact", "_blank");
+  window.open("https://seresa.io/transmute-engine-free-trial", "_blank");
 };
 
 /**
  * Open documentation
- * 
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to new support URL
  */
 const openDocumentation = () => {
-  window.open("https://seresa.io/docs/inpipe", "_blank");
+  window.open("https://support.seresa.io", "_blank");
 };
 
 /**
  * Open tutorials
- * 
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to YouTube channel URL
  */
 const openTutorials = () => {
-  window.open("https://seresa.io/tutorials/inpipe", "_blank");
+  window.open("https://www.youtube.com/@Seresa8", "_blank");
 };
 
 /**
  * Open support
- * 
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to new support URL
  */
 const openSupport = () => {
-  window.open("https://seresa.io/support", "_blank");
+  window.open("https://support.seresa.io", "_blank");
 };
 
 // Lifecycle hooks
@@ -618,7 +573,16 @@ const checkPremiumStatus = async () => {
   }
 };
 
-// Function to trigger premium installation (NEW)
+/**
+ * Trigger premium installation after subscription verification
+ *
+ * Handles the complete premium installation flow including file replacement,
+ * cleanup, and automatic page refresh with cache-busting to display new features.
+ *
+ * @since 1.0.0
+ * @since 1.0.2 Updated to use cache-busting URL for hard refresh instead of deprecated reload(true)
+ * @return {Promise<void>}
+ */
 const triggerPremiumInstallation = async () => {
   isInstalling.value = true;
   
@@ -644,7 +608,10 @@ const triggerPremiumInstallation = async () => {
         
         // Refresh with slight delay for user feedback
         setTimeout(() => {
-          window.location.reload(true);
+          // Use cache-busting URL to force hard reload (reload(true) is deprecated)
+          const currentUrl = window.location.href.split('?')[0].split('#')[0];
+          const separator = currentUrl.indexOf('?') !== -1 ? '&' : '?';
+          window.location.href = currentUrl + separator + '_inpipe_refresh=' + Date.now();
         }, 2000);
         
       } else {
@@ -691,7 +658,10 @@ const triggerPremiumInstallation = async () => {
         // DEBUG_END
         // Optionally add a specific toast message for this scenario before reload
         setTimeout(() => {
-            window.location.reload();
+            // Use cache-busting URL to force hard reload
+            const currentUrl = window.location.href.split('?')[0].split('#')[0];
+            const separator = currentUrl.indexOf('?') !== -1 ? '&' : '?';
+            window.location.href = currentUrl + separator + '_inpipe_refresh=' + Date.now();
         }, 3000);
     }
     
@@ -720,9 +690,16 @@ const triggerPremiumInstallation = async () => {
   text-align: center;
 }
 
+.main-title {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
 .text-group {
   margin-top: 1rem;
-  space-y: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .status-header {
@@ -790,6 +767,16 @@ const triggerPremiumInstallation = async () => {
 .upgrade-header {
   margin-bottom: 1.5rem;
   text-align: center;
+}
+
+.trial-link {
+  color: #2563eb;
+  text-decoration: underline;
+  margin-left: 0.25rem;
+}
+
+.trial-link:hover {
+  color: #1d4ed8;
 }
 
 .premium-features {
@@ -888,10 +875,11 @@ const triggerPremiumInstallation = async () => {
 }
 
 .key-format-info {
-  margin-top: 0.75rem;
-  padding: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
   background-color: #f3f4f6;
   border-radius: 0.5rem;
+  width: fit-content;
 }
 
 .saved-message {

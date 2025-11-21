@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and makes them available to JavaScript via wp_localize_script.
  *
  * @since 1.0.0
+ * @since 1.0.2 Updated translation strings for subscription, connections, and event queue components
  * @return void.
  */
 function inpipe_by_seresa_localize_vue_admin() {
@@ -87,16 +88,16 @@ function inpipe_by_seresa_localize_vue_admin() {
 			// Premium features.
 			'premium'    => array(
 				// Premium headers & descriptions.
-				'upgrade_title'         => __( 'Unlock Premium Features', 'inpipe-by-seresa' ),
-				'upgrade_text'          => __( 'Upgrade to Premium for server side advanced tracking into multiple endPIPEs and more.', 'inpipe-by-seresa' ),
+				'upgrade_title'         => __( 'Unlock Premium Services', 'inpipe-by-seresa' ),
+				'upgrade_text'          => __( 'Upgrade to Premium for server side advanced tracking into multiple outPIPEs and more.', 'inpipe-by-seresa' ),
 				'upgrade_button'        => __( 'Upgrade Now', 'inpipe-by-seresa' ),
 				'upgrade_modal_title'   => __( 'Upgrade to inPIPE Premium', 'inpipe-by-seresa' ),
 
 				// Premium features list.
-				'features_title'        => __( 'Premium features include:', 'inpipe-by-seresa' ),
+				'features_title'        => __( 'Premium Transmute Engine™ Service include:', 'inpipe-by-seresa' ),
 				'feature_1'             => __( 'Full Transmute Engine™ Service', 'inpipe-by-seresa' ),
 				'feature_2'             => __( 'First party event tracking server', 'inpipe-by-seresa' ),
-				'feature_3'             => __( 'Track events into multiple endPIPEs - GA4, FB Ads and more', 'inpipe-by-seresa' ),
+				'feature_3'             => __( 'Track events into multiple outPIPEs - GA4, FB Ads and more', 'inpipe-by-seresa' ),
 				'feature_4'             => __( 'Advanced Connections Management', 'inpipe-by-seresa' ),
 				'feature_5'             => __( 'Event Queue and Processing', 'inpipe-by-seresa' ),
 				'feature_6'             => __( 'Usage Analytics and Statistics', 'inpipe-by-seresa' ),
@@ -196,15 +197,18 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'basic_tracking' => __( 'Basic URL Tracking', 'inpipe-by-seresa' ),
 					),
 					'upgrade'            => array(
-						'description' => __( 'Upgrade to Premium for advanced analytics, event tracking, and integration features.', 'inpipe-by-seresa' ),
-						'button' => __( 'Learn More About Premium', 'inpipe-by-seresa' ),
+						'header'      => __( 'Upgrade to our Premium Transmute Engine™ service for WordPress', 'inpipe-by-seresa' ),
+						'description' => __( 'Managed through inPIPE plugin seamlessly send your event data to multiple endpoints like GA4, gAds, Facebook Ads, Klaviyo & Big Query all processed server side for maximum efficiency and reliability. No Google Tag Manager Required!', 'inpipe-by-seresa' ),
+						'trial_link'  => __( 'Get a free trial today.', 'inpipe-by-seresa' ),
+						'learn_more'  => __( 'Learn More', 'inpipe-by-seresa' ),
+						'free_trial'  => __( 'Free Trial', 'inpipe-by-seresa' ),
 					),
 				),
 
 				// Subscription component.
 				'subscription' => array(
 					'title'            => __( 'Subscription Management', 'inpipe-by-seresa' ),
-					'description'      => __( 'Manage your Seresa inPIPE subscription details', 'inpipe-by-seresa' ),
+					'description'      => __( 'Manage your Seresa Transmute Engine™ subscription', 'inpipe-by-seresa' ),
 					'management_info'  => __( 'View and control your current subscription information', 'inpipe-by-seresa' ),
 					'support_info'     => __( 'Secure and streamline your subscription management!', 'inpipe-by-seresa' ),
 					'loading'          => __( 'Loading subscription information...', 'inpipe-by-seresa' ),
@@ -256,6 +260,20 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'NETWORK_ERROR'     => __( 'Network error, please check your connection', 'inpipe-by-seresa' ),
 						'TIMEOUT'           => __( 'Request timed out, please try again', 'inpipe-by-seresa' ),
 						'activation_failed' => __( 'Subscription activation failed', 'inpipe-by-seresa' ),
+					),
+
+					'upgrade'          => array(
+						'title'       => __( 'Upgrade to our Premium Transmute Engine™ service for WordPress', 'inpipe-by-seresa' ),
+						'description' => __( 'Managed through inPIPE plugin seamlessly send your event data to multiple endpoints like GA4, gAds, Facebook Ads, Klaviyo & Big Query all processed server side for maximum efficiency and reliability. No Google Tag Manager Required!', 'inpipe-by-seresa' ),
+						'trial_link'  => __( 'Get a free trial today.', 'inpipe-by-seresa' ),
+						'learn_more'  => __( 'Learn More', 'inpipe-by-seresa' ),
+						'free_trial'  => __( 'Free Trial', 'inpipe-by-seresa' ),
+					),
+
+					'support'          => array(
+						'tutorials'      => __( 'Videos', 'inpipe-by-seresa' ),
+						'tutorials_desc' => __( 'Youtube video channel', 'inpipe-by-seresa' ),
+						'watch_videos'   => __( 'Watch Videos', 'inpipe-by-seresa' ),
 					),
 				),
 
@@ -362,8 +380,8 @@ function inpipe_by_seresa_localize_vue_admin() {
 				),
 				//inPipePremiumConnectionsComponent.vue
 				'connections' => array(
-					'title' => __( 'Connections', 'inpipe-by-seresa' ),
-					'description' => __( 'Manage your data destinations by configuring available connections. Each configured connection creates a dedicated outPIPE, allowing you to seamlessly stream your tracked events to your preferred analytics platforms and marketing tools.', 'inpipe-by-seresa' ),
+					'title' => __( 'outPIPE™ Connections', 'inpipe-by-seresa' ),
+					'description' => __( 'Manage your data integration destinations by configuring available connections. Each configured connection creates a dedicated outPIPE, allowing you to seamlessly stream your tracked events to your preferred analytics platforms and marketing tools and more.', 'inpipe-by-seresa' ),
 					'current_plan' => __( 'Current Plan: {plan}', 'inpipe-by-seresa' ),
 					'loading' => __( 'Loading available connections...', 'inpipe-by-seresa' ),
 					'statistics' => array(
@@ -373,7 +391,7 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'failed' => __( 'Failed', 'inpipe-by-seresa' ),
 						'health' => __( 'Health Score', 'inpipe-by-seresa' ),
 					),
-					'available_title' => __( 'Available Connections', 'inpipe-by-seresa' ),
+					'available_title' => __( 'Available outPIPE\'s', 'inpipe-by-seresa' ),
 					'coming_soon' => __( 'Coming Soon', 'inpipe-by-seresa' ),
 					'action' => array(
 						'configure' => __( 'Configure', 'inpipe-by-seresa' ),
@@ -585,11 +603,10 @@ function inpipe_by_seresa_localize_vue_admin() {
 
 				//inPipePremiumEventQueueComponent.vue
 				'event_queue' => array(
-					'title' => __( 'Event Queue Monitor', 'inpipe-by-seresa' ),
+					'title' => __( 'Event Management', 'inpipe-by-seresa' ),
 					'description' => array(
-						'track' => __( 'Track and manage your event processing in real-time.', 'inpipe-by-seresa' ),
-						'monitor' => __( 'Monitor processed, pending, and failed events at batch level.', 'inpipe-by-seresa' ),
-						'tagline' => __( 'Keep your data flowing smoothly with Seresa inPIPE!', 'inpipe-by-seresa' ),
+						'track' => __( 'All your event tracking details can be found here', 'inpipe-by-seresa' ),
+						'tagline' => __( 'Keep your data flowing smoothly with inPIPE By Seresa.', 'inpipe-by-seresa' ),
 					),
 					'loading' => __( 'Loading queue statistics...', 'inpipe-by-seresa' ),
 					'processing' => array(
@@ -602,7 +619,7 @@ function inpipe_by_seresa_localize_vue_admin() {
 					),
 					'stats' => array(
 						'title' => __( 'Queue Statistics', 'inpipe-by-seresa' ),
-						'description' => __( 'Real-time overview of your event processing status', 'inpipe-by-seresa' ),
+						'description' => __( 'Semi-real-time overview of your event processing status', 'inpipe-by-seresa' ),
 						'events' => __( 'events', 'inpipe-by-seresa' ),
 						'high_priority' => __( '{count} high priority', 'inpipe-by-seresa' ),
 						'batch_processing' => __( 'Batch processing active', 'inpipe-by-seresa' ),
@@ -1224,6 +1241,8 @@ function inpipe_by_seresa_localize_vue_admin() {
 				//inPipePremiumSubscriptionWrapper.vue
 				'components' => array(
 					'subscription' => array(
+						'title' => __( 'Subscription', 'inpipe-by-seresa' ),
+						'description' => __( 'Manage your Seresa Transmute Engine™ subscription', 'inpipe-by-seresa' ),
 						'premium' => array(
 							'welcome_title' => __( 'Welcome to inPipe Premium', 'inpipe-by-seresa' ),
 							'welcome_subtitle' => __( 'You have access to all premium features', 'inpipe-by-seresa' ),
@@ -1232,13 +1251,13 @@ function inpipe_by_seresa_localize_vue_admin() {
 							'expires' => __( 'Expires', 'inpipe-by-seresa' ),
 						),
 						'license' => array(
-							'title' => __( 'License Management', 'inpipe-by-seresa' ),
+							'title' => __( 'Subscription Management', 'inpipe-by-seresa' ),
 							'description' => __( 'Manage your premium license and billing information', 'inpipe-by-seresa' ),
 							'key' => __( 'License Key:', 'inpipe-by-seresa' ),
 							'copy' => __( 'Copy', 'inpipe-by-seresa' ),
 							'status' => __( 'Status:', 'inpipe-by-seresa' ),
 							'plan_type' => __( 'Plan Type:', 'inpipe-by-seresa' ),
-							'expires_on' => __( 'Expires On:', 'inpipe-by-seresa' ),
+							'expires_on' => __( 'Renews On:', 'inpipe-by-seresa' ),
 							'domain' => __( 'Licensed Domain:', 'inpipe-by-seresa' ),
 							'activated_on' => __( 'Activated On:', 'inpipe-by-seresa' ),
 							'refresh' => __( 'Refresh License', 'inpipe-by-seresa' ),

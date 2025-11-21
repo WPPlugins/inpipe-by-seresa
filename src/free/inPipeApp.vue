@@ -71,8 +71,8 @@
       <!-- Upgrade to Premium -->
       <div class="upgrade-container">
         <div class="upgrade-box">
-          <h3 class="upgrade-title">{{ $__('premium.upgrade_title', 'Unlock Premium Features') }}</h3>
-          <p class="upgrade-text">{{ $__('premium.upgrade_text', 'Upgrade to Premium for server side advanced tracking into multiple endPIPEs and more.') }}</p>
+          <h3 class="upgrade-title">{{ $__('premium.upgrade_title', 'Unlock Premium Services') }}</h3>
+          <p class="upgrade-text">{{ $__('premium.upgrade_text', 'Upgrade to Premium for server side advanced tracking into multiple outPIPEs and more.') }}</p>
           <button @click="showUpgradeModal = true" class="upgrade-button">
             <Award class="upgrade-icon" />
             <span>{{ $__('premium.upgrade_button', 'Upgrade Now') }}</span>
@@ -109,7 +109,7 @@
           </button>
         </div>
         <div class="upgrade-modal-content">
-          <h3>{{ $__('premium.features_title', 'Premium features include:') }}</h3>
+          <h3>{{ $__('premium.features_title', 'Premium Transmute Engine™ Service include:') }}</h3>
           <ul class="premium-features-list">
             <li><CheckCircle class="feature-icon" /> {{ $__('premium.feature_1', 'Full Transmute Engine™ Service') }}</li>
             <li><CheckCircle class="feature-icon" /> {{ $__('premium.feature_2', 'First party event tracking server') }}</li>
@@ -172,8 +172,8 @@ const logoUrl = computed(() => {
 })
 
 const premiumUrl = computed(() => {
-  return window.inPipeData?.premiumUrl || 
-         'https://seresa.io/wordpress-plugin'
+  return window.inPipeData?.premiumUrl ||
+         'https://seresa.io/transmute-engine-by-seresa'
 })
 
 /**

@@ -338,6 +338,9 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			'nonce'   => $download_info['nonce']
 		);
 
+		// Build API URL safely using add_query_arg which handles escaping.
+		$download_url = add_query_arg( $api_params, esc_url_raw( $this->api_url ) );
+
 		// debug log removed for production
 
 		// Ensure we have the download directory with proper path handling.

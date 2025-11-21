@@ -8,6 +8,7 @@
  * @package InPipe
  * @subpackage Free/Shared
  * @since 1.0.0
+ * @since 1.0.2 Updated styling for main-title and text-group elements, updated upgrade messaging and buttons
  * @author Seresa
  * @license GPL-2.0+
  * @link https://seresa.io
@@ -39,12 +40,14 @@
       <!-- Header Card -->
       <inPipeBaseCard>
         <div class="text-center">
-          <inPipeBaseText variant="title" tag="h2">
+          <inPipeBaseText variant="title" tag="h2" class="main-title">
             {{ $__("components.settings.title", "General Settings") }}
           </inPipeBaseText>
-          <inPipeBaseText variant="description">
-            {{ $__("components.settings.description", "Configure your inPIPE free version settings") }}
-          </inPipeBaseText>
+          <div class="text-group">
+            <inPipeBaseText variant="description">
+              {{ $__("components.settings.description", "Configure your inPIPE free version settings") }}
+            </inPipeBaseText>
+          </div>
         </div>
       </inPipeBaseCard>
 
@@ -115,16 +118,31 @@
           </div>
 
           <div class="upgrade-info mt-4">
-            <inPipeBaseText variant="description">
-              {{ $__("components.settings.upgrade.description", "Upgrade to Premium for advanced analytics, event tracking, and integration features.") }}
+            <inPipeBaseText class="upgrade-header">
+              {{ $__("components.settings.upgrade.header", "Upgrade to our Premium Transmute Engine™ service for WordPress") }}
             </inPipeBaseText>
-            <inPipeBaseButton 
-              variant="primary" 
-              @click="handleUpgradeClick"
-              class="upgrade-button mt-2"
-            >
-              {{ $__("components.settings.upgrade.button", "Learn More About Premium") }}
-            </inPipeBaseButton>
+            <inPipeBaseText class="mt-2 upgrade-description">
+              {{ $__("components.settings.upgrade.description", "Managed through inPIPE plugin seamlessly send your event data to multiple endpoints like GA4, gAds, Facebook Ads, Klaviyo & Big Query all processed server side for maximum efficiency and reliability. No Google Tag Manager Required!") }}
+              <a href="https://seresa.io/transmute-engine-free-trial" target="_blank" class="upgrade-link">
+                {{ $__("components.settings.upgrade.trial_link", "Get a free trial today.") }}
+              </a>
+            </inPipeBaseText>
+            <div class="upgrade-buttons">
+              <inPipeBaseButton
+                variant="primary"
+                @click="handleLearnMoreClick"
+                class="upgrade-button"
+              >
+                {{ $__("components.settings.upgrade.learn_more", "Learn More") }}
+              </inPipeBaseButton>
+              <inPipeBaseButton
+                variant="primary"
+                @click="handleFreeTrialClick"
+                class="upgrade-button"
+              >
+                {{ $__("components.settings.upgrade.free_trial", "Free Trial") }}
+              </inPipeBaseButton>
+            </div>
           </div>
         </div>
       </inPipeBaseCard>
@@ -349,16 +367,31 @@ const performToggle = async (enabled) => {
 };
 
 /**
- * Handle upgrade button click
- * 
+ * Handle Learn More button click
+ *
  * @since 1.0.0
+ * @since 1.0.2 Updated to new Transmute Engine URL
  */
-const handleUpgradeClick = () => {
+const handleLearnMoreClick = () => {
   // DEBUG_START
-  console.log("[inPipe Settings] Upgrade button clicked");
+  console.log("[inPipe Settings] Learn More button clicked");
   // DEBUG_END
 
-  window.open("https://seresa.io/wordpress-plugin", "_blank");
+  window.open("https://seresa.io/transmute-engine-by-seresa", "_blank");
+};
+
+/**
+ * Handle Free Trial button click
+ *
+ * @since 1.0.0
+ * @since 1.0.2 Updated to new free trial URL
+ */
+const handleFreeTrialClick = () => {
+  // DEBUG_START
+  console.log("[inPipe Settings] Free Trial button clicked");
+  // DEBUG_END
+
+  window.open("https://seresa.io/transmute-engine-free-trial", "_blank");
 };
 
 /**
@@ -484,6 +517,9 @@ onMounted(async () => {
 /**
  * Settings Component Styles
  * Clean, simple styling for the free version
+ *
+ * @since 1.0.0
+ * @since 1.0.2 Added upgrade header and button styles
  */
 
 .settings-container {
@@ -568,8 +604,37 @@ onMounted(async () => {
   border-radius: 0.5rem;
 }
 
+.upgrade-header {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.upgrade-description {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.upgrade-link {
+  color: #2563eb;
+  text-decoration: underline;
+  margin-left: 0.25rem;
+}
+
+.upgrade-link:hover {
+  color: #1d4ed8;
+}
+
+.upgrade-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
 .upgrade-button {
-  margin-top: 0.5rem;
+  flex: 0 0 auto;
+  min-width: 150px;
 }
 
 .saved-message {
@@ -584,13 +649,20 @@ onMounted(async () => {
   padding: 2rem;
 }
 
+.main-title {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
 .text-center {
   text-align: center;
 }
 
 .text-group {
   margin-top: 1rem;
-  space-y: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .mt-2 { margin-top: 0.5rem; }

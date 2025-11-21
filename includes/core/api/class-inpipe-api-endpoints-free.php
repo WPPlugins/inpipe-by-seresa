@@ -493,11 +493,12 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	}
 
 	/**
-	 * Private constructor to prevent direct instantiation.
+	 * Protected constructor to prevent direct instantiation and allow inheritance.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.2 Changed from private to protected to allow inheritance
 	 */
-	private function __construct() {
+	protected function __construct() {
 		parent::__construct();
 
 		inpipe_debug_log( 'Initializing Free API Endpoints' );

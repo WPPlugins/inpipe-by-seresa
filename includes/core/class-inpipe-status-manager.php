@@ -260,6 +260,7 @@ final class InPipe_Status_Manager {
      * to prevent circular dependencies during early initialization.
      *
      * @since 1.0.1
+     * @since 1.0.2 Updated subscription query to check multiple statuses (active, paused, suspended, expired, cancelled)
      * @return bool True if subscription is active and valid, false otherwise.
      */
     public static function inpipe_has_premium_subscription(): bool {
@@ -300,17 +301,21 @@ final class InPipe_Status_Manager {
         }
         
         // debug log removed for production
-        
+
         // Add try/catch for database fallback handling
         try {
             $subscription = $wpdb->get_row(
                 $wpdb->prepare(
-                    "SELECT subscription_status, subscription_type, subscription_expiry 
-                    FROM {$table_name} 
-                    WHERE subscription_status = %s 
-                    ORDER BY updated_at DESC 
+                    "SELECT subscription_status, subscription_type, subscription_expiry
+                    FROM {$table_name}
+                    WHERE subscription_status IN (%s, %s, %s, %s, %s)
+                    ORDER BY updated_at DESC
                     LIMIT 1",
-                    'active'
+                    'active',
+                    'paused',
+                    'suspended',
+                    'expired',
+                    'cancelled'
                 ),
                 ARRAY_A
             );

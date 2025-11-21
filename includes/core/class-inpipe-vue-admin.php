@@ -68,7 +68,8 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.1 Updated to use Status Manager for premium detection.
-	 * 
+	 * @since 1.0.2 Added admin_head action to hide third-party admin notices
+	 *
 	 * @param InPipe_Settings_Manager|null $settings_manager Optional. Settings manager instance.
 	 * @return void
 	 */
@@ -83,6 +84,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( 'admin_footer', array( $this, 'add_emergency_fallback' ), 999 );
+		add_action( 'admin_head', array( $this, 'hide_admin_notices_on_inpipe_pages' ), 1 );
 
 		// debug log removed for production
 
@@ -106,15 +108,20 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 				// Get the proper REST URL with namespace
 				$rest_url = rest_url( 'inpipe/v1' );
 
+				// Get tracking enabled setting
+				$main_settings = get_option( 'inpipe_settings', [] );
+				$tracking_enabled = ( $main_settings['utm_tracking_enabled'] ?? '0' ) === '1';
+
 				// Create configuration for frontend
 				$inpipe_config = array(
-					'apiUrl'     => $rest_url,
-					'nonce'      => wp_create_nonce( 'wp_rest' ),
-					'isPremium'  => InPipe_Status_Manager::inpipe_is_premium_active(),
-					'version'    => $this->version,
-					'logoUrl'    => INPIPE_URL . 'public/assets/images/logo.jpg',
-					'premiumUrl' => 'https://seresa.io/wordpress-plugin',
-					'debug'      => defined( 'WP_DEBUG' ) && WP_DEBUG ? true : false,
+					'apiUrl'         => $rest_url,
+					'nonce'          => wp_create_nonce( 'wp_rest' ),
+					'isPremium'      => InPipe_Status_Manager::inpipe_is_premium_active(),
+					'version'        => $this->version,
+					'logoUrl'        => INPIPE_URL . 'public/assets/images/logo.jpg',
+					'premiumUrl'     => 'https://seresa.io/wordpress-plugin',
+					'debug'          => defined( 'WP_DEBUG' ) && WP_DEBUG ? true : false,
+					'trackingEnabled' => $tracking_enabled,
 				);
 
 				// Add REST API nonce to inPipeData
@@ -165,12 +172,38 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	}
 
 	/**
+	 * Hide all WordPress admin notices on inPIPE admin pages.
+	 *
+	 * Removes third-party plugin notices (WP Rocket, Yoast, etc.) from inPIPE pages
+	 * to maintain a clean, professional UI. This runs early in admin_head to ensure
+	 * notices are removed before they're rendered.
+	 *
+	 * @since 1.0.2 Added to remove third-party admin notices from inPIPE pages
+	 * @return void
+	 */
+	public function hide_admin_notices_on_inpipe_pages() {
+		$screen = get_current_screen();
+
+		// Only hide notices on inPIPE admin pages
+		if ( ! $screen || strpos( $screen->id, $this->plugin_slug ) === false ) {
+			return;
+		}
+
+		// Remove all admin notice hooks for a clean UI
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+		remove_all_actions( 'network_admin_notices' );
+		remove_all_actions( 'user_admin_notices' );
+	}
+
+	/**
 	 * Render admin app container.
 	 *
 	 * Outputs the container div for the Vue application and
 	 * ensures necessary scripts are enqueued for the admin interface.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.2 Updated loading container CSS classes
 	 * @return void
 	 */
 	public function render_admin_app() {
@@ -180,7 +213,8 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 
 		// Container for Vue app - render first
 		echo '<div id="inpipe-admin-app" class="wrap">
-			<div class="inpipe-loading" style="text-align: center; padding: 2rem;">
+			<div class="inpipe-loading-container" style="text-align: center; padding: 2rem;">
+				<div class="inpipe-loading-spinner"></div>
 				<p>' . esc_html__( 'Loading inPIPE Admin...', 'inpipe-by-seresa' ) . '</p>
 			</div>
 		</div>';
@@ -363,7 +397,8 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.1 Updated to use Status Manager for premium detection.
-	 * 
+	 * @since 1.0.2 Added subscription data to premium settings
+	 *
 	 * @return array Array of plugin settings with premium features if active.
 	 */
 	private function get_settings() {
@@ -380,9 +415,10 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		// Only include premium features if premium is active.
 		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			// These are premium features, only include if premium is active.
-			$settings['eventTypes']     = $this->get_cached_event_types();
-			$settings['connections']    = $this->get_cached_connections();
-			$settings['loggingEnabled'] = true;
+			$settings['eventTypes']           = $this->get_cached_event_types();
+			$settings['connections']          = $this->get_cached_connections();
+			$settings['loggingEnabled']       = true;
+			$settings['subscription']         = $this->get_subscription_data();
 		} else {
 			// For free version, just provide empty arrays.
 			$settings['eventTypes']     = array();
@@ -391,6 +427,46 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Get subscription data from pluginsettings table (Premium only)
+	 *
+	 * @since 1.0.2
+	 * @return array Subscription data
+	 */
+	private function get_subscription_data() {
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'inpipe_pluginsettings';
+
+		// Get the latest subscription data from plugin settings table
+		$subscription = $wpdb->get_row(
+			"SELECT subscription_key, subscription_status, subscription_type, subscription_name, subscription_expiry, subscription_creation
+			 FROM {$table_name}
+			 ORDER BY updated_at DESC
+			 LIMIT 1",
+			ARRAY_A
+		);
+
+		if ( ! $subscription ) {
+			return array(
+				'key'        => '',
+				'status'     => 'inactive',
+				'type'       => '',
+				'name'       => '',
+				'expiresAt'  => null,
+				'createdAt'  => null,
+			);
+		}
+
+		return array(
+			'key'        => $subscription['subscription_key'] ?? '',
+			'status'     => $subscription['subscription_status'] ?? 'inactive',
+			'type'       => $subscription['subscription_type'] ?? '',
+			'name'       => $subscription['subscription_name'] ?? '',
+			'expiresAt'  => $subscription['subscription_expiry'] ?? null,
+			'createdAt'  => $subscription['subscription_creation'] ?? null,
+		);
 	}
 
 	/**

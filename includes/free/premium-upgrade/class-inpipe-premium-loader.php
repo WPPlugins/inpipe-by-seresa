@@ -398,7 +398,9 @@ class InPipe_Premium_Loader {
 
 	/**
 	 * Display premium-related admin notices
+	 *
 	 * @since 1.0.0
+	 * @since 1.0.2 Removed WordPress admin notice for premium status, now handled by Vue toast
 	 * @return void
 	 */
 	public function display_premium_notices() {
@@ -433,27 +435,6 @@ class InPipe_Premium_Loader {
 			delete_option( 'inpipe_premium_verification_error' );
 		}
 
-		// Display integrated premium notice
-		if ( $this->is_premium_integrated() ) {
-			$version = $this->get_premium_version();
-			
-			$status_message = $version 
-				? sprintf(
-					/* translators: %s: version number */
-					__( 'Premium version %s is active.', 'inpipe-by-seresa' ),
-					$version
-				)
-				: __( 'Premium features are active.', 'inpipe-by-seresa' );
-
-			inpipe_display_admin_notice(
-				__( 'InPIPE Premium Features Integrated', 'inpipe-by-seresa' ),
-				'info',
-				array(
-					'help_text' => $status_message,
-					'dismissible' => true
-				)
-			);
-		}
 	}
 
 	/**

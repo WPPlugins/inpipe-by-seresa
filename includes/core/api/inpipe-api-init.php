@@ -11,6 +11,7 @@
  * @license GPL-2.0+
  * @since 1.0.0
  * @since 1.0.1 Updated to use unified premium detection via Status Manager
+ * @since 1.0.2 Updated premium class file path and class name to InPipe_Premium_API_Endpoints
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -36,6 +37,7 @@ if ( ! defined( 'INPIPE_PLUGIN_DIR' ) ) {
  *
  * @since 1.0.0
  * @since 1.0.1 Updated to use unified premium detection via Status Manager
+ * @since 1.0.2 Updated premium class path and name
  * @return object|null The API endpoints instance or null on failure.
  */
 function inpipe_init_api_endpoints() {
@@ -97,16 +99,18 @@ function inpipe_init_api_endpoints() {
 		// If premium is active, also initialize premium endpoints
 		// Updated to use unified Status Manager premium detection (1.0.1)
 		// This ensures consistent premium detection across the plugin
-		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
+		$premium_active = InPipe_Status_Manager::inpipe_is_premium_active();
+		// debug log removed for production
+		if ( $premium_active ) {
 			// debug log removed for production
 
-			$premium_file = dirname( __DIR__, 3 ) . '/premium/api/class-inpipe-api-endpoints-premium.php';
+			$premium_file = dirname( __DIR__, 3 ) . '/includes/premium/api/class-inpipe-premium-api-endpoints.php';
 
 			// Load the premium endpoints class if it exists
 			// @since 1.0.1 Ensure consistent premium class detection
 			if ( $wp_filesystem->exists( $premium_file ) ) {
 				require_once $premium_file;
-				$premium_instance = InPipe_API_Endpoints_Premium::get_instance();
+				$premium_instance = InPipe_Premium_API_Endpoints::get_instance();
 
 				// Initialize premium components
 				// @since 1.0.1 Added unified premium detection check for component initialization
@@ -115,6 +119,7 @@ function inpipe_init_api_endpoints() {
 				}
 
 				// Register premium routes
+				// debug log removed for production
 				add_action( 'rest_api_init', array( $premium_instance, 'register_routes' ) );
 
 				// debug log removed for production
@@ -124,6 +129,7 @@ function inpipe_init_api_endpoints() {
 		}
 
 		// Register free routes
+		// debug log removed for production
 		add_action( 'rest_api_init', array( $free_instance, 'register_routes' ) );
 
 		// Return the premium instance if available, otherwise the free instance

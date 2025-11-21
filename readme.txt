@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.8
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,7 +166,46 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 
 For detailed developer instructions, see /src/README.md.
 
-== Changelog ==  
+== Changelog ==
+
+= 1.0.2 - 2025-11-20 =
+**Bug Fixes, Uninstall Improvements & UI Updates**
+
+= BUG FIXES =
+* **Fixed Premium Upgrade File Issue**: Resolved file handling error during premium package installation and upgrade process
+* **Fixed Incomplete Uninstall After Failed Premium Upgrade**: Plugin now properly removes ALL database tables with `inpipe_` prefix during uninstall, preventing orphaned premium tables from breaking WordPress admin after failed upgrades
+* **Fixed Auto-Refresh After Premium Upgrade**: Replaced deprecated `window.location.reload(true)` with cache-busting URL approach to ensure premium features display immediately after upgrade without requiring manual hard refresh
+
+= UI & MESSAGING UPDATES =
+* **Updated Upgrade Messaging**: Changed all "Upgrade to Premium" messaging to promote "Premium Transmute Engine™ service for WordPress"
+* **Enhanced Service Description**: Added detailed messaging about seamlessly sending event data to multiple endpoints (GA4, Google Ads, Facebook Ads, Klaviyo, Big Query) processed server-side
+* **Updated Call-to-Action Buttons**: Changed upgrade CTAs to "Learn More" and "Free Trial" buttons with new URLs pointing to Transmute Engine pages
+* **Improved Link Structure**: Made "Get a free trial today" a clickable link in settings component
+* **Terminology Updates**: Changed all references from "endPIPEs" to "outPIPEs" throughout the interface
+* **Removed Premium Feature Cards**: Streamlined subscription component by removing individual feature cards in favor of focused upgrade messaging
+* **Updated Support URLs**: Changed documentation and support links to point to support.seresa.io and Seresa YouTube channel
+* **Consistent Header Sizing**: Standardized header sizes across Settings and Subscription components for better visual hierarchy
+* **Optimized Button Layout**: Compressed upgrade buttons to left-aligned layout for better visual flow
+* **Refined Description Styling**: Adjusted upgrade description text sizing for better readability
+
+= IMPROVEMENTS =
+* **Simplified Uninstall Logic**: Removed complex conditional cleanup logic - uninstall now unconditionally removes ALL tables starting with `inpipe_` prefix regardless of detection state
+* **Enhanced Cleanup Reliability**: Uninstall process no longer relies on premium detection; uses pure prefix-based table discovery to ensure complete cleanup in all scenarios
+* **Improved WordPress Core Options Cleanup**: Automatically removes inPIPE references from WordPress core options (`uninstall_plugins`, `recently_activated`, `cron`, `_site_transient_update_plugins`) during uninstallation
+* **Modern Browser Compatibility**: Updated page reload mechanism to work reliably across all modern browsers by using timestamp-based cache-busting instead of deprecated reload methods
+* **Enhanced Premium Integration**: Improved premium loader functionality and status manager for better premium feature detection and handling
+* **Improved Vue Admin Interface**: Enhanced Vue admin component with improved caching, settings management, and connection handling
+* **Enhanced Form Components**: Significantly improved base input component with 200+ lines of new functionality for better user input handling and validation
+* **Updated Translation System**: Refined Vue translations for better internationalization support with new Transmute Engine™ messaging
+* **API Endpoint Refinements**: Improved API endpoint handling and initialization for more reliable premium integration
+* **Button Component Enhancement**: Added new functionality to base button component for improved user interactions
+* **Settings Component Updates**: Enhanced settings component with improved configuration handling and upgrade messaging
+
+= TECHNICAL ENHANCEMENTS =
+* Updated 10 core files including API endpoints, status manager, Vue admin controller, and Vue components
+* Added 374 new lines of functionality with 71 lines of optimization
+* Improved premium loader class implementation
+* Enhanced API initialization logic
 
 = 1.0.1 - 2025-07-17 =
 **Major Enhancement: Unified Premium Detection System**

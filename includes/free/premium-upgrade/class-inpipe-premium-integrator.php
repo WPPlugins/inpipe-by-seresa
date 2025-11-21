@@ -108,6 +108,36 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 
 			// debug log removed for production
 
+			// Check if this is a wrapper directory structure
+			$package_contents = $this->filesystem->dirlist($package_dir);
+			inpipe_debug_log('Package contents: ' . print_r($package_contents, true));
+			
+			// Look for a single subdirectory that contains the actual package
+			$actual_package_dir = $package_dir;
+			if (count($package_contents) === 1) {
+				$first_item = array_values($package_contents)[0];
+				if ($first_item['type'] === 'd') {
+					$potential_wrapper = $package_dir . $first_item['name'] . '/';
+					inpipe_debug_log('Found potential wrapper directory: ' . $potential_wrapper);
+					
+					// Check if this subdirectory contains includes/ or dist/
+					$sub_contents = $this->filesystem->dirlist($potential_wrapper);
+					$has_includes = isset($sub_contents['includes']);
+					$has_dist = isset($sub_contents['dist']);
+					
+					inpipe_debug_log('Subdirectory contents: ' . print_r($sub_contents, true));
+					inpipe_debug_log('Has includes: ' . ($has_includes ? 'Yes' : 'No'));
+					inpipe_debug_log('Has dist: ' . ($has_dist ? 'Yes' : 'No'));
+					
+					if ($has_includes || $has_dist) {
+						$actual_package_dir = $potential_wrapper;
+						inpipe_debug_log('Using wrapper subdirectory as package directory: ' . $actual_package_dir);
+					}
+				}
+			}
+			
+			// debug log removed for production
+
 			$plugin_dir = plugin_dir_path( INPIPE_FILE );
 
 			// Use the singleton pattern to get the backup manager instance

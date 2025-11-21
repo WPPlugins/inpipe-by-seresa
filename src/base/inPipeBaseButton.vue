@@ -116,6 +116,21 @@ defineEmits(['click'])
   pointer-events: none;
 }
 
+/* Disabled state */
+.base-button:disabled {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  border-color: #e5e7eb;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.base-button:disabled:hover {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  border-color: #e5e7eb;
+}
+
 /* 🔹 Mobile Optimization */
 @media (max-width: 480px) {
   .toggle-container {
