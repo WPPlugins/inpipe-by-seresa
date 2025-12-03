@@ -36,6 +36,16 @@
  *              - $cleanup_scope
  *              - $detected_features
  *              Now uses pure prefix-based discovery for tables, options, and events.
+ * @since 1.0.3 Critical bug fix - table name prefix handling.
+ *              Fixed table removal to use full table names instead of stripping/re-adding prefix.
+ *              This fixes removal of tables without wp_ prefix (e.g., inpipe_premium_*).
+ *              Added security validation and SQL sanitization for table names.
+ *              Changes:
+ *              - Store full table names from database (not base names)
+ *              - No prefix manipulation (works with ANY prefix pattern)
+ *              - Added preg_match() validation for table names
+ *              - Added esc_sql() sanitization before DROP TABLE query
+ *              - Defense in depth: 5 layers of security validation
  */
 
 // Prevent direct access
@@ -316,8 +326,6 @@ class InPipe_Smart_Uninstaller {
 				inpipe_cleanup_tables();
 				
 				// debug log removed for production
-				
-				return true;
 			} catch ( Exception $e ) {
 				// debug log removed for production
 			}
@@ -334,29 +342,22 @@ class InPipe_Smart_Uninstaller {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- safe table search during uninstall
 		$all_tables = $wpdb->get_results( "SHOW TABLES", ARRAY_N );
 
+		// debug log removed for production
+
 		if ( ! empty( $all_tables ) ) {
 			foreach ( $all_tables as $table ) {
 				$table_name = $table[0];
 
-				// If table starts with 'wp_inpipe_', add it to drop list
-				if ( 0 === strpos( $table_name, $wpdb->prefix . 'inpipe_' ) ) {
-					$table_name_base = substr( $table_name, strlen( $wpdb->prefix ) );
+				// If table contains 'inpipe_' ANYWHERE in the name, add it to drop list
+				// This catches: wp_inpipe_*, wp_premium_inpipe_*, wp_backup_inpipe_*, etc.
+				// No whitelist check - we want to drop ALL inpipe-related tables
+				if ( stripos( $table_name, 'inpipe_' ) !== false ) {
+					// IMPORTANT: Use the FULL table name, not just the base
+					// Tables might not have the WordPress prefix (e.g., 'inpipe_premium_test')
+					// We need to drop the exact table name as it appears in the database
+					$tables_to_drop[] = $table_name;
 
-					// Validate against whitelist if available
-					if ( class_exists( 'InPipe_DB_Helper' ) && method_exists( 'InPipe_DB_Helper', 'inpipe_is_table_allowed' ) ) {
-						if ( InPipe_DB_Helper::inpipe_is_table_allowed( $table_name_base ) ) {
-							$tables_to_drop[] = $table_name_base;
-
-							// debug log removed for production
-						} else {
-							// debug log removed for production
-						}
-					} else {
-						// No whitelist available, add anyway
-						$tables_to_drop[] = $table_name_base;
-
-						// debug log removed for production
-					}
+					// debug log removed for production
 				}
 			}
 		}
@@ -366,23 +367,114 @@ class InPipe_Smart_Uninstaller {
 		// debug log removed for production
 		
 		// First drop the explicitly listed tables
-		foreach ( $tables_to_drop as $table ) {
-			$full_table_name = $wpdb->prefix . $table;
-			
+		$dropped_count = 0;
+		$failed_drops = array();
+
+		foreach ( $tables_to_drop as $table_name ) {
+			// Use the full table name directly (no prefix manipulation needed)
+			// Tables are stored with their exact database names
+
 			// debug log removed for production
-			
-			$sql = "DROP TABLE IF EXISTS {$full_table_name}";
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- dropping plugin table during uninstall
+
+			// Security: Validate table name contains only safe characters
+			// Table names can only contain: alphanumeric, underscore, and must contain 'inpipe'
+			if ( ! preg_match( '/^[a-zA-Z0-9_]+$/', $table_name ) || stripos( $table_name, 'inpipe' ) === false ) {
+				// debug log removed for production
+				continue;
+			}
+
+			// Verify table exists before dropping
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$table_exists = $wpdb->get_var(
+				$wpdb->prepare(
+					'SHOW TABLES LIKE %s',
+					$table_name
+				)
+			);
+
+			if ( ! $table_exists ) {
+				// debug log removed for production
+				continue;
+			}
+
+			// Sanitize table name for SQL query
+			// Using esc_sql() to prevent SQL injection, even though we validated above
+			$safe_table_name = esc_sql( $table_name );
+
+			// Build DROP TABLE query with sanitized name
+			$sql = "DROP TABLE IF EXISTS `{$safe_table_name}`";
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Sanitized table name, dropping plugin table during uninstall
 			$result = $wpdb->query( $sql );
-			
+
 			if ( false === $result ) {
 				// debug log removed for production
+				$failed_drops[] = $table_name;
 			} else {
-				// debug log removed for production
+				// Verify table is actually gone
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$still_exists = $wpdb->get_var(
+					$wpdb->prepare(
+						'SHOW TABLES LIKE %s',
+						$table_name
+					)
+				);
+
+				if ( $still_exists ) {
+					// debug log removed for production
+					$failed_drops[] = $table_name;
+				} else {
+					$dropped_count++;
+					// debug log removed for production
+				}
 			}
 		}
-		
+
+		// debug log removed for production
+
+		// Final verification: Scan database again to confirm no inpipe tables remain
+		$this->verify_no_inpipe_tables_remain();
+
 		return true;
+	}
+
+	/**
+	 * Final verification scan to ensure no inpipe tables remain in database.
+	 *
+	 * Performs a complete database scan after cleanup to verify that absolutely
+	 * no tables with 'inpipe' in their name remain. This is the final safety check.
+	 *
+	 * @since 1.0.3
+	 * @access private
+	 * @return bool True if clean, false if tables still exist.
+	 */
+	private function verify_no_inpipe_tables_remain() {
+		global $wpdb;
+
+		// debug log removed for production
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$all_tables = $wpdb->get_results( "SHOW TABLES", ARRAY_N );
+
+		$remaining_inpipe_tables = array();
+
+		if ( ! empty( $all_tables ) ) {
+			foreach ( $all_tables as $table ) {
+				$table_name = $table[0];
+
+				// Check if table contains 'inpipe' (case-insensitive)
+				if ( stripos( $table_name, 'inpipe' ) !== false ) {
+					$remaining_inpipe_tables[] = $table_name;
+				}
+			}
+		}
+
+		if ( empty( $remaining_inpipe_tables ) ) {
+			// debug log removed for production
+			return true;
+		} else {
+			// debug log removed for production
+			return false;
+		}
 	}
 	
 	/**

@@ -142,7 +142,8 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	/**
 	 * Handle subscription status request
 	 *
-	 * @since 1.0.0			
+	 * @since 1.0.0
+	 * @since 1.0.3 Updated to use new field names (subscription_type, plan_type, expires_at).
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -158,14 +159,16 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			$subscription = get_option( 'inpipe_subscription', array() );
 			
 			// Default status
+			$subscription_type = ! empty( $subscription['subscription_type'] ) ? $subscription['subscription_type'] : ( ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free' );
 			$status = array(
-				'is_active'       => ! empty( $subscription['status'] ) && 'active' === $subscription['status'],
-				'expires'         => ! empty( $subscription['expires'] ) ? $subscription['expires'] : null,
-				'plan'            => ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free',
-				'features'        => $this->subscription_manager->get_plan_features( ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free' ),
-				'next_billing'    => ! empty( $subscription['next_billing'] ) ? $subscription['next_billing'] : null,
-				'subscription_id' => ! empty( $subscription['subscription_id'] ) ? $subscription['subscription_id'] : '',
-				'customer_id'     => ! empty( $subscription['customer_id'] ) ? $subscription['customer_id'] : '',
+				'is_active'         => ! empty( $subscription['status'] ) && 'active' === $subscription['status'],
+				'expires'           => ! empty( $subscription['expires_at'] ) ? $subscription['expires_at'] : ( ! empty( $subscription['expires'] ) ? $subscription['expires'] : null ),
+				'subscription_type' => $subscription_type,
+				'plan_type'         => ! empty( $subscription['plan_type'] ) ? $subscription['plan_type'] : '',
+				'plan'              => $subscription_type, // Legacy field
+				'features'          => $this->subscription_manager->get_plan_features( $subscription_type ),
+				'subscription_id'   => ! empty( $subscription['subscription_id'] ) ? $subscription['subscription_id'] : '',
+				'customer_id'       => ! empty( $subscription['customer_id'] ) ? $subscription['customer_id'] : '',
 			);
 
 			// Check if subscription is expired
@@ -193,7 +196,8 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	/**
 	 * Handle subscription verification request
 	 *
-	 * @since 1.0.0					
+	 * @since 1.0.0
+	 * @since 1.0.3 Updated to use new field names from verify_subscription_with_service().
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -235,14 +239,15 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 			// Update subscription status in options
 			$subscription_data = array(
-				'status'          => 'active',
-				'plan'            => $verification_result['plan'],
-				'subscription_id' => $verification_result['subscription_id'],
-				'customer_id'     => $verification_result['customer_id'],
-				'expires'         => $verification_result['expires'],
-				'next_billing'    => $verification_result['next_billing'],
-				'verified_at'     => current_time( 'mysql' ),
-				'download_info'   => $verification_result['download_info'] ?? array(),
+				'status'            => 'active',
+				'subscription_type' => $verification_result['subscription_type'],
+				'plan_type'         => $verification_result['plan_type'],
+				'plan'              => $verification_result['plan'], // Legacy field
+				'subscription_id'   => $verification_result['subscription_id'],
+				'customer_id'       => $verification_result['customer_id'],
+				'expires'           => $verification_result['expires'],
+				'verified_at'       => current_time( 'mysql' ),
+				'download_info'     => $verification_result['download_info'] ?? array(),
 			);
 
 			// Store subscription key in settings table
@@ -277,7 +282,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 			// Only mark as active if the subscription is actually active and not expired
 			$is_active = ($subscription_data['status'] === 'active');
-			$is_expired = !empty($subscription_data['expires_at']) && (time() > strtotime($subscription_data['expires_at']));
+			$is_expired = !empty($subscription_data['expires']) && (time() > strtotime($subscription_data['expires']));
 			$subscription_status = ($is_active && !$is_expired) ? 'active' : 'inactive';
 
 			// debug log removed for production
@@ -286,7 +291,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			$settings_manager->update_setting('subscription_key', $code);
 			$settings_manager->update_setting('subscription_status', $subscription_status);
 			$settings_manager->update_setting('subscription_type', $subscription_data['plan']);
-			$settings_manager->update_setting('subscription_expiry', $subscription_data['expires_at']);
+			$settings_manager->update_setting('subscription_expiry', $subscription_data['expires']);
 
 			// Store the full subscription data with timestamp
 			$subscription_data['last_verified'] = current_time('mysql');
@@ -307,17 +312,18 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				InPipe_Status_Manager::on_subscription_changed();
 			}
 
-			return $this->create_response( 
-				true, 
+			return $this->create_response(
+				true,
 				array(
-					'status'       => 'verified',
-					'plan'         => $subscription_data['plan'],
-					'expires'      => $subscription_data['expires'],
-					'next_billing' => $subscription_data['next_billing'],
-					'download_info' => $subscription_data['download_info']  
-				), 
+					'status'            => 'verified',
+					'subscription_type' => $subscription_data['subscription_type'],
+					'plan_type'         => $subscription_data['plan_type'],
+					'plan'              => $subscription_data['plan'],
+					'expires'           => $subscription_data['expires'],
+					'download_info'     => $subscription_data['download_info']
+				),
 				__( 'Subscription verified successfully', 'inpipe-by-seresa' ),
-				200 
+				200
 			);
 		} catch ( Exception $e ) {
 			inpipe_debug_log( 'Subscription verification error: ' . $e->getMessage() );
@@ -821,7 +827,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			
 			if ( is_wp_error( $result ) ) {
 				// debug log removed for production
-				
+
 				return $this->create_response(
 					false,
 					null,
@@ -829,7 +835,15 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 					500
 				);
 			}
-   
+
+			// Update assets version to force cache refresh across all browsers and caching layers
+			update_option( 'inpipe_assets_version', time(), false );
+
+			// Clear WordPress object cache
+			wp_cache_flush();
+
+			// debug log removed for production
+
 			// Mark installation as complete in subscription data
 			if ( !empty( $subscription ) && is_array( $subscription ) ) {
 				$subscription['installed'] = true;

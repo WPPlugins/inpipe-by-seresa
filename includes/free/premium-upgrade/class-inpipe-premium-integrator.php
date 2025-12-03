@@ -79,6 +79,7 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 		 * 				Added support for wrapper directory structure in premium packages.
 		 * 				Added debug comments.
 		 * 				Added Status Manager integration hook for automatic premium status update.
+		 * @since 1.0.3 Updated to use subscription_type and plan_type from saved option instead of hardcoded values.
 		 * @param string $package_dir Directory containing premium package.
 		 * @return true|WP_Error True on success, WP_Error on failure.
 		 */
@@ -187,15 +188,26 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 				try {
 					$settings_manager = InPipe_Settings_Manager::get_instance();
 					
-					// Update subscription_type to indicate premium is installed
-					$settings_manager->update_setting( 'subscription_type', 'premium' );
-					
-					// Update subscription_status to active (if not already)
-					$current_status = $settings_manager->get_setting( 'subscription_status' );
-					if ( empty( $current_status ) || $current_status !== 'active' ) {
-						$settings_manager->update_setting( 'subscription_status', 'active' );
+					// Get subscription data from the saved option (populated by subscription manager)
+					$subscription_data = get_option( 'inpipe_subscription', array() );
+
+					// Update subscription_type from API response (e.g., "trial", "pro", "business")
+					$subscription_type = isset( $subscription_data['subscription_type'] )
+						? sanitize_text_field( $subscription_data['subscription_type'] )
+						: 'trial';
+					$settings_manager->update_setting( 'subscription_type', $subscription_type );
+
+					// Update plan_type from API response (e.g., "Monthly", "Yearly")
+					$plan_type = isset( $subscription_data['plan_type'] )
+						? sanitize_text_field( $subscription_data['plan_type'] )
+						: '';
+					if ( ! empty( $plan_type ) ) {
+						$settings_manager->update_setting( 'plan_type', $plan_type );
 					}
-					
+
+					// Update subscription_status to active
+					$settings_manager->update_setting( 'subscription_status', 'active' );
+
 					// Update plugin version
 					$settings_manager->update_setting( 'plugin_version', INPIPE_VERSION );
 					

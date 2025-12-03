@@ -204,6 +204,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.2 Updated loading container CSS classes
+	 * @since 1.0.3 Enhanced loading spinner with professional animation and centered layout
 	 * @return void
 	 */
 	public function render_admin_app() {
@@ -213,9 +214,36 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 
 		// Container for Vue app - render first
 		echo '<div id="inpipe-admin-app" class="wrap">
-			<div class="inpipe-loading-container" style="text-align: center; padding: 2rem;">
-				<div class="inpipe-loading-spinner"></div>
-				<p>' . esc_html__( 'Loading inPIPE Admin...', 'inpipe-by-seresa' ) . '</p>
+			<style>
+				.inpipe-loading {
+					display: flex;
+					flex-direction: column;
+					align-items: center;
+					justify-content: center;
+					padding: 4rem 2rem;
+					min-height: 300px;
+				}
+				.inpipe-spinner {
+					width: 40px;
+					height: 40px;
+					border: 3px solid #f3f3f3;
+					border-top: 3px solid #2271b1;
+					border-radius: 50%;
+					animation: inpipe-spin 0.8s linear infinite;
+				}
+				@keyframes inpipe-spin {
+					0% { transform: rotate(0deg); }
+					100% { transform: rotate(360deg); }
+				}
+				.inpipe-loading-text {
+					margin-top: 1rem;
+					color: #666;
+					font-size: 14px;
+				}
+			</style>
+			<div class="inpipe-loading">
+				<div class="inpipe-spinner"></div>
+				<p class="inpipe-loading-text">' . esc_html__( 'Loading inPIPE Admin...', 'inpipe-by-seresa' ) . '</p>
 			</div>
 		</div>';
 
@@ -303,12 +331,17 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			$dist_url  = INPIPE_URL . 'dist';
 			$dist_path = INPIPE_PATH . 'dist';
 
+			// Use centralized assets version for cache busting
+			// This version updates when premium is installed or when files change
+			// Falls back to plugin version if not set
+			$assets_version = get_option( 'inpipe_assets_version', $this->version );
+
 			// Vue and main app - load in header for better initialization
-			wp_register_script( 'vue', $dist_url . '/js/inPipeVue.global.prod.js', array(), $this->version, false );
-			wp_register_script( 'inpipe-admin-app', $dist_url . '/js/inPipeMain.js', array( 'vue' ), $this->version, false );
+			wp_register_script( 'vue', $dist_url . '/js/inPipeVue.global.prod.js', array(), $assets_version, false );
+			wp_register_script( 'inpipe-admin-app', $dist_url . '/js/inPipeMain.js', array( 'vue' ), $assets_version, false );
 
 			// Register main admin CSS.
-			wp_register_style( 'inpipe-admin-style', $dist_url . '/css/inPipeAdmin.css', array(), $this->version );
+			wp_register_style( 'inpipe-admin-style', $dist_url . '/css/inPipeAdmin.css', array(), $assets_version );
 
 			// Localize script assets.
 			$logo_url = trailingslashit( INPIPE_URL ) . 'public/assets/images/logo.jpg';

@@ -27,6 +27,7 @@ class InPipe_Subscription_Manager {
      * Makes real API calls to sub.seresa.app instead of returning fake data
      *
      * @since 1.0.0
+     * @since 1.0.3 Updated to correctly map API response fields (metadata_plan_name → subscription_type, plan → plan_type).
      * @param string $verification_code The subscription verification code.
      * @return array|WP_Error Subscription data on success, WP_Error on failure.
      */
@@ -196,41 +197,33 @@ class InPipe_Subscription_Manager {
                         );
                     }
 
-                    // Safely extract plan information
-                    $plan_info = array();
-                    if ( isset( $verification_data['plan'] ) && is_array( $verification_data['plan'] ) ) {
-                        $plan_info = $verification_data['plan'];
-                    }
-                    
-                    // Safely extract subscription information  
-                    $subscription_info = array();
-                    if ( isset( $verification_data['subscription'] ) && is_array( $verification_data['subscription'] ) ) {
-                        $subscription_info = $verification_data['subscription'];
+                    // Safely extract details information from API response.
+                    // API returns: data.details.plan, data.details.metadata_plan_name, data.details.status, etc.
+                    $details_info = array();
+                    if ( isset( $verification_data['details'] ) && is_array( $verification_data['details'] ) ) {
+                        $details_info = $verification_data['details'];
                         // debug log removed for production
                     } else {
                         // debug log removed for production
                     }
 
-                    // Sanitize individual fields after extraction
-                    $plan_name = 'pro'; // default
-                    if ( isset( $plan_info['name'] ) && is_string( $plan_info['name'] ) ) {
-                        $plan_name = sanitize_text_field( $plan_info['name'] );
+                    // Extract subscription_type from metadata_plan_name (e.g., "Trial", "Pro", "Business").
+                    $subscription_type = 'free'; // default
+                    if ( isset( $details_info['metadata_plan_name'] ) && is_string( $details_info['metadata_plan_name'] ) ) {
+                        $subscription_type = sanitize_text_field( strtolower( $details_info['metadata_plan_name'] ) );
                     }
-                    
-                    $subscription_id = '';
-                    if ( isset( $subscription_info['id'] ) && is_string( $subscription_info['id'] ) ) {
-                        $subscription_id = sanitize_text_field( $subscription_info['id'] );
+
+                    // Extract plan_type from plan (e.g., "Monthly", "Yearly")
+                    $plan_type = '';
+                    if ( isset( $details_info['plan'] ) && is_string( $details_info['plan'] ) ) {
+                        $plan_type = sanitize_text_field( $details_info['plan'] );
                     }
-                    
-                    $customer_id = '';
-                    if ( isset( $subscription_info['customer_id'] ) && is_string( $subscription_info['customer_id'] ) ) {
-                        $customer_id = sanitize_text_field( $subscription_info['customer_id'] );
-                    }
-                    
+
+
                     // Handle date fields with validation
                     $expires_at = '';
-                    if ( isset( $subscription_info['expires_at'] ) && is_string( $subscription_info['expires_at'] ) ) {
-                        $expires_raw = sanitize_text_field( $subscription_info['expires_at'] );
+                    if ( isset( $details_info['expires'] ) && is_string( $details_info['expires'] ) ) {
+                        $expires_raw = sanitize_text_field( $details_info['expires'] );
                         if ( strtotime( $expires_raw ) !== false ) {
                             $expires_at = $expires_raw;
                         }
@@ -238,29 +231,8 @@ class InPipe_Subscription_Manager {
                     if ( empty( $expires_at ) ) {
                         $expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+1 year' ) );
                     }
-                    
-                    $next_billing = '';
-                    if ( isset( $subscription_info['next_billing_date'] ) && is_string( $subscription_info['next_billing_date'] ) ) {
-                        $billing_raw = sanitize_text_field( $subscription_info['next_billing_date'] );
-                        if ( strtotime( $billing_raw ) !== false ) {
-                            $next_billing = $billing_raw;
-                        }
-                    }
-                    if ( empty( $next_billing ) ) {
-                        $next_billing = gmdate( 'Y-m-d H:i:s', strtotime( '+1 month' ) );
-                    }
-                    
-                    // Handle features array safely
-                    $features = array();
-                    if ( isset( $plan_info['features'] ) && is_array( $plan_info['features'] ) ) {
-                        foreach ( $plan_info['features'] as $feature ) {
-                            if ( is_string( $feature ) ) {
-                                $features[] = sanitize_text_field( $feature );
-                            }
-                        }
-                    }
-                    
-                    // Handle download_info array safely  
+
+                    // Handle download_info array safely
                     $download_info = array();
                     if ( isset( $verification_data['download_info'] ) && is_array( $verification_data['download_info'] ) ) {
                         $allowed_keys = array( 'token', 'nonce', 'expires' );
@@ -273,16 +245,29 @@ class InPipe_Subscription_Manager {
 
                     // debug log removed for production
 
+                    // Extract additional fields from details_info
+                    $subscription_id = '';
+                    if ( isset( $details_info['subscription_key'] ) && is_string( $details_info['subscription_key'] ) ) {
+                        $subscription_id = sanitize_text_field( $details_info['subscription_key'] );
+                    }
+
+                    $customer_id = '';
+                    if ( isset( $details_info['customer_id'] ) && is_string( $details_info['customer_id'] ) ) {
+                        $customer_id = sanitize_text_field( $details_info['customer_id'] );
+                    }
+
                     // Save subscription data to database as option for premium installation
                     $subscription_option = array(
-                        'status' => 'active',
-                        'plan' => $plan_name,
-                        'expires_at' => $expires_at,
-                        'subscription_id' => $subscription_id,
-                        'customer_id' => $customer_id,
-                        'created_at' => current_time('mysql'),
-                        'last_synced' => current_time('mysql'),
-                        'download_info' => $download_info  // Package installer needs this!
+                        'status'            => 'active',
+                        'subscription_type' => $subscription_type,
+                        'plan_type'         => $plan_type,
+                        'plan'              => $subscription_type, // Legacy field for backwards compatibility
+                        'expires_at'        => $expires_at,
+                        'subscription_id'   => $subscription_id,
+                        'customer_id'       => $customer_id,
+                        'created_at'        => current_time('mysql'),
+                        'last_synced'       => current_time('mysql'),
+                        'download_info'     => $download_info  // Package installer needs this!
                     );
 
                     // Update the inpipe_subscription option
@@ -292,14 +277,14 @@ class InPipe_Subscription_Manager {
 
                     // Return validated and sanitized subscription data
                     return array(
-                        'success'          => true,
-                        'plan'             => $plan_name,
-                        'subscription_id'  => $subscription_id,
-                        'customer_id'      => $customer_id,
-                        'expires'          => $expires_at,
-                        'next_billing'     => $next_billing,
-                        'features'         => $features,
-                        'download_info'    => $download_info
+                        'success'           => true,
+                        'subscription_type' => $subscription_type,
+                        'plan_type'         => $plan_type,
+                        'plan'              => $subscription_type, // Legacy field
+                        'subscription_id'   => $subscription_id,
+                        'customer_id'       => $customer_id,
+                        'expires'           => $expires_at,
+                        'download_info'     => $download_info
                     );
 
                 case 403:

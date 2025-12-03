@@ -637,6 +637,16 @@ onMounted(async () => {
   min-width: 150px;
 }
 
+@media (max-width: 768px) {
+  .upgrade-buttons {
+    flex-direction: column;
+  }
+
+  .upgrade-button {
+    width: 100%;
+  }
+}
+
 .saved-message {
   padding: 1rem;
   background-color: #d1fae5;

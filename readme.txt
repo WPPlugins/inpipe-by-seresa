@@ -4,8 +4,8 @@ Plugin URI: https://seresa.io/wordpress-plugin
 Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker bypass
 Requires at least: 6.4
 Requires PHP: 8.3
-Tested up to: 6.8
-Stable tag: 1.0.2
+Tested up to: 6.9
+Stable tag: 1.0.3
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,74 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.3 - 2025-12-01 =
+**CRITICAL Uninstall Fix + Security Improvements + UI Fixes**
+
+= BUG FIXES =
+* **Fixed Subscription Code Whitespace**: Subscription codes with leading/trailing spaces now validate correctly
+  - Added trim() to subscription code input before validation and API submission
+  - Prevents "Invalid subscription code format" error when users paste codes with extra whitespace
+
+= UI ENHANCEMENTS =
+* **Mobile Responsive Buttons**: Fixed upgrade buttons in Settings component for mobile view
+  - Buttons now stack vertically and take full width on screens 768px and below
+
+= CRITICAL BUG FIX =
+* **Fixed Uninstall Table Removal**: Resolved critical bug where plugin tables without wp_ prefix were not being removed during uninstallation
+  - **The Issue**: Tables like `inpipe_premium_test` (without wp_ prefix) were not being deleted
+  - **Root Cause**: Code was incorrectly stripping and re-adding the WordPress prefix to ALL table names
+  - **The Fix**: Now uses full table names directly from database without prefix manipulation
+  - **Impact**: All inpipe tables are now properly removed, regardless of prefix pattern
+  - **Tested**: Verified working with wp_inpipe_*, inpipe_*, and *_inpipe_* patterns in Docker WordPress environment
+
+= SECURITY ENHANCEMENTS =
+* **Added SQL Injection Protection**: Implemented multi-layer security for table DROP operations
+  - Layer 1: Regex validation (alphanumeric + underscore only)
+  - Layer 2: Must contain 'inpipe' string
+  - Layer 3: esc_sql() sanitization before query
+  - Layer 4: Tables only from trusted SHOW TABLES source
+  - Layer 5: Verification with prepared statements
+  - **Result**: All 12 security validation tests passed
+
+= TABLES NOW PROPERLY REMOVED =
+* wp_inpipe_* (standard FREE tables)
+* wp_inpipe_premium_* (PREMIUM with wp_ prefix)
+* inpipe_premium_* (PREMIUM without wp_ prefix) - **NOW FIXED!**
+* *_inpipe_* (backup/custom tables)
+* All variations (mixed case, numbers, various prefixes)
+
+= DOCUMENTATION =
+* **Updated File Headers**: Added @since 1.0.3 documentation to uninstall.php
+* **Added Test Results**: Comprehensive Docker test results documented
+* **Added Security Summary**: Full security validation documentation
+
+---
+
+= 1.0.3 (Previous) - 2025-11-27 =
+**UI Improvements, Component Enhancements & Subscription API Fix**
+
+= BUG FIXES =
+* **Fixed Subscription Data Mapping**: Corrected API response field mapping in subscription verification process
+  - `subscription_type` now correctly reads from `metadata_plan_name` (e.g., "Trial", "Pro", "Business")
+  - `plan_type` now correctly reads from `plan` field (e.g., "Monthly", "Yearly")
+
+= UI ENHANCEMENTS =
+* **Enhanced Loading Spinner**: Added professional loading spinner with smooth animation for Vue admin app loading state
+* **Improved Loading Container**: Better styled loading container with centered layout and visual feedback
+* **Button Disabled States**: Added proper disabled button styling with visual feedback for better UX
+
+= COMPONENT UPDATES =
+* **Base Button Component**: Added loading spinner animation and disabled state styling
+* **Vue Admin Controller**: Enhanced render_admin_app with inline CSS for loading states
+* **Settings Component**: UI cleanups and improved layout
+* **Subscription Component**: Streamlined interface and better visual hierarchy
+* **Translation Updates**: Enhanced Vue translations for better internationalization
+
+= TECHNICAL =
+* Merged upstream changes with local improvements
+* Resolved merge conflicts in Vue admin and button components
+* Updated doc blocks with @since 1.0.3 tags
 
 = 1.0.2 - 2025-11-20 =
 **Bug Fixes, Uninstall Improvements & UI Updates**

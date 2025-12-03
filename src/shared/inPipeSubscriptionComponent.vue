@@ -190,11 +190,9 @@
           </div>
         </form>
 
-        <div class="key-format-info">
-          <inPipeBaseText variant="description">
-            {{ $__("components.subscription.activate.format_info", "Premium keys follow the format: SER-xxxxxxxxxxxxxxxx") }}
-          </inPipeBaseText>
-        </div>
+        <inPipeBaseText variant="description" class="key-format-info">
+          {{ $__("components.subscription.activate.format_info", "Premium keys follow the format: SER-xxxxxxxxxxxxxxxx") }}
+        </inPipeBaseText>
       </inPipeBaseCard>
 
       <!-- Success Message -->
@@ -331,9 +329,10 @@ const performSecurityCheck = () => {
  * 
  * @return {boolean} True if valid format
  * @since 1.0.0
+ * @since 1.0.3 Added trim() to strip leading/trailing whitespace
  */
 const isValidSubscriptionCode = () => {
-  return SUBSCRIPTION_CODE_PATTERN.test(subscriptionCode.value);
+  return SUBSCRIPTION_CODE_PATTERN.test(subscriptionCode.value.trim());
 };
 
 /**
@@ -354,17 +353,21 @@ const showSavedMessage = (message) => {
  * Handle subscription verification
  * Note: In free version, this primarily validates the key format and provides feedback
  * Actual premium activation happens at server level with full /dist replacement
- * 
+ *
  * @since 1.0.0
+ * @since 1.0.3 Added trim() to strip leading/trailing whitespace from subscription code input
  */
 const handleSubscriptionVerification = async () => {
   // DEBUG_START
   console.log('[inPipe Subscription] Starting subscription verification');
   console.log('[inPipe Subscription] Subscription code:', subscriptionCode.value);
   // DEBUG_END
-  
+
   subscriptionError.value = "";
-  
+
+  // Trim whitespace from input
+  subscriptionCode.value = subscriptionCode.value.trim();
+
   // Basic validation
   if (!subscriptionCode.value) {
     subscriptionError.value = $__("components.subscription.validation.key_required", "Please enter a subscription code.");
@@ -386,7 +389,7 @@ const handleSubscriptionVerification = async () => {
     console.log('[inPipe Subscription] Sending verification request');
     console.log('[inPipe Subscription] API endpoint:', API_ENDPOINTS.SUBSCRIPTION_VERIFY);
     // DEBUG_END
-    
+
     const response = await api.post(API_ENDPOINTS.SUBSCRIPTION_VERIFY, {
       [PARAM_NAMES.SUBSCRIPTION_CODE]: subscriptionCode.value,
     });
@@ -608,10 +611,8 @@ const triggerPremiumInstallation = async () => {
         
         // Refresh with slight delay for user feedback
         setTimeout(() => {
-          // Use cache-busting URL to force hard reload (reload(true) is deprecated)
-          const currentUrl = window.location.href.split('?')[0].split('#')[0];
-          const separator = currentUrl.indexOf('?') !== -1 ? '&' : '?';
-          window.location.href = currentUrl + separator + '_inpipe_refresh=' + Date.now();
+          // Reload page - new assets version will force browser to load updated files
+          window.location.reload();
         }, 2000);
         
       } else {
@@ -658,10 +659,8 @@ const triggerPremiumInstallation = async () => {
         // DEBUG_END
         // Optionally add a specific toast message for this scenario before reload
         setTimeout(() => {
-            // Use cache-busting URL to force hard reload
-            const currentUrl = window.location.href.split('?')[0].split('#')[0];
-            const separator = currentUrl.indexOf('?') !== -1 ? '&' : '?';
-            window.location.href = currentUrl + separator + '_inpipe_refresh=' + Date.now();
+            // Reload page to check if installation completed on server
+            window.location.reload();
         }, 3000);
     }
     
