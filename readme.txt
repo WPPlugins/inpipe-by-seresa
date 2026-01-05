@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,21 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.4 - 2025-12-16 =
+**Subscription Type Fix & Webhook Improvements**
+
+= BUG FIXES =
+* **Fixed Subscription Type Mapping**: Subscription type now correctly reads from API response
+  - Changed from `metadata_plan_name` to `plan_name` field to match actual API response
+  - Fixes issue where `subscription_type` was defaulting to "free" after premium upgrade
+  - Supported plan types: Trial, Entry, Premium, Professional, Enterprise
+
+= IMPROVEMENTS =
+* **Simplified Webhook Handler**: Refactored `handle_subscription_webhook()` to use action hook pattern
+  - Now delegates webhook processing to Premium plugin via `inpipe_process_webhook` action hook
+  - Cleaner separation between Free and Premium plugin responsibilities
+  - Premium plugin hooks in with: `add_action('inpipe_process_webhook', [$this, 'process_webhook'], 10, 3)`
 
 = 1.0.3 - 2025-12-01 =
 **CRITICAL Uninstall Fix + Security Improvements + UI Fixes**

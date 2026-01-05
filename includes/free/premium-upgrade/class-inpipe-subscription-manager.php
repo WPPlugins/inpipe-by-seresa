@@ -27,7 +27,7 @@ class InPipe_Subscription_Manager {
      * Makes real API calls to sub.seresa.app instead of returning fake data
      *
      * @since 1.0.0
-     * @since 1.0.3 Updated to correctly map API response fields (metadata_plan_name → subscription_type, plan → plan_type).
+     * @since 1.0.4 Updated to correctly map API response fields (plan_name → subscription_type, plan → plan_type).
      * @param string $verification_code The subscription verification code.
      * @return array|WP_Error Subscription data on success, WP_Error on failure.
      */
@@ -198,7 +198,7 @@ class InPipe_Subscription_Manager {
                     }
 
                     // Safely extract details information from API response.
-                    // API returns: data.details.plan, data.details.metadata_plan_name, data.details.status, etc.
+                    // API returns: data.details.plan, data.details.plan_name, data.details.status, etc.
                     $details_info = array();
                     if ( isset( $verification_data['details'] ) && is_array( $verification_data['details'] ) ) {
                         $details_info = $verification_data['details'];
@@ -207,10 +207,10 @@ class InPipe_Subscription_Manager {
                         // debug log removed for production
                     }
 
-                    // Extract subscription_type from metadata_plan_name (e.g., "Trial", "Pro", "Business").
+                    // Extract subscription_type from plan_name (e.g., "Trial", "Entry", "Premium", "Professional", "Enterprise").
                     $subscription_type = 'free'; // default
-                    if ( isset( $details_info['metadata_plan_name'] ) && is_string( $details_info['metadata_plan_name'] ) ) {
-                        $subscription_type = sanitize_text_field( strtolower( $details_info['metadata_plan_name'] ) );
+                    if ( isset( $details_info['plan_name'] ) && is_string( $details_info['plan_name'] ) ) {
+                        $subscription_type = sanitize_text_field( strtolower( $details_info['plan_name'] ) );
                     }
 
                     // Extract plan_type from plan (e.g., "Monthly", "Yearly")

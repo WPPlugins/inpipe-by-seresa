@@ -339,8 +339,13 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	/**
 	 * Handle subscription webhook
 	 *
-	 * @since 1.0.0				
+	 * Routes webhook requests to Premium plugin for processing.
+	 * Authentication is done via HMAC signature verification in Premium handler,
+	 * not via WordPress nonces (external webhooks don't have nonces).
+	 *
+	 * @since 1.0.0
 	 * @since 1.0.1 Updated to use Status Manager for premium detection.
+	 * @since 1.0.4 Simplified to use action hook pattern for Premium delegation.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -350,103 +355,37 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			$signature = $request->get_header( 'X-Webhook-Signature' );
 			$event_type = $request->get_header( 'X-Event-Type' );
 			$payload_data = $request->get_json_params();
-			
-			// Use premium webhook handlers if available
-			if ( InPipe_Status_Manager::inpipe_is_premium_active() && class_exists( 'InPipe_Premium_Webhook_Handler' ) ) {
-				$webhook_handler = new InPipe_Premium_Webhook_Handler();
-				$signature_valid = $webhook_handler->inpipe_premium_verify_subscription_webhook_signature( $payload, $signature );
-			} else {
+
+			// debug log removed for production
+
+			// Check if Premium is active
+			if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
 				// debug log removed for production
-				return $this->create_response(
-					false,
-					null,
-					__( 'Webhook processing not available', 'inpipe-by-seresa' ),
+
+				return new WP_REST_Response(
+					array( 'error' => 'Premium not available' ),
 					503
 				);
 			}
-			
-			// Log webhook traffic for monitoring
-			inpipe_debug_log('Webhook traffic', array(
-				'signature_valid' => $signature_valid,
-				'event_type' => $event_type,
-				'timestamp' => time()
-			));
 
-			if ( ! $signature_valid ) {
-				inpipe_debug_log( 'Webhook signature verification failed' );
-				return $this->create_response(
-					false,
-					null,
-					__( 'Invalid webhook signature', 'inpipe-by-seresa' ),
-					401
-				);
-			}
+			// Delegate to Premium via action hook
+			// Premium plugin hooks into this: add_action('inpipe_process_webhook', [$this, 'process_webhook'], 10, 3)
+			do_action( 'inpipe_process_webhook', $event_type, $payload_data, $signature );
 
-			// Process webhook events using premium handlers
-			switch ( $event_type ) {
-				case 'subscription.activated':
-				case 'subscription.updated':
-					$result = $webhook_handler->inpipe_premium_handle_subscription_updated( $payload_data );
-					break;
-
-				case 'subscription.cancelled':
-					$result = $webhook_handler->inpipe_premium_handle_subscription_cancelled( $payload_data );
-					break;
-
-				case 'subscription.expired':
-					$result = $webhook_handler->inpipe_premium_handle_subscription_expired( $payload_data );
-					break;
-
-				case 'customer.subscription.deleted':
-					$result = $webhook_handler->inpipe_premium_handle_subscription_deleted( $payload_data );
-					break;
-
-				case 'invoice.payment_succeeded':
-				case 'invoice.payment_failed':
-					if ( InPipe_Status_Manager::inpipe_is_premium_active() && class_exists( 'InPipe_Premium_Payment_Handler' ) ) {
-						$payment_handler = new InPipe_Premium_Payment_Handler();
-						if ( $event_type === 'invoice.payment_succeeded' ) {
-							$result = $payment_handler->inpipe_premium_handle_payment_succeeded( $payload_data );
-						} else {
-							$result = $payment_handler->inpipe_premium_handle_payment_failed( $payload_data );
-						}
-					} else {
-						// debug log removed for production
-						$result = new WP_Error( 'payment_handler_unavailable', 'Payment handler not available' );
-					}
-					break;
-
-				default:
-					inpipe_debug_log( 'Unhandled webhook event type: ' . $event_type );
-					return new WP_REST_Response( 
-						array( 
-							'success' => true, 
-							'message' => __( 'Event type not handled', 'inpipe-by-seresa' ) 
-						), 
-						200 
-					);
-			}
-
-			if ( is_wp_error( $result ) ) {
-				inpipe_debug_log( 'Webhook processing error: ' . $result->get_error_message() );
-				return $result;
-			}
-
-			return new WP_REST_Response( 
-				array( 
-					'success' => true, 
+			return new WP_REST_Response(
+				array(
+					'success' => true,
 					'message' => __( 'Webhook processed successfully', 'inpipe-by-seresa' ),
-					'event'   => $event_type
-				), 
-				200 
+					'event'   => $event_type,
+				),
+				200
 			);
 
 		} catch ( Exception $e ) {
-			inpipe_debug_log( 'Webhook processing error: ' . $e->getMessage() );
-			return $this->create_response(
-				false,
-				null,
-				__( 'Failed to process webhook', 'inpipe-by-seresa' ),
+			// debug log removed for production
+
+			return new WP_REST_Response(
+				array( 'error' => 'Webhook processing failed' ),
 				500
 			);
 		}
@@ -1754,7 +1693,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				'args'      => array(
 					'methods'             => 'POST',
 					'callback'            => array( $this, 'handle_subscription_webhook' ),
-					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+					'permission_callback' => '__return_true', // No WordPress auth - HMAC signature verifies instead
 				),
 			),
 
