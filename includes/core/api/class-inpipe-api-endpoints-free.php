@@ -7,7 +7,8 @@
  * @package InPipe
  * @author Seresa
  * @license GPL-2.0+
- *
+ * @since 1.0.0
+ * @since 1.0.5 Added 'trialing' status support for trial subscriptions.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -144,6 +145,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.3 Updated to use new field names (subscription_type, plan_type, expires_at).
+	 * @since 1.0.5 Added 'trialing' to valid active statuses for trial subscriptions.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -161,7 +163,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			// Default status
 			$subscription_type = ! empty( $subscription['subscription_type'] ) ? $subscription['subscription_type'] : ( ! empty( $subscription['plan'] ) ? $subscription['plan'] : 'free' );
 			$status = array(
-				'is_active'         => ! empty( $subscription['status'] ) && 'active' === $subscription['status'],
+				'is_active'         => ! empty( $subscription['status'] ) && in_array( $subscription['status'], array( 'active', 'trialing' ), true ),
 				'expires'           => ! empty( $subscription['expires_at'] ) ? $subscription['expires_at'] : ( ! empty( $subscription['expires'] ) ? $subscription['expires'] : null ),
 				'subscription_type' => $subscription_type,
 				'plan_type'         => ! empty( $subscription['plan_type'] ) ? $subscription['plan_type'] : '',
@@ -198,6 +200,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.3 Updated to use new field names from verify_subscription_with_service().
+	 * @since 1.0.5 Added 'trialing' to valid active statuses for trial subscriptions.
 	 * @param WP_REST_Request $request The request object.
 	 * @return WP_REST_Response|WP_Error Response object.
 	 */
@@ -280,10 +283,10 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 
-			// Only mark as active if the subscription is actually active and not expired
-			$is_active = ($subscription_data['status'] === 'active');
+			// Only mark as active if the subscription is actually active/trialing and not expired
+			$is_active = in_array( $subscription_data['status'], array( 'active', 'trialing' ), true );
 			$is_expired = !empty($subscription_data['expires']) && (time() > strtotime($subscription_data['expires']));
-			$subscription_status = ($is_active && !$is_expired) ? 'active' : 'inactive';
+			$subscription_status = ($is_active && !$is_expired) ? $subscription_data['status'] : 'inactive';
 
 			// debug log removed for production
 
@@ -1602,18 +1605,14 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	}
 
 	/**
-	 * Register REST API routes with caching.
+	 * Register REST API routes.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.5 Removed route caching that caused 404 errors on servers with persistent object cache (Redis/Memcached).
 	 * @return void
 	 */
 	public function register_routes() {
 		inpipe_debug_log( 'FREE API ROUTE REGISTRATION START' );
-
-		$cached_routes = wp_cache_get( 'api_routes', $this->cache_group );
-		if ( false !== $cached_routes ) {
-			return;
-		}
 
 		$routes = array(
 
@@ -1756,7 +1755,6 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			);
 		}
 
-		wp_cache_set( 'api_routes', true, $this->cache_group, HOUR_IN_SECONDS );
 		inpipe_debug_log( 'FREE API ROUTE REGISTRATION COMPLETE' );
 	}
 }

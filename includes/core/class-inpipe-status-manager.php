@@ -8,6 +8,7 @@
  * @package InPipe
  * @subpackage Core
  * @since 1.0.1
+ * @since 1.0.5 Added 'trialing' status support for trial subscriptions.
  * @author Seresa
  * @license GPL-2.0+
  * @requires PHP 8.3+
@@ -136,13 +137,14 @@ class InPipe_Subscription_Data {
      * Check if subscription is currently valid.
      *
      * @since 1.0.1
+     * @since 1.0.5 Added 'trialing' to valid statuses and 'trial' to valid plans.
      * @return bool True if subscription is valid.
      */
     public function isValid(): bool {
-        $is_active = $this->status === 'active';
+        $is_active = in_array( $this->status, array( 'active', 'trialing' ), true );
         $is_expired = $this->expires_at ? (time() > strtotime($this->expires_at)) : false;
-        $valid_plan = in_array(strtolower($this->plan), ['pro', 'premium', 'business']);
-        
+        $valid_plan = in_array(strtolower($this->plan), ['pro', 'premium', 'business', 'trial']);
+
         return $is_active && !$is_expired && $valid_plan;
     }
     
@@ -261,6 +263,7 @@ final class InPipe_Status_Manager {
      *
      * @since 1.0.1
      * @since 1.0.2 Updated subscription query to check multiple statuses (active, paused, suspended, expired, cancelled)
+     * @since 1.0.5 Added 'trialing' to valid subscription statuses for trial subscriptions.
      * @return bool True if subscription is active and valid, false otherwise.
      */
     public static function inpipe_has_premium_subscription(): bool {
@@ -308,10 +311,11 @@ final class InPipe_Status_Manager {
                 $wpdb->prepare(
                     "SELECT subscription_status, subscription_type, subscription_expiry
                     FROM {$table_name}
-                    WHERE subscription_status IN (%s, %s, %s, %s, %s)
+                    WHERE subscription_status IN (%s, %s, %s, %s, %s, %s)
                     ORDER BY updated_at DESC
                     LIMIT 1",
                     'active',
+                    'trialing',
                     'paused',
                     'suspended',
                     'expired',

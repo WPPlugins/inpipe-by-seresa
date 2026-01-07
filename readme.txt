@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,39 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.5 - 2026-01-06 =
+**Trial Subscription Support & REST API Fix**
+
+= NEW FEATURES =
+* **Trial Subscription Status Support**: Added full support for `trialing` subscription status from Stripe
+  - Trial users now properly recognized as premium users with access to all features
+  - Premium UI components display correctly during trial period
+  - Event tracking enabled for trial subscriptions
+
+= UI ENHANCEMENTS =
+* **Trial Status Display**: Added "Trial Active" status display in subscription management
+  - New blue badge styling for trial status (`.badge-trialing`)
+  - Status indicator shows "Trial Active" instead of "Unknown"
+  - Consistent visual styling across all subscription status displays
+
+= BUG FIXES =
+* **Fixed REST API 404 Errors on Cached Servers**: Removed incorrect route caching that caused 404 errors on servers with persistent object cache (Redis/Memcached)
+  - Routes must be registered on every `rest_api_init` call; caching was preventing registration
+  - Fixes `/wp-json/inpipe/v1/*` endpoints returning 404 on cached hosting environments
+* **Fixed Premium Detection for Trials**: Trial subscriptions now correctly detected as valid premium subscriptions
+  - Updated `isValid()` method to accept `trialing` status
+  - Updated `inpipe_has_premium_subscription()` SQL query to include `trialing`
+  - Fixed `is_active` checks in API endpoints to recognize trial subscriptions
+* **Fixed Subscription Warning Banner**: Trial users no longer see incorrect subscription warning messages
+* **Fixed Event Tracking for Trials**: Event tracking now properly schedules for trial subscriptions
+
+= TECHNICAL =
+* Updated `class-inpipe-status-manager.php` with trialing status support
+* Updated `class-inpipe-api-endpoints-free.php` with trialing status checks and removed route caching
+* Added `@since 1.0.5` documentation tags to all modified methods
+
+---
 
 = 1.0.4 - 2025-12-16 =
 **Subscription Type Fix & Webhook Improvements**

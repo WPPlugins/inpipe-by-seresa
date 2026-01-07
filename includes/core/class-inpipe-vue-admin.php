@@ -161,7 +161,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			'manage_options',                  // Capability.
 			$this->plugin_slug,               // Menu slug.
 			array( $this, 'render_admin_app' ),      // Callback.
-			'dashicons-chart-area',           // Icon.
+			'dashicons-yes-alt',              // Icon.
 			30                                // Position.
 		);
 
@@ -215,7 +215,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		// Container for Vue app - render first
 		echo '<div id="inpipe-admin-app" class="wrap">
 			<style>
-				.inpipe-loading {
+				.inpipe-loading-container {
 					display: flex;
 					flex-direction: column;
 					align-items: center;
@@ -223,15 +223,15 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 					padding: 4rem 2rem;
 					min-height: 300px;
 				}
-				.inpipe-spinner {
+				.inpipe-loading-spinner {
 					width: 40px;
 					height: 40px;
 					border: 3px solid #f3f3f3;
 					border-top: 3px solid #2271b1;
 					border-radius: 50%;
-					animation: inpipe-spin 0.8s linear infinite;
+					animation: inpipe-admin-spin 0.8s linear infinite;
 				}
-				@keyframes inpipe-spin {
+				@keyframes inpipe-admin-spin {
 					0% { transform: rotate(0deg); }
 					100% { transform: rotate(360deg); }
 				}
@@ -241,8 +241,8 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 					font-size: 14px;
 				}
 			</style>
-			<div class="inpipe-loading">
-				<div class="inpipe-spinner"></div>
+			<div class="inpipe-loading-container">
+				<div class="inpipe-loading-spinner"></div>
 				<p class="inpipe-loading-text">' . esc_html__( 'Loading inPIPE Admin...', 'inpipe-by-seresa' ) . '</p>
 			</div>
 		</div>';
