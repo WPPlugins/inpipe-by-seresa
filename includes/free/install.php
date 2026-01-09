@@ -147,7 +147,7 @@ function inpipe_set_default_options() {
 	}
 
 	$defaults = array(
-		'inpipe_batch_size'                      => 50,
+		'inpipe_batch_size'                      => 25,
 		'inpipe_batch_interval'                  => 300,
 		'inpipe_retry_limit'                     => 3,
 		'inpipe_log_retention_days'              => 30,

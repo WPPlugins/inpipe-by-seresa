@@ -436,7 +436,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 	 */
 	private function get_settings() {
 		$settings = array(
-			'batchSize'              => get_option( 'inpipe_batch_size', 50 ),
+			'batchSize'              => get_option( 'inpipe_batch_size', 25 ),
 			'batchInterval'          => get_option( 'inpipe_batch_interval', 300 ),
 			'apiKey'                 => get_option( 'inpipe_api_key' ),
 			'isConfigured'           => get_option( 'inpipe_is_configured', false ),

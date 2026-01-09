@@ -163,27 +163,26 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	 * using caching to prevent redundant registrations.
 	 *
 	 * @since 1.0.0
+	 * @since 1.0.6 Fixed Redis cache compatibility - hooks now register on every request.
 	 * @return void
 	 */
 	private function init_hooks() {
 		$hook_key = 'utm_decoder_hooks_registered';
-	
-		// Check if hooks are already registered using transients.
-		if ( false === wp_cache_get( $hook_key, $this->cache_group ) ) {
-			// Register frontend hooks only if UTM processing is enabled.
-			if ( $this->utm_processing_enabled ) {
-				add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_utm_decoder_script' ) );
-	
-				// debug log removed for production
-			}
-			// debug log removed for production
-	
-			// Always register admin hooks for management.
-			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_utm_decoder_script' ) );
-	
-			// Cache hook registration.
+		$is_first_init = false === wp_cache_get( $hook_key, $this->cache_group );
+
+		if ( $is_first_init ) {
+			// Cache hook registration to prevent duplicate logging.
 			wp_cache_set( $hook_key, true, $this->cache_group, DAY_IN_SECONDS );
+
+			// debug log removed for production
 		}
+
+		// IMPORTANT: Always register hooks OUTSIDE cache check
+		// WordPress hooks are request-specific and must be registered on every request.
+		if ( $this->utm_processing_enabled ) {
+			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_utm_decoder_script' ) );
+		}
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_utm_decoder_script' ) );
 	}
 
 	/**

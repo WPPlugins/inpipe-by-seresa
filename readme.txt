@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,27 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.6 - 2026-01-08 =
+**Redis Object Cache Compatibility Fix**
+
+= BUG FIXES =
+* **Fixed WordPress Hooks Not Registering on Redis Cache Hit**: Hooks were incorrectly placed inside cache check blocks, causing them to not register when object cache returned a hit
+  - WordPress hooks are request-specific and must be registered on every request
+  - Cache was preventing `add_action()` and `add_filter()` calls from executing on cached requests
+  - Fixes cron jobs not firing, REST API endpoints not registering, and event tracking not working on Redis/Memcached hosting
+
+= AFFECTED FILES =
+* `class-inpipe-utm-decoder.php` - Fixed `init_hooks()` method
+* `class-inpipe-premium-event-collector.php` - Fixed `register_wordpress_hooks()`, `register_pattern_based_hooks()`, and `initialize_form_protection()` methods
+
+= TECHNICAL =
+* Moved all `add_action()` and `add_filter()` calls outside of cache check if-blocks
+* Cache is now only used for debug logging purposes (first-init detection)
+* WordPress automatically deduplicates identical hook registrations, making this pattern safe
+* Compatible with all object cache backends: Redis, Memcached, APCu, and default (no cache)
+
+---
 
 = 1.0.5 - 2026-01-06 =
 **Trial Subscription Support & REST API Fix**
