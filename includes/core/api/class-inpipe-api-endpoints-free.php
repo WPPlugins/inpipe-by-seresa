@@ -812,10 +812,12 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 			return $this->create_response(
 				true,
 				array(
-					'installed' => true,
-					'activated' => ($new_premium_state === 'premium_active'),
-					'message' => $success_message,
-					'premium_state' => $new_premium_state
+					'installed'       => true,
+					'activated'       => ( $new_premium_state === 'premium_active' ),
+					'message'         => $success_message,
+					'premium_state'   => $new_premium_state,
+					'safe_to_refresh' => true,
+					'require_refresh' => true,
 				),
 				$success_message,
 				200

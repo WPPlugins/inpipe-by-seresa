@@ -28,11 +28,6 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 	private $settings = null;
 
 	/**
-	 * @var bool Premium status flag
-	 */
-	private $is_premium = null;
-
-	/**
 	 * @var InPipe_Logger Logger instance
 	 */
 	private $logger = null;
@@ -74,17 +69,13 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 	/**
 	 * Constructor
-	 * 
+	 *
 	 * @since 1.0.0
-	 * @since 1.0.1 Added premium status initialization via validate_license().
 	 */
 	public function __construct() {
 		parent::__construct();
 		$this->settings = array();
 		$this->load_settings();
-		
-		// Premium status now handled by Status Manager
-		$this->is_premium = null;
 	}
 
 	/**
@@ -229,84 +220,6 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 		// debug log removed for production
 
 		return $default_settings;
-	}
-
-	/**
-	 * Validate license with enhanced caching
-	 * @since 1.0.0
-	 * @return bool Premium status.
-	 */
-	private function validate_license() {
-		// Check cached premium status.
-		$cached_premium = wp_cache_get( 'is_premium', $this->cache_group );
-		if ( false !== $cached_premium ) {
-			return $cached_premium;
-		}
-
-		if ( isset( $this->logger ) ) {
-			$this->logger->log(
-				'info',
-				'license_validation',
-				'Detailed License Validation',
-				array(
-					'subscription_key'    => ! empty( $this->settings['subscription_key'] ),
-					'payment_status'      => $this->settings['payment_status'],
-					'subscription_expiry' => $this->settings['subscription_expiry'],
-					'expiry_timestamp'    => strtotime( $this->settings['subscription_expiry'] ?? '' ), // Added null coalescing.
-					'current_timestamp'   => time(),
-				)
-			);
-		}
-
-		// Early return if no subscription key.
-		if ( empty( $this->settings['subscription_key'] ) ) {
-			if ( isset( $this->logger ) ) {
-				$this->logger->log(
-					'warning',
-					'license_validation',
-					'No subscription key found',
-					array(
-						'subscription_type' => $this->settings['subscription_type'] ?? 'unknown',
-					)
-				);
-			}
-			return false;
-		}
-
-		// Check if subscription is active.
-		$is_active = 'active' === $this->settings['payment_status'];
-
-		// Check subscription expiry - Add null handling.
-		$subscription_expiry = $this->settings['subscription_expiry'] ?? '';
-		$subscription_valid  = ! empty( $subscription_expiry ) &&
-			strtotime( $subscription_expiry ) > time();
-
-		// Check trial period - Add null handling.
-		$trial_expiry = $this->settings['trial_expiry_date'] ?? '';
-		$trial_valid  = ! empty( $trial_expiry ) &&
-			strtotime( $trial_expiry ) > time();
-
-		// Determine premium status.
-		$is_premium = $is_active && ( $subscription_valid || $trial_valid );
-
-		// Cache the result.
-		wp_cache_set( 'is_premium', $is_premium, $this->cache_group, HOUR_IN_SECONDS );
-
-		if ( isset( $this->logger ) ) {
-			$this->logger->log(
-				'info',
-				'license_validation',
-				'License validation result',
-				array(
-					'is_active'          => $is_active,
-					'subscription_valid' => $subscription_valid,
-					'trial_valid'        => $trial_valid,
-					'is_premium'         => $is_premium,
-				)
-			);
-		}
-
-		return $is_premium;
 	}
 
 	/**

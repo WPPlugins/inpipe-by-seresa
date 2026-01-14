@@ -1,10 +1,11 @@
 <template>
-  <label class="toggle-container" :aria-checked="modelValue" role="switch">
-    <input 
-      type="checkbox" 
+  <label class="toggle-container" :class="{ 'is-disabled': disabled }" :aria-checked="modelValue" :aria-disabled="disabled" role="switch">
+    <input
+      type="checkbox"
       class="toggle-input"
       :checked="modelValue"
-      @change="$emit('update:modelValue', !modelValue)"
+      :disabled="disabled"
+      @change="handleChange"
     >
     <div class="toggle-switch">
       <span class="toggle-label toggle-on">✔</span>
@@ -14,14 +15,24 @@
 </template>
 
 <script setup>
-defineProps({
+const props = defineProps({
   modelValue: {
     type: Boolean,
     required: true
+  },
+  disabled: {
+    type: Boolean,
+    default: false
   }
 });
 
-defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue']);
+
+const handleChange = () => {
+  if (!props.disabled) {
+    emit('update:modelValue', !props.modelValue)
+  }
+}
 </script>
 
 <style scoped>
@@ -119,6 +130,21 @@ defineEmits(['update:modelValue']);
 
 .toggle-container:active .toggle-switch::after {
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+}
+
+/* 🔹 Disabled State */
+.toggle-container.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(50%);
+}
+
+.toggle-container.is-disabled .toggle-switch {
+  pointer-events: none;
+}
+
+.toggle-container.is-disabled:hover .toggle-switch::after {
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 }
 
 /* 🔹 Mobile Optimization */

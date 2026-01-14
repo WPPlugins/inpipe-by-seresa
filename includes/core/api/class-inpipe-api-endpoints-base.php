@@ -193,7 +193,20 @@ abstract class InPipe_API_Endpoints_Base extends InPipe_Base_Handler implements 
 	 * @throws \Exception If an error occurs.
 	 */
 	protected function check_rate_limit( $endpoint ) {
-		$key   = 'inpipe_rate_limit_' . get_current_user_id() . '_' . $endpoint;
+		$user_id = get_current_user_id();
+
+		// Use IP-based rate limiting for unauthenticated users (user_id = 0)
+		if ( 0 === $user_id ) {
+			$ip = $this->anonymize_ip(
+				sanitize_text_field(
+					wp_unslash( isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : '' )
+				)
+			);
+			$key = 'inpipe_rate_limit_ip_' . md5( $ip ) . '_' . $endpoint;
+		} else {
+			$key = 'inpipe_rate_limit_user_' . $user_id . '_' . $endpoint;
+		}
+
 		$count = get_transient( $key ) ? get_transient( $key ) : 0;
 
 		$limits = array(

@@ -748,7 +748,11 @@ final class InPipe_Status_Manager {
             // debug log removed for production
         }
         add_action('inpipe_sync_subscription_data', [self::class, 'inpipe_sync_subscription_data']);
-        
+
+        // Check and auto-disable event tracking if subscription is not active on load
+        // This catches cases where subscription expired while site was offline
+        self::maybe_disable_event_tracking();
+
         // debug log removed for production
     }
     
@@ -756,6 +760,7 @@ final class InPipe_Status_Manager {
      * Handle subscription changes by forcing immediate sync.
      *
      * @since 1.0.1
+     * @since 1.0.7 Added auto-disable of event tracking when subscription becomes inactive.
      * @return void
      */
     public static function on_subscription_changed(): void {
@@ -763,14 +768,74 @@ final class InPipe_Status_Manager {
         self::$subscription_cache = null;
         self::$files_cache = null;
         self::$state_cache = null;
-        
+
         // Force sync of subscription data
         self::inpipe_sync_subscription_data();
-        
+
         // Log new state
         $new_state = self::inpipe_get_premium_state();
-        
+
         // debug log removed for production
+
+        // Auto-disable event tracking if subscription is no longer active
+        self::maybe_disable_event_tracking();
+    }
+
+    /**
+     * Auto-disable event tracking when subscription is not active.
+     *
+     * This prevents events from being tracked when the subscription has expired,
+     * been suspended, cancelled, or is otherwise not in an active state.
+     *
+     * @since 1.0.7
+     * @return void
+     */
+    public static function maybe_disable_event_tracking(): void {
+        global $wpdb;
+
+        $table_key = 'inpipe_pluginsettings';
+
+        // Check table whitelist
+        if ( ! InPipe_DB_Helper::inpipe_is_table_allowed( $table_key ) ) {
+            return;
+        }
+
+        $table_name = $wpdb->prefix . $table_key;
+
+        // Check if table exists before querying (table may not exist on fresh free installs)
+        $table_exists = $wpdb->get_var(
+            $wpdb->prepare(
+                'SHOW TABLES LIKE %s',
+                $table_name
+            )
+        );
+
+        if ( $table_exists !== $table_name ) {
+            // Table doesn't exist yet - nothing to check
+            return;
+        }
+
+        // Get current subscription status
+        $subscription_status = $wpdb->get_var(
+            "SELECT subscription_status FROM {$table_name} ORDER BY updated_at DESC LIMIT 1"
+        );
+
+        // Only active and trialing subscriptions should have event tracking enabled
+        $active_statuses = array( 'active', 'trialing' );
+
+        if ( ! in_array( $subscription_status, $active_statuses, true ) ) {
+            // Get current premium settings
+            $premium_settings = get_option( 'inpipe_premium_settings', array() );
+
+            // Check if event tracking is currently enabled
+            if ( ! empty( $premium_settings['eventTrackingEnabled'] ) ) {
+                // Disable event tracking
+                $premium_settings['eventTrackingEnabled'] = false;
+                update_option( 'inpipe_premium_settings', $premium_settings );
+
+                // debug log removed for production
+            }
+        }
     }
     
     /**

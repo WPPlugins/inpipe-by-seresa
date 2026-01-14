@@ -91,13 +91,6 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 	private $verification_data = array();
 
 	/**
-	 * @var InPipe_Package_Installer Package installer instance.
-	 *
-	 * @since 1.0.0
-	 */
-	private $package_installer;
-
-	/**
 	 * Get singleton instance
 	 *
 	 * @return InPipe_Simple_Subscription_Verifier.
@@ -461,6 +454,10 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 					),
 					array( '%d' ) // id.
 				);
+
+				// Clear verification cache after update.
+				wp_cache_delete( 'latest_entry_' . $table_name, 'inpipe_queries' );
+
 				return true;
 			}
 		}
@@ -484,6 +481,9 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 				'%s',  // created_at.
 			)
 		);
+
+		// Clear verification cache after insert.
+		wp_cache_delete( 'latest_entry_' . $table_name, 'inpipe_queries' );
 
 		return true;
 	}
@@ -721,66 +721,6 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 		// If we got here, all retries failed.
 		// debug log removed for production
 		return $last_error;
-	}
-
-	/**
-	 * Log verification attempt in database and debug log.
-	 *
-	 * @param string $code Subscription code (partial for security).
-	 * @param bool   $success Whether verification was successful.
-	 * @param string $message Result message.
-	 *
-	 * @since 1.0.0
-	 */
-	private function log_verification_attempt( $code, $success, $message ) {
-		global $wpdb;
-		$table_name = $wpdb->prefix . 'inpipe_verification_data';
-
-		// Only log the first 6 chars of the code for security.
-		$masked_code = substr( $code, 0, 6 ) . '...';
-
-		// Add a log entry to the database if table exists.
-		if ( $this->check_table_exists() ) {
-			$data = array(
-				'code'        => $code,
-				'status'      => $success ? 'success' : 'failed',
-				'last_check'  => time(),
-				'attempts'    => $this->verification_data['attempts'],
-				'site_url'    => inpipe_get_clean_site_domain(),
-				'verify_date' => current_time( 'mysql' ),
-				'created_at'  => current_time( 'mysql' ),
-				'updated_at'  => current_time( 'mysql' ),
-			);
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->insert(
-				$table_name,
-				$data,
-				array(
-					'%s', // code.
-					'%s', // status.
-					'%d', // last_check.
-					'%d', // attempts.
-					'%s', // site_url.
-					'%s', // verify_date.
-					'%s', // created_at.
-					'%s',  // updated_at.
-				)
-			);
-		}
-
-		$log_type = $success ? 'info' : 'warning';
-
-		// Use fallback logging function.
-		inpipe_debug_log(
-			'Verification attempt' . ( $success ? ' successful' : ' failed' ),
-			array(
-				'type'    => $log_type,
-				'code'    => $masked_code,
-				'message' => $message,
-				'ip'      => $this->get_client_ip(),
-			)
-		);
 	}
 
 	/**

@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,47 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.7 - 2026-01-13 =
+**Auto-Disable Event Tracking for Expired Subscriptions**
+
+= NEW FEATURES =
+* **Automatic Event Tracking Disable**: Event tracking is now automatically disabled when subscription is not active
+  - Catches cases where subscription expired while site was offline
+  - Runs on plugin initialization and when subscription status changes
+  - Only `active` and `trialing` subscriptions can have event tracking enabled
+
+= IMPROVEMENTS =
+* **Subscription Data Always Available**: Subscription data is now always included in admin settings, not just for active premium users
+  - Enables proper display of expired/cancelled subscription status in UI
+  - Allows users to see their subscription status even after it expires
+
+= UI ENHANCEMENTS =
+* **Toggle Component Disabled State**: Added disabled prop support to base toggle component
+  - Visual feedback with reduced opacity and grayscale filter
+  - Prevents interaction when disabled
+  - Proper ARIA accessibility attributes
+
+= BUG FIXES =
+* **Fixed Auto-Refresh After Premium Upgrade**: Page now correctly auto-refreshes after successful premium installation
+  - Backend was missing `safe_to_refresh` and `require_refresh` flags in API response
+  - Frontend condition was always false, preventing the reload from triggering
+
+= CODE CLEANUP =
+* Removed dead code from Settings Manager:
+  - Removed unused `$is_premium` property
+  - Removed unused `validate_license()` method (~75 lines)
+  - Premium status now fully handled by `InPipe_Status_Manager`
+
+= TECHNICAL =
+* Added `maybe_disable_event_tracking()` method to `InPipe_Status_Manager`
+* Updated `on_subscription_changed()` to auto-disable tracking when subscription becomes inactive
+* Modified `get_vue_admin_settings()` to always include subscription data
+* Enhanced `inPipeBaseToggle.vue` with disabled state styling and handling
+* Fixed `handle_premium_install()` response to include refresh flags
+* Updated `class-inpipe-settings-manager.php` - Removed stale-cache check, dead code cleanup
+
+---
 
 = 1.0.6 - 2026-01-08 =
 **Redis Object Cache Compatibility Fix**

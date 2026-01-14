@@ -445,13 +445,15 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			'utm_processing_enabled' => get_option( 'inpipe_utm_processing_enabled', 0 ),
 		);
 
+		// Always include subscription data (needed for expired/cancelled status display)
+		$settings['subscription'] = $this->get_subscription_data();
+
 		// Only include premium features if premium is active.
 		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			// These are premium features, only include if premium is active.
 			$settings['eventTypes']           = $this->get_cached_event_types();
 			$settings['connections']          = $this->get_cached_connections();
 			$settings['loggingEnabled']       = true;
-			$settings['subscription']         = $this->get_subscription_data();
 		} else {
 			// For free version, just provide empty arrays.
 			$settings['eventTypes']     = array();
