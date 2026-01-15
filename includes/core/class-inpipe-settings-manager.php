@@ -246,6 +246,30 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 	}
 
 	/**
+	 * Force refresh settings from database, bypassing cache.
+	 *
+	 * Use this when you suspect the cache may be stale (e.g., after webhooks
+	 * or when critical settings like client_id appear empty).
+	 *
+	 * @since 1.0.8
+	 * @return array Fresh settings from database.
+	 */
+	public function refresh_settings(): array {
+		// Clear the object cache
+		wp_cache_delete( 'core_settings', $this->cache_group );
+
+		// Reset in-memory settings to force reload
+		$this->settings = null;
+
+		// Reload from database (this will also re-cache)
+		$this->load_settings();
+
+		// debug log removed for production
+
+		return $this->settings;
+	}
+
+	/**
 	 * Force API key retrieval from all possible sources
 	 * @since 1.0.0
 	 * @return array Array containing API key from different sources

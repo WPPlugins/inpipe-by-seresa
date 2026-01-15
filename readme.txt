@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,19 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.8 - 2026-01-15 =
+**Redis Stale Cache Recovery**
+
+= NEW FEATURES =
+* Added `refresh_settings()` method to Settings Manager for Redis stale cache recovery
+  - Force-reloads settings from database bypassing object cache
+  - Used by Connections Manager when `client_id` appears empty due to stale Redis cache
+  - Used by Usage Webhook Sender when `subscription_key`/`subscription_status` appear empty
+  - Prevents "Valid client ID not found" error on Redis-enabled servers (e.g., Cloudways)
+  - Ensures usage webhooks are scheduled and sent correctly even with stale cache
+
+---
 
 = 1.0.7 - 2026-01-13 =
 **Auto-Disable Event Tracking for Expired Subscriptions**
