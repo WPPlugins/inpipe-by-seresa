@@ -3,7 +3,7 @@
  * Plugin Name: inPIPE by Seresa
  * Plugin URI: https://seresa.io/wordpress-plugin
  * Description: Captures, stores, and decodes UTM parameters for enhanced results in Google Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer and supports standard and encoded UTM codes.
- * Version: 1.0.8
+ * Version: 1.0.9
  * Requires at least: 6.4
  * Requires PHP: 8.3
  * Tested up to: 6.9
@@ -19,7 +19,7 @@
  * @license GPL-2.0+
  * @link https://seresa.io
  * @since 1.0.0
- * @version 1.0.8
+ * @version 1.0.9
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // STEP 1: DEFINE ALL CONSTANTS FIRST (before any file loading)
 // ====================================================================
 
-define( 'INPIPE_VERSION', '1.0.8' );
+define( 'INPIPE_VERSION', '1.0.9' );
 define( 'INPIPE_DB_VERSION', '1.0.0' );
 define( 'INPIPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'INPIPE_URL', plugin_dir_url( __FILE__ ) );
@@ -48,6 +48,11 @@ define( 'INPIPE_PREMIUM_FILE', 'inpipe-premium/inpipe-premium.php' );
 // Load utils FIRST
 require_once INPIPE_PATH . 'includes/core/utils/inpipe-utils.php';
 require_once INPIPE_PATH . 'includes/core/utils/class-inpipe-logger.php';
+
+// Load Gorilla Food cookie system (server-side cookie for Safari ITP bypass).
+require_once INPIPE_PATH . 'includes/core/cookie/inpipe-gorilla-food-functions.php';
+require_once INPIPE_PATH . 'includes/core/cookie/class-inpipe-gorilla-food-manager.php';
+require_once INPIPE_PATH . 'includes/core/cookie/class-inpipe-gorilla-food-integration.php';
 
 // Core includes - load base handler first
 require_once INPIPE_PATH . 'includes/core/class-inpipe-base-handler.php';
@@ -945,5 +950,15 @@ function inpipe_init() {
 
 // Start the plugin.
 if ( function_exists( 'add_action' ) ) {
-    add_action( 'plugins_loaded', 'inpipe_init' );
+	// Bootstrap Gorilla Food cookie system first (priority 5).
+	add_action(
+		'plugins_loaded',
+		function () {
+			InPipe_Gorilla_Food_Integration::bootstrap();
+		},
+		5
+	);
+
+	// Then initialize main plugin (default priority 10).
+	add_action( 'plugins_loaded', 'inpipe_init' );
 }

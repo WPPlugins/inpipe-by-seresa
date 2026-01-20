@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,58 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.0.9 - 2026-01-20 =
+**Server-Side Cookie for Safari ITP Bypass (gorilla_food)**
+
+= FIXES =
+* Fixed duplicate error message display on subscription activation page
+  - Removed redundant error display from `inPipeBaseInput` `:error` prop
+  - Error now only shows once in the styled red-bordered box
+
+= NEW FEATURES =
+* **Gorilla Food Cookie System**: Implemented server-side cookie system to bypass Safari ITP 7-day JavaScript cookie limitation
+  - Server-side PHP `setcookie()` creates HTTP cookie that Safari treats as first-party
+  - 400-day cookie expiration (maximum browser-allowed duration)
+  - Unique 35-character visitor ID format: `XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX`
+  - Uses 58-character set excluding confusing characters (O, o, l, 0)
+
+* **Visitor Identification**: New `gorilla_food` cookie provides persistent visitor identification
+  - Survives Safari ITP cookie restrictions that limit JavaScript cookies to 7 days
+  - Cookie refreshed on every page load to maintain freshness
+  - Bot detection to skip cookie setting for crawlers
+
+* **dataLayer Integration**: Gorilla food value automatically pushed to dataLayer
+  - `gorilla_food` - The unique visitor identifier
+  - `is_new_user` - Boolean indicating if this is a new visitor (cookie just created)
+  - Available at priority 1 in `wp_head` for all tracking scripts
+
+= NEW FILES =
+* `includes/core/cookie/index.php` - Directory protection
+* `includes/core/cookie/inpipe-gorilla-food-functions.php` - Core generation functions and constants
+* `includes/core/cookie/class-inpipe-gorilla-food-manager.php` - Cookie management class
+* `includes/core/cookie/class-inpipe-gorilla-food-integration.php` - WordPress hooks and dataLayer output
+
+= TECHNICAL =
+* Added `INPIPE_COOKIE_NAME` constant (`gorilla_food`)
+* Added `INPIPE_COOKIE_EXPIRY` constant (400 days)
+* Added `INPIPE_COOKIE_ID_LENGTH` constant (35 characters)
+* Added `inpipe_generate_gorilla_food()` function
+* Added `inpipe_generate_random_string()` function
+* Added `inpipe_validate_gorilla_food()` function
+* Added `InPipe_Gorilla_Food_Manager` class
+* Added `InPipe_Gorilla_Food_Integration` class with static access methods
+* Bootstrap runs at `plugins_loaded` priority 5
+* Cookie set at `init` priority 1 (before headers sent)
+* dataLayer output at `wp_head` priority 1
+
+= PREMIUM INTEGRATION =
+* Premium plugin's tracking.js now reads `gorilla_food` from dataLayer
+* All events include `gorilla_food` and `is_new_user` fields
+* PHP-collected events also include gorilla_food via `InPipe_Gorilla_Food_Integration::get_gorilla_food()`
+* Added `inpipe_premium_build_event()` helper function for building events with gorilla_food
+
+---
 
 = 1.0.8 - 2026-01-15 =
 **Redis Stale Cache Recovery**

@@ -159,7 +159,6 @@
                 type="text"
                 :placeholder="$__('components.subscription.activate.key_placeholder', 'Enter Your Premium Subscription Key')"
                 :disabled="isSubmitting"
-                :error="subscriptionError"
                 class="subscription-input"
               />
               
@@ -181,7 +180,7 @@
                 </div>
               </inPipeBaseButton>
             </div>
-            
+
             <div v-if="subscriptionError" class="subscription-error">
               <inPipeBaseText variant="danger">
                 {{ subscriptionError }}
@@ -878,7 +877,7 @@ const triggerPremiumInstallation = async () => {
   padding: 1rem;
   background-color: #f3f4f6;
   border-radius: 0.5rem;
-  width: fit-content;
+  width: auto;
 }
 
 .saved-message {
