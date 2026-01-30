@@ -145,14 +145,25 @@ class InPipe_Gorilla_Food_Manager {
 	 * Uses PHP setcookie() which sends Set-Cookie HTTP header from server.
 	 * This bypasses Safari ITP 7-day limitation for JavaScript cookies.
 	 *
+	 * IMPORTANT: Only sets cookie for NEW users to avoid polluting page cache.
+	 * Returning users already have the cookie - no need to re-set it.
+	 *
 	 * @since 1.0.9
+	 * @since 1.1.0 Only sets cookie for new users; simplified cookie path.
 	 *
 	 * @return bool True if cookie was set successfully.
 	 */
 	private function set_cookie() {
+		// Only set cookie for new users.
+		// Returning users already have the cookie - re-setting would pollute page cache
+		// with Set-Cookie headers that get cached and served to other visitors.
+		if ( ! $this->is_new_user ) {
+			return false;
+		}
+
 		// Check if headers already sent.
 		if ( headers_sent( $file, $line ) ) {
-			$this->log_error( sprintf( 'Headers already sent in %s:%d', $file, $line ) );
+			inpipe_debug_log( sprintf( '[GorillaFood] Headers already sent in %s:%d', $file, $line ) );
 			return false;
 		}
 
@@ -172,10 +183,10 @@ class InPipe_Gorilla_Food_Manager {
 		// Cookie options for modern browsers.
 		$options = array(
 			'expires'  => $expiry,
-			'path'     => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+			'path'     => '/',
 			'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
 			'secure'   => is_ssl(),
-			'httponly' => false, // Must be readable by JavaScript for dataLayer.
+			'httponly' => true, // JS must read cookie when page is cached.
 			'samesite' => 'Lax', // Allows navigation, blocks CSRF.
 		);
 
@@ -289,18 +300,4 @@ class InPipe_Gorilla_Food_Manager {
 		return false;
 	}
 
-	/**
-	 * Log error message.
-	 *
-	 * @since 1.0.9
-	 *
-	 * @param string $message Error message.
-	 * @return void
-	 */
-	private function log_error( $message ) {
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging.
-			error_log( '[inPIPE GorillaFood] ' . $message );
-		}
-	}
 }

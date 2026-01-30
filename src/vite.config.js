@@ -56,27 +56,30 @@ function createRequiredFilesPlugin() {
           console.log('✅ Copied Vue library');
         }
         
-        // Copy tracking script (if it exists)
-        const trackingSource = path.resolve('./src/tracking/inPipeTracking.js');
-        if (fs.existsSync(trackingSource)) {
-          fs.copyFileSync(trackingSource, 'dist/js/tracking.js');
-          console.log('✅ Copied tracking script');
+        // Copy Gorilla tracking script (if it exists)
+        const gorillaSource = path.resolve('./src/tracking/gorilla.js');
+        if (fs.existsSync(gorillaSource)) {
+          fs.copyFileSync(gorillaSource, 'dist/js/gorilla.js');
+          console.log('✅ Copied Gorilla tracking script');
         } else {
-          // Create a basic tracking script if source doesn't exist
-          const basicTracking = `
-// InPipe Basic Tracking Script
-window.initInPipeTracker = function(apiKey) {
-  console.log('InPipe Tracker initialized with API key:', apiKey ? 'Present' : 'Missing');
+          // Create a basic Gorilla script if source doesn't exist
+          const basicGorilla = `
+// InPipe Gorilla Tracking Script
+window.initGorilla = function(apiKey) {
+  console.log('Gorilla Tracker initialized with API key:', apiKey ? 'Present' : 'Missing');
   // Add your tracking functionality here
 };
 
+// Backwards compatibility
+window.initInPipeTracker = window.initGorilla;
+
 // Auto-initialize if config is available
 if (window.inPipeConfig && window.inPipeConfig.apiKey) {
-  window.initInPipeTracker(window.inPipeConfig.apiKey);
+  window.initGorilla(window.inPipeConfig.apiKey);
 }
 `;
-          fs.writeFileSync('dist/js/tracking.js', basicTracking);
-          console.log('✅ Created basic tracking script');
+          fs.writeFileSync('dist/js/gorilla.js', basicGorilla);
+          console.log('✅ Created basic Gorilla script');
         }
         
         // Copy UTM decoder

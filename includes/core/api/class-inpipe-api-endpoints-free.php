@@ -778,13 +778,15 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 
-			// Update assets version to force cache refresh across all browsers and caching layers
-			update_option( 'inpipe_assets_version', time(), false );
-
-			// Clear WordPress object cache
+			// Clear WordPress object cache BEFORE updating assets version
+			// This ensures the new version is written fresh without interference
 			wp_cache_flush();
 
-			// debug log removed for production
+			// Update assets version to force cache refresh across all browsers and caching layers
+			// Using autoload=true ensures the option is loaded with other autoloaded options
+			// and avoids stale reads from object cache on heavily cached setups
+			$new_assets_version = time();
+			update_option( 'inpipe_assets_version', $new_assets_version, true );
 
 			// Mark installation as complete in subscription data
 			if ( !empty( $subscription ) && is_array( $subscription ) ) {
@@ -1162,6 +1164,48 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	}
 
 	// debug log removed for production
+
+	/**
+	 * Handle gorilla_food cookie request.
+	 *
+	 * This endpoint is called by JS when no gorilla_food cookie exists.
+	 * It sets the server-side cookie (Safari ITP bypass) and returns the value.
+	 * REST API endpoints are not cached by FastCGI, so this always runs PHP.
+	 *
+	 * @since 1.1.0
+	 * @return WP_REST_Response API response with gorilla_food value.
+	 */
+	public function handle_gorilla_food() {
+		// Get or create gorilla_food via the manager.
+		if ( class_exists( 'InPipe_Gorilla_Food_Integration' ) ) {
+			$gorilla_food = InPipe_Gorilla_Food_Integration::get_gorilla_food();
+			$is_new_user  = InPipe_Gorilla_Food_Integration::is_new_user();
+
+			// If no gorilla_food exists yet, initialize the manager to set cookie.
+			if ( ! $gorilla_food ) {
+				$manager = new InPipe_Gorilla_Food_Manager();
+				$manager->init();
+				$gorilla_food = $manager->get_gorilla_food();
+				$is_new_user  = $manager->is_new_user();
+			}
+
+			return $this->create_response(
+				true,
+				array(
+					'gorilla_food' => $gorilla_food,
+					'is_new_user'  => $is_new_user,
+				),
+				null
+			);
+		}
+
+		return $this->create_response(
+			false,
+			null,
+			__( 'Gorilla Food manager not available', 'inpipe-by-seresa' ),
+			500
+		);
+	}
 
 	/**
 	 * Handle settings requests with improved security
@@ -1619,6 +1663,17 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		$routes = array(
 
 			// debug log removed for production
+
+			// Gorilla Food cookie endpoint (public - for cached pages)
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/gorilla-food',
+				'args'      => array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'handle_gorilla_food' ),
+					'permission_callback' => '__return_true',
+				),
+			),
 
 			// Settings endpoints
 			array(

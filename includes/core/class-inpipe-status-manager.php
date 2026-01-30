@@ -701,9 +701,113 @@ final class InPipe_Status_Manager {
 
         // debug log removed for production
 
+        // Also fetch usage data from Subscriber App API
+        // This updates inpipe_usage_data and inpipe_last_webhook
+        self::inpipe_sync_from_subscriber_app();
+
         return true;
     }
     
+    /**
+     * Fetch usage and subscription data from Subscriber App API.
+     *
+     * Called by inpipe_sync_subscription_data to get fresh data from Subscriber App.
+     * Updates inpipe_usage_data option and inpipe_last_webhook timestamp.
+     *
+     * @since 1.1.0
+     * @return bool True if API sync was successful, false otherwise.
+     */
+    private static function inpipe_sync_from_subscriber_app(): bool {
+        global $wpdb;
+
+        // Get subscription key from pluginsettings
+        $table_name = $wpdb->prefix . 'inpipe_pluginsettings';
+        $subscription_key = $wpdb->get_var(
+            "SELECT subscription_key FROM {$table_name}
+             WHERE subscription_key IS NOT NULL AND subscription_key != ''
+             ORDER BY updated_at DESC LIMIT 1"
+        );
+
+        if ( empty( $subscription_key ) ) {
+            // debug log removed for production
+            return false;
+        }
+
+        // Get site URL (normalized domain)
+        $site_url = wp_parse_url( site_url(), PHP_URL_HOST );
+        if ( empty( $site_url ) ) {
+            // debug log removed for production
+            return false;
+        }
+
+        // Generate HMAC signature for Subscriber App API
+        $secret    = $subscription_key . $site_url;
+        $signature = hash_hmac( 'sha256', $subscription_key, $secret );
+
+        // Subscriber App API endpoint
+        $api_url = 'https://sub.seresa.app/premium-subscriber/v1/wordpress/subscription';
+
+        // debug log removed for production
+
+        // Make the API request
+        $response = wp_remote_get( $api_url, array(
+            'timeout' => 30,
+            'headers' => array(
+                'X-WordPress-Signature' => $signature,
+                'X-Site-Url'            => $site_url,
+                'X-Subscription-Key'    => $subscription_key,
+                'Content-Type'          => 'application/json',
+                'Accept'                => 'application/json',
+            ),
+        ) );
+
+        if ( is_wp_error( $response ) ) {
+            // debug log removed for production
+            return false;
+        }
+
+        $status_code = wp_remote_retrieve_response_code( $response );
+        if ( $status_code !== 200 ) {
+            // debug log removed for production
+            return false;
+        }
+
+        $body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+        if ( empty( $body['success'] ) || empty( $body['data'] ) ) {
+            // debug log removed for production
+            return false;
+        }
+
+        $data = $body['data'];
+
+        // Save usage data if present
+        if ( ! empty( $data['usage_data'] ) ) {
+            $usage_data = array(
+                'events_used_this_month'         => $data['usage_data']['events_used_this_month'] ?? 0,
+                'events_allowance'               => $data['usage_data']['events_allowance'] ?? 800000,
+                'events_remaining'               => $data['usage_data']['events_remaining'] ?? 0,
+                'events_overage'                 => $data['usage_data']['events_overage'] ?? 0,
+                'events_purchased_remaining'     => $data['usage_data']['events_purchased_remaining'] ?? 0,
+                'event_packs_purchased_this_cycle' => $data['usage_data']['event_packs_purchased_this_cycle'] ?? 0,
+                'event_pack_size'                => $data['usage_data']['event_pack_size'] ?? 200000,
+                'event_pack_price'               => $data['usage_data']['event_pack_price'] ?? 10,
+                'event_packs_limit'              => $data['usage_data']['event_packs_limit'] ?? 3,
+                'updated_at'                     => current_time( 'mysql', true ),
+            );
+            update_option( 'inpipe_usage_data', $usage_data, false );
+
+            // debug log removed for production
+        }
+
+        // Update last webhook timestamp
+        update_option( 'inpipe_last_webhook', current_time( 'mysql', true ), false );
+
+        // debug log removed for production
+
+        return true;
+    }
+
     /**
      * Check if sync is needed based on time interval.
      *
@@ -742,9 +846,10 @@ final class InPipe_Status_Manager {
         add_action('inpipe_premium_integrated', [self::class, 'on_premium_integrated']); // Phase 6
         add_action('inpipe_premium_files_installed', [self::class, 'on_premium_files_installed']); // Phase 5
         
-        // Schedule periodic sync as fallback
+        // Schedule periodic sync as fallback - aligned to the top of the hour
         if (!wp_next_scheduled('inpipe_sync_subscription_data')) {
-            wp_schedule_event(time(), 'hourly', 'inpipe_sync_subscription_data');
+            $next_hour = strtotime(gmdate('Y-m-d H:00:00', time() + HOUR_IN_SECONDS));
+            wp_schedule_event($next_hour, 'hourly', 'inpipe_sync_subscription_data');
             // debug log removed for production
         }
         add_action('inpipe_sync_subscription_data', [self::class, 'inpipe_sync_subscription_data']);

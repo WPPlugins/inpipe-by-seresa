@@ -610,8 +610,11 @@ const triggerPremiumInstallation = async () => {
         
         // Refresh with slight delay for user feedback
         setTimeout(() => {
-          // Reload page - new assets version will force browser to load updated files
-          window.location.reload();
+          // Use cache-busting URL to force browser to fetch fresh HTML with new asset URLs
+          // This ensures premium CSS/JS loads correctly without requiring manual hard refresh
+          const url = new URL(window.location.href);
+          url.searchParams.set('_inpipe_refresh', Date.now());
+          window.location.href = url.toString();
         }, 2000);
         
       } else {
@@ -658,8 +661,10 @@ const triggerPremiumInstallation = async () => {
         // DEBUG_END
         // Optionally add a specific toast message for this scenario before reload
         setTimeout(() => {
-            // Reload page to check if installation completed on server
-            window.location.reload();
+            // Use cache-busting URL to check if installation completed on server
+            const url = new URL(window.location.href);
+            url.searchParams.set('_inpipe_refresh', Date.now());
+            window.location.href = url.toString();
         }, 3000);
     }
     

@@ -3,7 +3,7 @@
  * Plugin Name: inPIPE by Seresa
  * Plugin URI: https://seresa.io/wordpress-plugin
  * Description: Captures, stores, and decodes UTM parameters for enhanced results in Google Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer and supports standard and encoded UTM codes.
- * Version: 1.0.9
+ * Version: 1.1.0
  * Requires at least: 6.4
  * Requires PHP: 8.3
  * Tested up to: 6.9
@@ -19,7 +19,7 @@
  * @license GPL-2.0+
  * @link https://seresa.io
  * @since 1.0.0
- * @version 1.0.9
+ * @version 1.1.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // STEP 1: DEFINE ALL CONSTANTS FIRST (before any file loading)
 // ====================================================================
 
-define( 'INPIPE_VERSION', '1.0.9' );
+define( 'INPIPE_VERSION', '1.1.0' );
 define( 'INPIPE_DB_VERSION', '1.0.0' );
 define( 'INPIPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'INPIPE_URL', plugin_dir_url( __FILE__ ) );
@@ -789,10 +789,10 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 			// Prioritize the most reliable method.
 			$api_key = $api_key_methods['get_option'] ?? $api_key_methods['database_direct'];
 
-			// Enqueue main tracking script.
+			// Enqueue main tracking script (Gorilla).
 			wp_enqueue_script(
-				'inpipe-tracking',
-				path_join( INPIPE_URL, 'dist/js/tracking.js' ),
+				'inpipe-gorilla',
+				path_join( INPIPE_URL, 'dist/js/gorilla.js' ),
 				array(),
 				INPIPE_VERSION,
 				true
@@ -804,7 +804,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 
 			// Enhanced frontend tracking configuration.
 			wp_localize_script(
-				'inpipe-tracking',
+				'inpipe-gorilla',
 				'inPipeConfig',
 				array(
 					'apiUrl'           => rest_url(),
@@ -825,7 +825,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 				'Frontend assets enqueued successfully',
 				array(
 					'version'         => INPIPE_VERSION,
-					'tracking_url'    => path_join( INPIPE_URL, 'dist/js/tracking.js' ),
+					'gorilla_url'     => path_join( INPIPE_URL, 'dist/js/gorilla.js' ),
 					'api_key_present' => ! empty( $api_key ),
 				)
 			);

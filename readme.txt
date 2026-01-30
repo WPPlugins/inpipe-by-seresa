@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,50 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.1.0 - 2026-01-29 =
+**Gorilla Food REST API Endpoint, Cache-Busting & Hourly Usage Sync**
+
+= NEW FEATURES =
+* **Hourly Usage Data Sync**: `inpipe_sync_subscription_data` now fetches fresh usage data from Subscriber App API
+  - Automatically updates `inpipe_usage_data` option with events_used_this_month, allowance, etc.
+  - Updates `inpipe_last_webhook` timestamp so "Synced at" reflects actual sync time
+  - No longer relies solely on Stripe webhook push - now actively pulls data hourly
+* **Gorilla Food REST API Endpoint**: Added `/wp-json/inpipe/v1/gorilla-food` endpoint for Safari ITP bypass on cached pages
+  - Called by JavaScript when no `gorilla_food` cookie exists
+  - Sets server-side cookie via PHP (bypasses Safari 7-day ITP limitation)
+  - REST API endpoints bypass FastCGI page cache, ensuring PHP always executes
+  - Returns `gorilla_food` visitor ID and `is_new_user` boolean
+
+= IMPROVEMENTS =
+* **Gorilla Food Cookie Optimization**: Cookie now only set for new users
+  - Prevents polluting page cache with Set-Cookie headers
+  - Returning users already have the cookie - no need to re-set
+  - Improves cache efficiency on high-traffic sites
+
+* **Cache-Busting Page Reload**: Improved page refresh after premium installation
+  - Replaced `window.location.reload()` with cache-busting URL approach
+  - Adds `_inpipe_refresh` timestamp parameter to force fresh HTML
+  - Ensures premium CSS/JS loads correctly without manual hard refresh
+  - Applied to both successful installation and timeout recovery flows
+
+* **Renamed Frontend Tracking Script**: Renamed tracking script to "Gorilla" for consistency
+  - Script handle changed from `inpipe-tracking` to `inpipe-gorilla`
+  - Script file renamed from `tracking.js` to `gorilla.js`
+  - Backwards-compatible: `window.initInPipeTracker` aliased to `window.initGorilla`
+
+= TECHNICAL =
+* Added `handle_gorilla_food()` method to `InPipe_API_Endpoints_Free` class
+* Registered new public REST route `/inpipe/v1/gorilla-food` with `__return_true` permission
+* Updated `set_cookie()` in `InPipe_Gorilla_Food_Manager` to skip returning users
+* Simplified cookie path to `/` for broader compatibility
+* Changed error logging to use `inpipe_debug_log()` helper
+* Removed redundant `log_error()` private method from Gorilla Food Manager
+* Updated `inPipeSubscriptionComponent.vue` reload logic with URL cache-busting
+* Renamed `wp_enqueue_script` handle from `inpipe-tracking` to `inpipe-gorilla`
+* Updated `wp_localize_script` to use new `inpipe-gorilla` handle
+
+---
 
 = 1.0.9 - 2026-01-20 =
 **Server-Side Cookie for Safari ITP Bypass (gorilla_food)**
