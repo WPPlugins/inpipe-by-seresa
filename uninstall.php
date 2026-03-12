@@ -98,9 +98,8 @@ $db_helper_file = INPIPE_PATH . 'includes/core/class-inpipe-db-helper.php';
 if ( file_exists( $db_helper_file ) ) {
     require_once $db_helper_file;
     // debug log removed for production
-} else {
-    // debug log removed for production
 }
+// debug log removed for production
 
 /**
  * InPipe Smart Uninstaller - Complete cleanup of ALL plugin data
@@ -287,11 +286,10 @@ class InPipe_Smart_Uninstaller {
 					// Verify it's writable before adding to cleanup list
 					if ( $wp_filesystem->is_writable( $full_path ) ) {
 						$directories[] = $full_path;
-						
-						// debug log removed for production
-					} else {
+
 						// debug log removed for production
 					}
+					// debug log removed for production
 				}
 			}
 		}
@@ -328,10 +326,10 @@ class InPipe_Smart_Uninstaller {
 				// debug log removed for production
 			} catch ( Exception $e ) {
 				// debug log removed for production
+				unset( $e );
 			}
-		} else {
-			// debug log removed for production
 		}
+		// debug log removed for production
 		
 		// Simple: Find ALL tables with 'inpipe_' prefix and drop them
 		global $wpdb;
@@ -509,9 +507,7 @@ class InPipe_Smart_Uninstaller {
 				)
 			);
 			
-			if ( false === $result ) {
-				// debug log removed for production
-			} else {
+			if ( false !== $result ) {
 				$total_cleaned += $result;
 				// debug log removed for production
 			}
@@ -557,13 +553,8 @@ class InPipe_Smart_Uninstaller {
 			if ( delete_option( $option ) ) {
 				$removed_count++;
 				// debug log removed for production
-			} else {
-				// Only log as warning if option actually existed
-				$existing_value = get_option( $option, '__NOT_FOUND__' );
-				if ( '__NOT_FOUND__' !== $existing_value ) {
-					// debug log removed for production
-				}
 			}
+			// debug log removed for production
 		}
 		
 		// debug log removed for production
@@ -637,12 +628,10 @@ class InPipe_Smart_Uninstaller {
 				if ( false !== $cleared ) {
 					$cleared_count++;
 					// debug log removed for production
-				} else {
-					// debug log removed for production
 				}
-			} else {
 				// debug log removed for production
 			}
+			// debug log removed for production
 		}
 		
 		// debug log removed for production
@@ -662,9 +651,8 @@ class InPipe_Smart_Uninstaller {
 			if ( $this->recursive_rmdir( $dir ) ) {
 				$directories_removed++;
 				// debug log removed for production
-			} else {
-				// debug log removed for production
 			}
+			// debug log removed for production
 		}
 		
 		// debug log removed for production
@@ -722,30 +710,23 @@ class InPipe_Smart_Uninstaller {
 			
 			foreach ( $files as $file ) {
 				$path = trailingslashit( $dir ) . $file['name'];
-				
+
 				if ( 'd' === $file['type'] ) {
 					// debug log removed for production
-					
-					// It's a directory, recursively remove it using WordPress filesystem API
-					if ( ! $this->recursive_rmdir( $path ) ) {
-						// debug log removed for production
-						// Continue processing other files rather than failing completely
-					}
+
+					// It's a directory, recursively remove it using WordPress filesystem API.
+					// Continue processing other files rather than failing completely.
+					$this->recursive_rmdir( $path );
 				} else {
 					// debug log removed for production
-					
-					// It's a file, delete it using WordPress filesystem API
-					if ( ! $wp_filesystem->delete( $path, false, 'f' ) ) {
-						// debug log removed for production
-						// Continue processing other files rather than failing completely
-					} else {
-						// debug log removed for production
-					}
+
+					// It's a file, delete it using WordPress filesystem API.
+					// Continue processing other files rather than failing completely.
+					$wp_filesystem->delete( $path, false, 'f' );
 				}
 			}
-		} else {
-			// debug log removed for production
 		}
+		// debug log removed for production
 		
 		// Finally remove the now-empty directory using WordPress filesystem API
 		// debug log removed for production

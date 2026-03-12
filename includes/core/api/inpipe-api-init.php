@@ -123,9 +123,8 @@ function inpipe_init_api_endpoints() {
 				add_action( 'rest_api_init', array( $premium_instance, 'register_routes' ) );
 
 				// debug log removed for production
-			} else {
-				// debug log removed for production
 			}
+			// debug log removed for production
 		}
 
 		// Register free routes

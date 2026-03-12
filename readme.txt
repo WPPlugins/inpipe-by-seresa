@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 6.9
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,112 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 1.1.1 - 2026-02-12 =
+**UTM Import, Dropdown Options Management, Edit UX Overhaul, Validation & Security Enhancements**
+
+= NEW FEATURES =
+* **Quick Import UTM**: Paste any URL containing UTM parameters and auto-fill the form
+  - Supports full URLs, query-only strings, bare parameters, and URLs without protocol
+  - Six-step validation chain: empty check, 512-char length cap, multiple URL detection, dangerous protocol blocking, URL parsing with fallbacks, and UTM parameter extraction
+  - Extracts standard UTM parameters (source, medium, campaign, term, content, id)
+  - Now also picks up all non-standard query parameters as custom parameters (up to 3), not just `utm_*` prefixed ones
+  - Domain validation: rejects URLs that don't match the site domain
+  - Warning toast when custom parameters exceed the limit, showing how many were skipped
+  - Landing path extracted from URL and auto-confirmed
+  - Import UTM button in card header next to Reset All
+
+* **UTM Dropdown Options Management**: Custom dropdown values for all six UTM parameter fields
+  - New `inpipe_utm_options` database table with seeded defaults and user-added values
+  - Add custom values inline via dropdown input (auto-saved to server immediately)
+  - Delete any option (including defaults) via delete icon in dropdown
+  - Options loaded from server on mount via `InPipe_UTM_Options_Manager` with 24-hour object caching
+  - Toast feedback on add ("{value} added") and delete ("{value} removed")
+
+* **Landing Page Path Confirmation**: Confirm-before-edit workflow for the landing page path
+  - Three-state field: editable input with checkmark → confirmed display → live query preview
+  - Five-layer path validation: query characters (`?#&=`), UTM parameter patterns, character allowlist, path traversal/dot abuse, consecutive slashes
+  - UTM params lock overlay when path is typed but not confirmed (prevents editing UTM fields until path is confirmed)
+  - Users can skip the path entirely and go straight to UTM params
+
+* **Live UTM Query Preview**: Real-time preview of the URL being built inside the landing page field
+  - Shows `page/subpage?utm_source=google&utm_medium=cpc&custom_key=value` as params are selected
+  - Replaces the editable input once any UTM parameter has a value
+
+= UTM EDIT UX OVERHAUL =
+* **Editing State Indicator**: Blue banner below card header when editing a stored UTM
+  - Shows pencil icon, "Editing UTM:" label, and the UTM ID in a monospace badge
+  - Cancel button to exit edit mode and clear the form
+* **Save Button Context**: Button changes from "Save UTM" to "Update UTM" with pencil icon when editing
+* **Active UTM Highlight**: Stored UTM item being edited gets a blue border and tint
+* **Saved UTM Highlight**: Newly saved or updated UTM gets a primary-color highlight with 3-second fade-out animation, auto-scrolls into view
+* **Auto-Copy on Save**: Coded URL is automatically copied to clipboard after saving
+  - Toast message: "UTM saved — coded URL copied to clipboard!"
+  - Graceful fallback if clipboard access is denied
+* **Param Value Indicators**: UTM parameter cards show primary-color border when they have a value
+* **Scroll Behavior**: Edit and import scroll to the top of the UTM Parameters card; save scrolls to the highlighted stored UTM
+
+= EDIT BUG FIXES =
+* **Fixed hasUnsavedChanges**: Now compares against a snapshot of the loaded UTM values instead of static empty defaults
+* **Fixed Coded URL Regeneration**: Editing a UTM no longer generates a new random coded URL value on every keystroke — preserves the original coded URL so shared links aren't broken
+* **Fixed Watcher During Edit Load**: Added `isLoadingEdit` guard to prevent the deep watcher from firing multiple times while populating the form during edit
+* **Fixed Custom Params Shallow Copy**: Edit now deep-copies custom parameters to prevent mutation of stored UTM data
+
+= SECURITY ENHANCEMENTS =
+* **Allowlist-Based Sanitization**: Replaced blocklist `sanitizeUtmValue()` with normalize-and-allowlist approach
+  - NFKC normalization collapses fullwidth characters (e.g., `ｇｏｏｇｌｅ` → `google`)
+  - Strips zero-width characters, directional overrides, and BOM marks
+  - Allowlist filter: only `a-z`, `0-9`, `_`, `-`, `.`, space survive
+  - Blocks emoji, non-standard whitespace, control characters, and all non-Latin input
+
+* **Strict Custom Key Sanitization**: New `sanitizeCustomKey()` function for custom parameter keys
+  - Only `a-z`, `0-9`, `_`, `-` allowed (no spaces or periods)
+
+* **Custom Parameter Input Validation**: Blur-based validation for custom parameter keys and values
+  - Key validation: rejects invalid characters, standard UTM name collisions, `utm_` prefix, and duplicate keys
+  - Value validation: rejects query-breaking and injection characters
+  - Immediate feedback via warning toasts — invalid input is rejected and field is cleared on blur
+  - Uppercase input silently normalized to lowercase on blur (e.g., `TEST` → `test`)
+  - Save-time sanitization via `sanitizeCustomKey()` / `sanitizeUtmValue()` as final safety net
+
+* **Dropdown Value Sanitization**: `handleAddFromDropdown()` sanitizes via allowlist before setting v-model
+  - Strict equality check rejects any input altered by sanitization (e.g., `<script>alert(1)</script>` → rejected)
+  - Dirty value guard in watcher silently clears pre-existing dirty options on selection
+
+* **Landing Page Path Hardening**: Five-layer validation for the landing page path
+  - Layer 3: Character allowlist — only `a-z`, `0-9`, `-`, `_`, `.`, `/` allowed (rejects commas, spaces, special chars)
+  - Layer 4: Path traversal protection — blocks `../`, `./`, leading/trailing dots, `/. ` patterns
+  - Layer 5: Malformed path detection — blocks consecutive slashes (`//`)
+
+* **Import Domain Validation**: Imported URLs are validated against the site domain — mismatched domains are rejected with a clear error message
+
+= IMPROVEMENTS =
+* **inPipeBaseSelect Component**: Complete rebuild with custom dropdown mode
+  - Custom dropdown with deletable options, inline custom value input, keyboard navigation
+  - ARIA combobox/listbox roles for accessibility
+  - Click-outside close, escape key handling, arrow key navigation with highlighted index
+  - Falls back to native `<select>` when `deletableOptions` is not provided
+
+* **Coded URL Landing Path**: Both full URL and coded URL now include the landing page path
+* **Placeholder Update**: Landing page placeholder changed to `page/subpage`
+* **Emoji to Lucide Icons**: Replaced all emoji icons in UTM Coder with Lucide icon components (Download, RefreshCcw, Pencil, Trash2, Save, Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket)
+* **Stored UTMs Spacing Fix**: Fixed `space-y` (Tailwind-only utility) not working in plain CSS — replaced with flexbox gap for proper spacing between stored UTM items and URL rows
+
+= NEW FILES =
+* `includes/core/class-inpipe-utm-options-manager.php` — UTM dropdown options CRUD with WordPress object caching
+
+= TECHNICAL =
+* Bumped `INPIPE_DB_VERSION` from `1.0.0` to `1.1.0` to trigger database upgrade for users updating from v1.1.0 — ensures `inpipe_utm_options` table is created via `dbDelta`
+* Added `inpipe_utm_options` table: `id`, `field_name`, `option_value`, `is_default`, `created_at`, `updated_at` with unique index on `(field_name, option_value)`
+* Added `inpipe_seed_utm_options()` function in `install.php` with INSERT IGNORE for idempotent re-activation
+* Added 3 new REST API endpoints: `inpipe-utm-options-fetch`, `inpipe-utm-options-save`, `inpipe-utm-options-delete`
+* Added `handle_utm_options_fetch()`, `handle_utm_options_save()`, `handle_utm_options_delete()` to `InPipe_API_Endpoints_Free`
+* Added `UTM_OPTIONS_FETCH`, `UTM_OPTIONS_SAVE`, `UTM_OPTIONS_DELETE` to frontend `API_ENDPOINTS`
+* Removed Gorilla tracking script from free build in `vite.config.js` (premium-only)
+* Table added to `inpipe_cleanup_tables()` for proper uninstall cleanup
+* Added `editSnapshot`, `editingCodedValue`, `isLoadingEdit`, `highlightedUtmId`, `utmParamsCard` reactive refs to UTM Coder component
+
+---
 
 = 1.1.0 - 2026-01-29 =
 **Gorilla Food REST API Endpoint, Cache-Busting & Hourly Usage Sync**

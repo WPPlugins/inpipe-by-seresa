@@ -1306,7 +1306,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 					'default'  => false,
 				),
 			);
-			
+
 			$validated_params = $this->extract_validated_params( $request, $param_configs );
 			if ( is_wp_error( $validated_params ) ) {
 				return $validated_params;
@@ -1316,7 +1316,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 
 			// Use YOUR existing Settings Manager - it handles database, memory, and cache!
 			$this->settings_manager->update_setting(
-				'utm_processing_enabled', 
+				'utm_processing_enabled',
 				$validated_params['utm_processing_enabled']
 			);
 
@@ -1457,6 +1457,166 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				false,
 				null,
 				__( 'Failed to delete UTM code: ', 'inpipe-by-seresa' ) . $e->getMessage(),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM options fetch request
+	 *
+	 * Retrieves all UTM dropdown options from cache/database.
+	 * Uses 24-hour caching for optimal performance.
+	 *
+	 * @since 1.1.1
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object with options
+	 */
+	public function handle_utm_options_fetch( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+
+		try {
+			require_once plugin_dir_path( INPIPE_FILE ) . 'includes/core/class-inpipe-utm-options-manager.php';
+
+			$options = InPipe_UTM_Options_Manager::get_options();
+
+			return $this->create_response(
+				true,
+				array( 'options' => $options ),
+				__( 'UTM options retrieved successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM options fetch error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to fetch UTM options', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM options save request
+	 *
+	 * Adds a new option to database and invalidates cache.
+	 * Validates field name and prevents duplicates.
+	 *
+	 * @since 1.1.1
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object
+	 */
+	public function handle_utm_options_save( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+
+		try {
+			$params = $request->get_json_params();
+
+			if ( empty( $params['field'] ) || empty( $params['value'] ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Field name and value are required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			require_once plugin_dir_path( INPIPE_FILE ) . 'includes/core/class-inpipe-utm-options-manager.php';
+
+			$result = InPipe_UTM_Options_Manager::add_option(
+				sanitize_text_field( $params['field'] ),
+				sanitize_text_field( $params['value'] )
+			);
+
+			if ( is_wp_error( $result ) ) {
+				return $this->create_response(
+					false,
+					null,
+					$result->get_error_message(),
+					400
+				);
+			}
+
+			return $this->create_response(
+				true,
+				array( 'options' => InPipe_UTM_Options_Manager::get_options() ),
+				__( 'UTM option saved successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM options save error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to save UTM option', 'inpipe-by-seresa' ),
+				500
+			);
+		}
+	}
+
+	/**
+	 * Handle UTM options delete request
+	 *
+	 * Removes an option from database and invalidates cache.
+	 * Any option can be deleted (including seeded defaults).
+	 *
+	 * @since 1.1.1
+	 * @param WP_REST_Request $request The request object.
+	 * @return WP_REST_Response Response object
+	 */
+	public function handle_utm_options_delete( WP_REST_Request $request ) {
+		$validation = $this->validate_admin_request( $request );
+		if ( $validation !== true ) {
+			return $validation;
+		}
+
+		try {
+			$params = $request->get_json_params();
+
+			if ( empty( $params['field'] ) || empty( $params['value'] ) ) {
+				return $this->create_response(
+					false,
+					null,
+					__( 'Field name and value are required', 'inpipe-by-seresa' ),
+					400
+				);
+			}
+
+			require_once plugin_dir_path( INPIPE_FILE ) . 'includes/core/class-inpipe-utm-options-manager.php';
+
+			$result = InPipe_UTM_Options_Manager::delete_option(
+				sanitize_text_field( $params['field'] ),
+				sanitize_text_field( $params['value'] )
+			);
+
+			if ( is_wp_error( $result ) ) {
+				return $this->create_response(
+					false,
+					null,
+					$result->get_error_message(),
+					400
+				);
+			}
+
+			return $this->create_response(
+				true,
+				array( 'options' => InPipe_UTM_Options_Manager::get_options() ),
+				__( 'UTM option deleted successfully', 'inpipe-by-seresa' ),
+				200
+			);
+		} catch ( Exception $e ) {
+			inpipe_debug_log( 'UTM options delete error: ' . $e->getMessage() );
+			return $this->create_response(
+				false,
+				null,
+				__( 'Failed to delete UTM option', 'inpipe-by-seresa' ),
 				500
 			);
 		}
@@ -1714,6 +1874,35 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
 				),
 			),
+			// UTM Options Management endpoints - added in 1.1.1
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-options-fetch',
+				'args'      => array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'handle_utm_options_fetch' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-options-save',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_utm_options_save' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+			array(
+				'namespace' => 'inpipe/v1',
+				'route'     => '/inpipe-utm-options-delete',
+				'args'      => array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'handle_utm_options_delete' ),
+					'permission_callback' => array( $this, 'check_admin_with_nonce' ),
+				),
+			),
+
 			array(
 				'namespace' => 'inpipe/v1',
 				'route'     => '/inpipe-decode-utm-code',

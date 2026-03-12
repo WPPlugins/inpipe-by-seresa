@@ -429,9 +429,8 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 				);
 			}
 			// debug log removed for production
-		} else {
-			// debug log removed for production
 		}
+		// debug log removed for production
 	
 		// Check filesystem availability
 		if ( ! $this->filesystem ) {
@@ -645,12 +644,10 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 					if ( $delete_result ) {
 						$removed_count++;
 						// debug log removed for production
-					} else {
-						// debug log removed for production
 					}
-				} else {
 					// debug log removed for production
 				}
+				// debug log removed for production
 			}
 		}
 
@@ -713,9 +710,8 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 				$subdir_normalized = wp_normalize_path( $subdir_path );
 				if ( false !== strpos( $subdir_normalized, $plugin_includes ) ) {
 					$this->remove_empty_directories( $subdir_path, $depth + 1 );
-				} else {
-					// debug log removed for production
 				}
+				// debug log removed for production
 			}
 		}
 
@@ -732,9 +728,8 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 			$removed = $this->filesystem->rmdir( $dir );
 			
 			// debug log removed for production
-		} else {
-			// debug log removed for production
 		}
+		// debug log removed for production
 	}
 
 	/**
@@ -920,12 +915,10 @@ class InPipe_Backup_Manager extends InPipe_Base_Handler {
 					if ( $this->filesystem->rmdir( $backup['location'], true ) ) {
 						++$num_removed;
 						// debug log removed for production
-					} else {
-						// debug log removed for production
 					}
-				} else {
 					// debug log removed for production
 				}
+				// debug log removed for production
 			}
 		} 
 		// debug log removed for production

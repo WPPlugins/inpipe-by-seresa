@@ -328,9 +328,8 @@ final class InPipe_Status_Manager {
                 $is_valid = true;
 
                 // debug log removed for production
-            } else {
-                // debug log removed for production
             }
+            // debug log removed for production
         } catch (Exception $e) {
             // Fallback to install.php defaults if query fails (missing columns)
             // debug log removed for production
@@ -986,9 +985,8 @@ final class InPipe_Status_Manager {
             self::inpipe_sync_subscription_data();
             
             // debug log removed for production
-        } else {
-            // debug log removed for production
         }
+        // debug log removed for production
     }
     
     /**

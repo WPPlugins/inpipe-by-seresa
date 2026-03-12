@@ -24,6 +24,11 @@ export const API_ENDPOINTS = {
     UTM_SAVE: 'inpipe-utm-save',
     UTM_DELETE: 'inpipe-utm-delete',
     UTM_DECODE: 'inpipe-utm-decode',
+
+    // UTM Options Management endpoints - added in 1.1.1
+    UTM_OPTIONS_FETCH: 'inpipe-utm-options-fetch',
+    UTM_OPTIONS_SAVE: 'inpipe-utm-options-save',
+    UTM_OPTIONS_DELETE: 'inpipe-utm-options-delete',
     
     // Subscription endpoints
     SUBSCRIPTION_STATUS: 'inpipe-subscription-status',

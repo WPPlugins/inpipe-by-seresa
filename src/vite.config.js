@@ -56,32 +56,8 @@ function createRequiredFilesPlugin() {
           console.log('✅ Copied Vue library');
         }
         
-        // Copy Gorilla tracking script (if it exists)
-        const gorillaSource = path.resolve('./src/tracking/gorilla.js');
-        if (fs.existsSync(gorillaSource)) {
-          fs.copyFileSync(gorillaSource, 'dist/js/gorilla.js');
-          console.log('✅ Copied Gorilla tracking script');
-        } else {
-          // Create a basic Gorilla script if source doesn't exist
-          const basicGorilla = `
-// InPipe Gorilla Tracking Script
-window.initGorilla = function(apiKey) {
-  console.log('Gorilla Tracker initialized with API key:', apiKey ? 'Present' : 'Missing');
-  // Add your tracking functionality here
-};
+        // NOTE: Gorilla tracking script is premium-only (not included in free builds)
 
-// Backwards compatibility
-window.initInPipeTracker = window.initGorilla;
-
-// Auto-initialize if config is available
-if (window.inPipeConfig && window.inPipeConfig.apiKey) {
-  window.initGorilla(window.inPipeConfig.apiKey);
-}
-`;
-          fs.writeFileSync('dist/js/gorilla.js', basicGorilla);
-          console.log('✅ Created basic Gorilla script');
-        }
-        
         // Copy UTM decoder
         const utmDecoderSource = path.resolve('./src/utils/inPipeUtmDecoder.js');
         if (fs.existsSync(utmDecoderSource)) {

@@ -265,6 +265,17 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			}
 		}
 
+		// Extract landing page path from full_url for redirect
+		if ( ! empty( $result['full_url'] ) ) {
+			$full_url = $result['full_url'];
+			$parsed_url = wp_parse_url( $full_url );
+
+			// Get path from full URL (e.g., "/blog/data-trees" from "https://example.com/blog/data-trees?utm_source=...")
+			if ( ! empty( $parsed_url['path'] ) ) {
+				$utm_params['landing_path'] = $parsed_url['path'];
+			}
+		}
+
 		// debug log removed for production
 
 		return $utm_params;

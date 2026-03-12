@@ -499,9 +499,8 @@ class InPipe_DB_Helper {
         $orderby_col = 'created_at'; // Default fallback
         if ( ! empty( $args['orderby'] ) && self::inpipe_is_column_allowed( $table_name, $args['orderby'] ) ) {
             $orderby_col = $args['orderby'];
-        } else {
-            // debug log removed for production
         }
+        // debug log removed for production
 
         // Validate order direction
         $order_dir = in_array( strtoupper( $args['order'] ), $allowed_orders, true ) 

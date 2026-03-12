@@ -203,9 +203,8 @@ class InPipe_Subscription_Manager {
                     if ( isset( $verification_data['details'] ) && is_array( $verification_data['details'] ) ) {
                         $details_info = $verification_data['details'];
                         // debug log removed for production
-                    } else {
-                        // debug log removed for production
                     }
+                    // debug log removed for production
 
                     // Extract subscription_type from plan_name (e.g., "Trial", "Entry", "Premium", "Professional", "Enterprise").
                     $subscription_type = 'free'; // default

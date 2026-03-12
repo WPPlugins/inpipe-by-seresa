@@ -56,97 +56,8 @@
         </div>
       </inPipeBaseCard>
 
-      <!-- URL Display Card -->
-      <inPipeBaseCard class="mt-6">
-        <div class="url-display-header">
-          <div>
-            <inPipeBaseText variant="title" tag="h2">
-              {{ $__("components.utm_coder.url_section.title", "Generated URLs") }}
-            </inPipeBaseText>
-            <inPipeBaseText variant="description">
-              {{ $__("components.utm_coder.url_section.description", "View and copy your generated tracking URLs") }}
-            </inPipeBaseText>
-          </div>
-          <inPipeBaseButton
-              v-if="generatedUrl"
-              variant="primary"
-              @click="handleSaveUTM"
-              :disabled="!hasUnsavedChanges || isSaving"
-              class="save-utm-button"
-            >
-            <div class="button-content">
-              <span class="button-icon">{{ isSaving ? '⏳' : '💾' }}</span>
-              <span>
-                {{ isSaving 
-                  ? $__("components.utm_coder.url_section.saving_button", "Saving...") 
-                  : $__("components.utm_coder.url_section.save_button", "Save UTM") 
-                }}
-              </span>
-            </div>
-          </inPipeBaseButton>
-        </div>
-
-        <!-- Saved Message -->
-        <div v-if="savedMessage" class="saved-message">
-          <inPipeBaseText variant="success" class="flex-row">
-            <span class="success-icon">✅</span>
-            {{ $__("components.utm_coder.url_section.save_success", "UTM URL Saved Successfully!") }}
-          </inPipeBaseText>
-        </div>
-
-        <div class="urls-container">
-          <!-- Generated URL -->
-          <div class="url-section">
-            <div class="url-header">
-              <h3 class="url-title">
-                {{ $__("components.utm_coder.url_section.generated_url", "Generated URL") }}
-              </h3>
-              <inPipeBaseButton
-                variant="slate"
-                size="small"
-                @click="handleCopy('generated', generatedUrl)"
-                :disabled="!generatedUrl"
-                class="copy-button"
-              >
-                <div class="button-content">
-                  <span class="button-icon">{{ copied.generated ? '✅' : '📋' }}</span>
-                  <span>{{ copied.generated ? $__("common.copied", "Copied!") : $__("common.copy", "Copy") }}</span>
-                </div>
-              </inPipeBaseButton>
-            </div>
-            <div class="url-content">
-              {{ generatedUrl || $__("components.utm_coder.url_section.empty_url", "Add UTM parameters to generate a URL") }}
-            </div>
-          </div>
-
-          <!-- Coded URL -->
-          <div class="url-section">
-            <div class="url-header">
-              <h3 class="url-title">
-                {{ $__("components.utm_coder.url_section.coded_url", "Coded UTM URL") }}
-              </h3>
-              <inPipeBaseButton
-                variant="slate"
-                size="small"
-                @click="handleCopy('coded', codedUrl)"
-                :disabled="!codedUrl"
-                class="copy-button"
-              >
-                <div class="button-content">
-                  <span class="button-icon">{{ copied.coded ? '✅' : '📋' }}</span>
-                  <span>{{ copied.coded ? $__("common.copied", "Copied!") : $__("common.copy", "Copy") }}</span>
-                </div>
-              </inPipeBaseButton>
-            </div>
-            <div class="url-content">
-              {{ codedUrl || $__("components.utm_coder.url_section.empty_coded_url", "Add UTM parameters to generate a coded URL") }}
-            </div>
-          </div>
-        </div>
-      </inPipeBaseCard>
-
       <!-- UTM Parameters Card -->
-      <inPipeBaseCard class="mt-6">
+      <inPipeBaseCard ref="utmParamsCard" class="mt-6">
         <div class="card-header">
           <div>
             <inPipeBaseText variant="title" tag="h2">
@@ -156,86 +67,122 @@
               {{ $__("components.utm_coder.params_section.description", "Configure your UTM tracking parameters") }}
             </inPipeBaseText>
           </div>
+          <div class="header-actions">
+            <inPipeBaseButton
+              variant="slate"
+              size="small"
+              @click="showImportModal = true"
+            >
+              <div class="button-content">
+                <Download class="button-icon" />
+                <span>{{ $__("components.utm_coder.params_section.import_utm", "Import UTM") }}</span>
+              </div>
+            </inPipeBaseButton>
+            <inPipeBaseButton
+              variant="ghost"
+              size="small"
+              @click="clearAllParams"
+              class="reset-button"
+            >
+              <div class="button-content">
+                <RefreshCcw class="button-icon" />
+                <span>{{ $__("components.utm_coder.params_section.reset_all", "Reset All") }}</span>
+              </div>
+            </inPipeBaseButton>
+          </div>
+        </div>
+
+        <!-- Editing indicator banner -->
+        <div v-if="editingUtmId" class="editing-banner">
+          <div class="editing-banner-content">
+            <Pencil class="editing-banner-icon" />
+            <span>{{ $__("components.utm_coder.params_section.editing_label", "Editing UTM:") }} <code class="editing-banner-id">{{ editingUtmId }}</code></span>
+          </div>
           <inPipeBaseButton
             variant="ghost"
             size="small"
             @click="clearAllParams"
-            class="reset-button"
+            class="editing-banner-cancel"
           >
-            <div class="button-content">
-              <span class="button-icon">🔄</span>
-              <span>{{ $__("components.utm_coder.params_section.reset_all", "Reset All") }}</span>
-            </div>
+            {{ $__("components.utm_coder.params_section.cancel_edit", "Cancel") }}
           </inPipeBaseButton>
         </div>
 
-        <div class="utm-params">
+        <!-- Landing Page Path + Live UTM Query Preview -->
+        <div class="landing-path-group">
+          <inPipeBaseText class="param-label">{{ $__("components.utm_coder.params_section.landing_page", "Landing Page") }}</inPipeBaseText>
           <div
-            v-for="(value, key) in utmParams"
-            :key="key"
-            class="param-group"
+            class="landing-path-input"
+            :class="{
+              'has-preview': hasUtmParams,
+              'is-confirmed': landingPathConfirmed && !hasUtmParams,
+              'has-warning': landingPathWarning
+            }"
+            @click="(landingPathConfirmed || hasUtmParams) && toast.info($__('components.utm_coder.params_section.landing_locked', 'Reset All to edit the landing page path.'))"
           >
-            <div class="param-header">
-              <inPipeBaseText class="param-label">utm_{{ key }}</inPipeBaseText>
-              <inPipeBaseButton
-                variant="ghost"
-                size="small"
-                @click="toggleInputMode(key)"
-                class="toggle-button"
-              >
-                <span>
-                  {{ manualMode[key] 
-                    ? $__("components.utm_coder.params_section.use_dropdown", "Use Dropdown")
-                    : $__("components.utm_coder.params_section.manual_input", "Manual Input")
-                  }}
-                </span>
-              </inPipeBaseButton>
-            </div>
-
-            <inPipeBaseInput
-              v-if="manualMode[key]"
-              :id="`utm_${key}`"
-              v-model="utmParams[key]"
-              :placeholder="`Enter utm_${key}`"
-              :maxLength="255"
-              class="param-input"
+            <span class="landing-path-domain">{{ BASE_URL }}</span>
+            <input
+              v-if="!landingPathConfirmed && !hasUtmParams"
+              v-model="landingPath"
+              type="text"
+              :placeholder="$__('components.utm_coder.params_section.landing_path_placeholder', 'page/subpage')"
+              class="landing-path-field"
+              @keyup.enter="validateAndConfirmPath"
             />
-            <inPipeBaseSelect
-              v-else
-              :id="`utm_${key}`"
-              v-model="utmParams[key]"
-              :placeholder="`Select ${key}`"
-              :options="utmOptions[key].map((opt) => ({ value: opt, label: opt }))"
-              class="param-select"
-            />
-          </div>
-        </div>
-      </inPipeBaseCard>
-
-      <!-- Custom Parameters Card -->
-      <inPipeBaseCard class="mt-6">
-        <inPipeBaseText variant="title" tag="h2">
-          {{ $__("components.utm_coder.custom_params.title", "Custom Parameters") }}
-        </inPipeBaseText>
-        <inPipeBaseText variant="description">
-          {{ $__("components.utm_coder.custom_params.description", "Add additional tracking parameters") }}
-        </inPipeBaseText>
-
-        <div class="custom-params">
-          <div class="params-header">
-            <inPipeBaseButton
-              v-if="customParams.length < maxCustomParams"
-              variant="primary"
-              @click="addCustomParam"
-              class="add-param-button"
+            <code v-else-if="hasUtmParams" class="landing-path-preview">{{ utmQueryPreview }}</code>
+            <span v-else class="landing-path-confirmed">{{ landingPath || '/' }}</span>
+            <button
+              v-if="!landingPathConfirmed && !hasUtmParams"
+              type="button"
+              class="landing-path-check"
+              :disabled="!landingPath.trim() || !!landingPathWarning"
+              @click.stop="validateAndConfirmPath"
+              :title="$__('components.utm_coder.params_section.confirm_path', 'Confirm landing page path')"
             >
-              <div class="button-content">
-                <span class="button-icon">➕</span>
-                <span>{{ $__("components.utm_coder.custom_params.add_button", "Add Custom Parameter") }}</span>
+              ✓
+            </button>
+          </div>
+          <p v-if="landingPathWarning" class="landing-path-warning">{{ landingPathWarning }}</p>
+        </div>
+
+        <div class="utm-params-wrapper" :class="{ 'is-locked': pathPendingConfirm }">
+          <div v-if="pathPendingConfirm" class="utm-params-lock-overlay" @click="toast.info($__('components.utm_coder.params_section.confirm_path_first', 'Please confirm the landing page path first.'))">
+          </div>
+          <div class="utm-params">
+            <div
+              v-for="(value, key) in utmParams"
+              :key="key"
+              :class="['param-group', { 'has-value': value }]"
+            >
+              <div class="param-header">
+                <inPipeBaseText class="param-label">utm_{{ key }}</inPipeBaseText>
               </div>
-            </inPipeBaseButton>
+
+              <inPipeBaseSelect
+                :id="`utm_${key}`"
+                v-model="utmParams[key]"
+                :placeholder="`Select ${key}`"
+                :options="utmOptions[key].map((opt) => ({ value: opt, label: opt }))"
+                :deletableOptions="utmOptions[key] || []"
+                :deleteTitle="$__('components.utm_coder.params_section.delete_option', 'Delete this option')"
+                :allowCustomInput="true"
+                :customInputPlaceholder="$__('components.utm_coder.params_section.custom_input_placeholder', 'Type custom value...')"
+                @delete-option="(value) => handleDeleteFromDropdown(key, value)"
+                @add-option="(value) => handleAddFromDropdown(key, value)"
+                class="param-select"
+              />
+
+            </div>
+          </div>
+
+        <!-- Custom Parameters (collapsed by default, shown when user adds one) -->
+        <div v-if="customParams.length > 0" class="custom-params-inline">
+          <div class="custom-params-header">
+            <inPipeBaseText variant="description" class="custom-params-label">
+              {{ $__("components.utm_coder.custom_params.title", "Custom Parameters") }}
+            </inPipeBaseText>
             <inPipeBaseText variant="description" class="param-limit">
-              {{ $__("components.utm_coder.custom_params.max_limit", "Maximum 3 custom parameters allowed") }}
+              {{ customParams.length }}/{{ maxCustomParams }}
             </inPipeBaseText>
           </div>
 
@@ -249,12 +196,14 @@
               v-model="param.key"
               :placeholder="$__('components.utm_coder.custom_params.param_key', 'Parameter key')"
               class="param-key-input"
+              @blur="validateCustomKey(param.key, index)"
             />
             <inPipeBaseInput
               :id="`param_${index}_value`"
               v-model="param.value"
               :placeholder="$__('components.utm_coder.custom_params.param_value', 'Parameter value')"
               class="param-value-input"
+              @blur="validateCustomValue(param.value, index)"
             />
             <inPipeBaseButton
               variant="ghost"
@@ -262,11 +211,93 @@
               @click="removeCustomParam(index)"
               class="delete-button"
             >
-              <span class="button-icon">🗑️</span>
+              <Trash2 class="button-icon" />
             </inPipeBaseButton>
           </div>
         </div>
+
+        <!-- Card Footer: Add Custom + Save UTM -->
+        <div class="utm-card-footer">
+          <inPipeBaseButton
+            v-if="customParams.length < maxCustomParams"
+            variant="ghost"
+            size="small"
+            @click="addCustomParam"
+          >
+            <div class="button-content">
+              <Plus class="button-icon" />
+              <span>{{ $__("components.utm_coder.custom_params.add_button", "Add Custom Parameter") }}</span>
+            </div>
+          </inPipeBaseButton>
+          <span v-else></span>
+
+          <inPipeBaseButton
+            variant="primary"
+            @click="handleSaveUTM"
+            :disabled="!generatedUrl || !hasUnsavedChanges || isSaving"
+            class="save-utm-button"
+          >
+            <div class="button-content">
+              <Loader v-if="isSaving" class="button-icon icon-spin" />
+              <Pencil v-else-if="editingUtmId" class="button-icon" />
+              <Save v-else class="button-icon" />
+              <span>
+                {{ isSaving
+                  ? $__("components.utm_coder.url_section.saving_button", "Saving...")
+                  : editingUtmId
+                    ? $__("components.utm_coder.url_section.update_button", "Update UTM")
+                    : $__("components.utm_coder.url_section.save_button", "Save UTM")
+                }}
+              </span>
+            </div>
+          </inPipeBaseButton>
+        </div>
+        </div> <!-- /utm-params-wrapper -->
       </inPipeBaseCard>
+
+      <!-- Import UTM Modal - added in 1.1.1 -->
+      <inPipeBaseModal
+        v-if="showImportModal"
+        :title="$__('components.utm_coder.import_modal.title', 'Import UTM')"
+        size="medium"
+        @close="closeImportModal"
+      >
+        <div class="import-modal-content">
+          <inPipeBaseText variant="description">
+            {{ $__("components.utm_coder.import_modal.description", "Paste a URL containing UTM parameters") }}
+          </inPipeBaseText>
+
+          <textarea
+            v-model="importUrl"
+            :placeholder="$__('components.utm_coder.import_modal.placeholder', 'https://example.com?utm_source=google&utm_medium=cpc&utm_campaign=summer_sale')"
+            class="import-textarea"
+            rows="3"
+          />
+
+          <p v-if="importError" class="import-error">{{ importError }}</p>
+
+          <div class="import-modal-actions">
+            <inPipeBaseButton
+              variant="ghost"
+              size="small"
+              @click="closeImportModal"
+            >
+              {{ $__("components.utm_coder.import_modal.cancel", "Cancel") }}
+            </inPipeBaseButton>
+            <inPipeBaseButton
+              variant="primary"
+              size="small"
+              @click="parseAndImport"
+              :disabled="!importUrl.trim()"
+            >
+              <div class="button-content">
+                <Zap class="button-icon" />
+                <span>{{ $__("components.utm_coder.import_modal.parse", "Parse") }}</span>
+              </div>
+            </inPipeBaseButton>
+          </div>
+        </div>
+      </inPipeBaseModal>
 
       <!-- Stored UTMs Card -->
       <inPipeBaseCard class="mt-6">
@@ -281,11 +312,12 @@
           v-if="storedUtms.length > 0 && !utmProcessingEnabled"
           class="utm-warning"
         >
-          {{ $__("components.utm_coder.stored_utms.processing_warning", "🔴 To activate UTM processing, switch ON in the Settings tab") }}
+          <CircleAlert class="warning-icon" />
+          {{ $__("components.utm_coder.stored_utms.processing_warning", "To activate UTM processing, switch ON in the Settings tab") }}
         </inPipeBaseText>
 
         <div class="stored-utms">
-          <div v-for="utm in storedUtms" :key="utm.id" class="utm-item">
+          <div v-for="utm in storedUtms" :key="utm.id" :class="['utm-item', { 'is-editing': editingUtmId === utm.id, 'is-highlighted': highlightedUtmId === utm.id }]">
             <div class="utm-urls">
               <div class="utm-url-row">
                 <span class="url-label">{{ $__("components.utm_coder.stored_utms.full_url", "Full URL:") }}</span>
@@ -297,7 +329,8 @@
                     @click="handleCopy(`${utm.id}-full`, utm.fullUrl)"
                     class="action-button"
                   >
-                    <span class="button-icon">{{ copied[`${utm.id}-full`] ? '✅' : '📋' }}</span>
+                    <Check v-if="copied[`${utm.id}-full`]" class="button-icon icon-success" />
+                    <Copy v-else class="button-icon" />
                   </inPipeBaseButton>
                   <inPipeBaseButton
                     variant="ghost"
@@ -305,7 +338,7 @@
                     @click="handleEdit(utm)"
                     class="action-button edit"
                   >
-                    <span class="button-icon">✏️</span>
+                    <Pencil class="button-icon" />
                   </inPipeBaseButton>
                   <inPipeBaseButton
                     variant="ghost"
@@ -313,7 +346,7 @@
                     @click="handleDelete(utm.id)"
                     class="action-button delete"
                   >
-                    <span class="button-icon">🗑️</span>
+                    <Trash2 class="button-icon" />
                   </inPipeBaseButton>
                 </div>
               </div>
@@ -327,7 +360,8 @@
                     @click="handleCopy(`${utm.id}-coded`, utm.codedUrl)"
                     class="action-button"
                   >
-                    <span class="button-icon">{{ copied[`${utm.id}-coded`] ? '✅' : '📋' }}</span>
+                    <Check v-if="copied[`${utm.id}-coded`]" class="button-icon icon-success" />
+                    <Copy v-else class="button-icon" />
                   </inPipeBaseButton>
                 </div>
               </div>
@@ -342,7 +376,7 @@
 
           <div v-if="!storedUtms || storedUtms.length === 0" class="no-utms">
             <inPipeBaseText>
-              {{ $__("components.utm_coder.stored_utms.no_utms", "No stored UTM URLs found. Generate a new one to get started.") }} 🚀
+              {{ $__("components.utm_coder.stored_utms.no_utms", "No stored UTM URLs found. Generate a new one to get started.") }} <Rocket class="inline-icon" />
               <br />
               {{ $__("components.utm_coder.stored_utms.switch_reminder", "And when you are ready, switch ON the UTM processing in the Settings tab.") }}
             </inPipeBaseText>
@@ -371,6 +405,13 @@ import inPipeBaseText from "@base/inPipeBaseText.vue";
 import inPipeBaseInput from "@base/inPipeBaseInput.vue";
 import inPipeBaseButton from "@base/inPipeBaseButton.vue";
 import inPipeBaseSelect from "@base/inPipeBaseSelect.vue";
+import inPipeBaseModal from "@base/inPipeBaseModal.vue";
+
+// Lucide icons
+import {
+  Download, RefreshCcw, Pencil, Trash2, Save,
+  Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket,
+} from "lucide-vue-next";
 
 // Define emits for parent communication
 const emit = defineEmits(['utm-saved']);
@@ -389,17 +430,164 @@ const isSaving = ref(false);
 const BASE_URL = (window.inPipeData?.baseUrl || "").replace(/\/$/, "") + "/";
 const maxCustomParams = 3;
 
-// UTM Options
-const utmOptions = {
-  source: ["google", "facebook", "twitter", "linkedin", "email", "newsletter", "direct", "referral"],
-  medium: ["cpc", "display", "social", "email", "affiliate", "referral", "banner", "newsletter"],
-  campaign: ["summer_sale", "product_launch", "brand_awareness", "retargeting", "newsletter", "webinar"],
-  term: ["marketing", "sales", "product", "brand", "service"],
-  content: ["textlink", "image", "banner", "sidebar", "popup"],
-  id: ["campaign001", "promo002", "summer2025", "winter2025"],
+// UTM dropdown options loaded from database (defaults + user-added)
+const utmOptions = ref({
+  source: [],
+  medium: [],
+  campaign: [],
+  term: [],
+  content: [],
+  id: [],
+});
+
+/**
+ * Fetch UTM dropdown options from server via dedicated endpoint
+ * All options (seeded defaults + user-added) are stored in the database.
+ *
+ * @since 1.1.1
+ */
+const fetchUtmOptions = async () => {
+  try {
+    const response = await api.get(API_ENDPOINTS.UTM_OPTIONS_FETCH);
+
+    if (response?.data?.success && response.data.data?.options) {
+      utmOptions.value = response.data.data.options;
+
+      // DEBUG_START
+      console.log('[inPipe UTM] Loaded UTM options:', utmOptions.value);
+      // DEBUG_END
+    }
+  } catch (error) {
+    // DEBUG_START
+    console.error('[inPipe UTM] Error fetching UTM options:', error);
+    // DEBUG_END
+  }
 };
 
-// Initial state for comparison
+/**
+ * Save a new option when manual value is used (auto-save on UTM save)
+ *
+ * @param {string} field - Field name (source, medium, etc.)
+ * @param {string} value - Value to save
+ * @since 1.1.1
+ */
+const saveUtmOption = async (field, value) => {
+  if (!value || !field) return;
+
+  // Sanitize: allowlist approach — normalize, strip zero-width, keep only safe chars
+  value = sanitizeUtmValue(value.toLowerCase());
+
+  if (!value) {
+    toast.warning(
+      $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
+    );
+    return;
+  }
+
+  // Skip if already in options
+  if (utmOptions.value[field]?.includes(value)) return;
+
+  // Optimistic update
+  if (!utmOptions.value[field]) {
+    utmOptions.value[field] = [];
+  }
+  utmOptions.value[field].push(value);
+
+  try {
+    await api.post(API_ENDPOINTS.UTM_OPTIONS_SAVE, {
+      field: field,
+      value: value
+    });
+
+    toast.success($__("components.utm_coder.options.add_success", `${value} added`));
+
+    // DEBUG_START
+    console.log(`[inPipe UTM] Saved option: ${field} = ${value}`);
+    // DEBUG_END
+  } catch (error) {
+    // DEBUG_START
+    console.error('[inPipe UTM] Error saving option:', error);
+    // DEBUG_END
+
+    // Rollback optimistic update
+    utmOptions.value[field] = utmOptions.value[field].filter(v => v !== value);
+  }
+};
+
+/**
+ * Delete an option from a field
+ *
+ * @param {string} field - Field name
+ * @param {string} value - Value to delete
+ * @since 1.1.1
+ */
+const deleteUtmOption = async (field, value) => {
+  try {
+    await api.post(API_ENDPOINTS.UTM_OPTIONS_DELETE, {
+      field: field,
+      value: value
+    });
+
+    // Remove from local state
+    utmOptions.value[field] = utmOptions.value[field].filter(v => v !== value);
+
+    toast.success($__("components.utm_coder.options.delete_success", `${value} removed`));
+
+    // DEBUG_START
+    console.log(`[inPipe UTM] Deleted option: ${field} = ${value}`);
+    // DEBUG_END
+
+  } catch (error) {
+    // DEBUG_START
+    console.error('[inPipe UTM] Error deleting option:', error);
+    // DEBUG_END
+    toast.error($__("components.utm_coder.options.delete_error", "Failed to delete option"));
+  }
+};
+
+/**
+ * Handle delete from dropdown - called when x button clicked inside the dropdown
+ *
+ * @param {string} field - Field name (source, medium, etc.)
+ * @param {string} value - Value to delete
+ * @since 1.1.1
+ */
+const handleDeleteFromDropdown = async (field, value) => {
+  // Clear field if the deleted value is currently selected
+  if (utmParams.value[field] === value) {
+    utmParams.value[field] = "";
+  }
+
+  // Delete the option from server
+  await deleteUtmOption(field, value);
+};
+
+/**
+ * Handle add from dropdown - called when user types a custom value in the inline input
+ *
+ * @param {string} field - Field name (source, medium, etc.)
+ * @param {string} value - Value to add
+ * @since 1.1.1
+ */
+const handleAddFromDropdown = async (field, value) => {
+  const lowered = value.toLowerCase();
+  const clean = sanitizeUtmValue(lowered);
+
+  if (!clean || clean !== lowered.trim()) {
+    // Reject: input contained characters stripped by sanitization
+    utmParams.value[field] = "";
+    toast.warning(
+      $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
+    );
+    return;
+  }
+
+  // Update model to the sanitized value
+  utmParams.value[field] = clean;
+  await saveUtmOption(field, clean);
+};
+
+// Initial state for comparison (used for new UTM creation)
 const initialState = {
   utmParams: {
     source: "",
@@ -409,19 +597,15 @@ const initialState = {
     content: "",
     id: "",
   },
-  customParams: [{ key: "", value: "" }],
+  customParams: [],
 };
+
+// Snapshot of the loaded state when editing — tracks what was loaded so
+// hasUnsavedChanges can compare against the actual edit baseline, not empty defaults.
+const editSnapshot = ref(null);
 
 // Component state - simple reactive variables
 const utmParams = ref({ ...initialState.utmParams });
-const manualMode = ref({
-  source: false,
-  medium: false,
-  campaign: false,
-  term: false,
-  content: false,
-  id: false,
-});
 const customParams = ref([...initialState.customParams]);
 const copied = ref({});
 const generatedUrl = ref("");
@@ -430,6 +614,18 @@ const storedUtms = ref([]);
 const savedMessage = ref(false);
 const utmProcessingEnabled = ref(false);
 const editingUtmId = ref(null);
+const editingCodedValue = ref(null); // Preserves the coded URL's random value during edits
+const isLoadingEdit = ref(false); // Guards watcher during edit population
+const highlightedUtmId = ref(null); // Temporarily highlights a newly saved/updated UTM
+const utmParamsCard = ref(null); // Template ref for scroll-to-card on edit
+const landingPath = ref("");
+const landingPathConfirmed = ref(false);
+const landingPathWarning = ref("");
+
+// Import UTM modal state - added in 1.1.1
+const showImportModal = ref(false);
+const importUrl = ref("");
+const importError = ref("");
 
 /**
  * Perform security check
@@ -452,22 +648,60 @@ const performSecurityCheck = () => {
  * @since 1.0.0
  */
 const hasUnsavedChanges = computed(() => {
+  // Compare against editSnapshot when editing, otherwise against initialState
+  const baseline = editSnapshot.value || initialState;
+
   // Check UTM parameters
   const utmParamChanged = Object.keys(utmParams.value).some(
-    (key) => utmParams.value[key] !== initialState.utmParams[key],
+    (key) => utmParams.value[key] !== baseline.utmParams[key],
   );
 
   // Check custom parameters
   const customParamsChanged =
-    customParams.value.length !== initialState.customParams.length ||
+    customParams.value.length !== baseline.customParams.length ||
     customParams.value.some(
       (param, index) =>
-        param.key !== (initialState.customParams[index]?.key || "") ||
-        param.value !== (initialState.customParams[index]?.value || ""),
+        param.key !== (baseline.customParams[index]?.key || "") ||
+        param.value !== (baseline.customParams[index]?.value || ""),
     ) ||
-    customParams.value.some(param => param.key && param.value);
+    customParams.value.some((param, index) => {
+      const baselineParam = baseline.customParams[index];
+      if (!baselineParam) return param.key && param.value;
+      return false;
+    });
 
   return utmParamChanged || customParamsChanged;
+});
+
+/**
+ * Live preview of the UTM query string being built
+ *
+ * @since 1.1.1
+ */
+const hasUtmParams = computed(() => {
+  return Object.values(utmParams.value).some((v) => v) ||
+    customParams.value.some((p) => p.key && p.value);
+});
+
+const pathPendingConfirm = computed(() => {
+  return landingPath.value.trim().length > 0 && !landingPathConfirmed.value;
+});
+
+const utmQueryPreview = computed(() => {
+  const parts = Object.entries(utmParams.value)
+    .filter(([_, value]) => value)
+    .map(([key, value]) => `utm_${key}=${encodeURIComponent(value)}`);
+
+  const customParts = customParams.value
+    .filter((p) => p.key && p.value)
+    .map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`);
+
+  const all = [...parts, ...customParts];
+  if (all.length === 0) return "";
+
+  const cleanPath = landingPath.value.replace(/^\/+/, "").replace(/\/+$/, "");
+  const pathPart = cleanPath ? `${cleanPath}` : "";
+  return `${pathPart}?${all.join("&")}`;
 });
 
 /**
@@ -481,13 +715,14 @@ const clearAllParams = (showToast = true) => {
     utmParams.value[key] = "";
   });
 
-  Object.keys(manualMode.value).forEach((key) => {
-    manualMode.value[key] = false;
-  });
-
-  customParams.value = [{ key: "", value: "" }];
+  customParams.value = [];
+  landingPath.value = "";
+  landingPathConfirmed.value = false;
   generatedUrl.value = "";
   codedUrl.value = "";
+  editingUtmId.value = null;
+  editingCodedValue.value = null;
+  editSnapshot.value = null;
 
   if (showToast) {
     toast.info($__("components.utm_coder.notifications.all_cleared", "All parameters cleared."));
@@ -501,11 +736,15 @@ const clearAllParams = (showToast = true) => {
  * @since 1.0.0
  */
 const generateCodedUrl = () => {
+  // Coded URL is always at root domain - landing path gets applied after decoding
   if (editingUtmId.value) {
-    const randomNum = Math.floor(Math.random() * 90000000) + 10000000;
-    return `${BASE_URL}?${editingUtmId.value}=${randomNum}`;
+    // Reuse the original coded value when editing to avoid breaking existing shared links
+    if (!editingCodedValue.value) {
+      editingCodedValue.value = Math.floor(Math.random() * 90000000) + 10000000;
+    }
+    return `${BASE_URL}?${editingUtmId.value}=${editingCodedValue.value}`;
   }
-  
+
   const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
   const randomChars = Array.from({length: 4}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
   const randomNum = Math.floor(Math.random() * 90000000) + 10000000;
@@ -533,24 +772,17 @@ const generateUrls = () => {
 
   const allParams = [utmString, customParamsString].filter(Boolean).join("&");
 
-  generatedUrl.value = allParams ? `${BASE_URL}?${allParams}` : BASE_URL;
+  // Build base with optional landing path
+  const cleanPath = landingPath.value.replace(/^\/+/, "").replace(/\/+$/, "");
+  const baseWithPath = cleanPath ? `${BASE_URL}${cleanPath}` : BASE_URL;
+
+  generatedUrl.value = allParams ? `${baseWithPath}?${allParams}` : baseWithPath;
 
   if (allParams) {
     codedUrl.value = generateCodedUrl();
   } else {
     codedUrl.value = "";
   }
-};
-
-/**
- * Toggle input mode between dropdown and manual
- * 
- * @param {string} field - Field name to toggle
- * @since 1.0.0
- */
-const toggleInputMode = (field) => {
-  manualMode.value[field] = !manualMode.value[field];
-  utmParams.value[field] = "";
 };
 
 /**
@@ -627,6 +859,9 @@ const removeCustomParam = (index) => {
  * @since 1.0.0
  */
 const handleEdit = async (utm) => {
+  // Suppress watcher-driven URL regeneration while populating the form
+  isLoadingEdit.value = true;
+
   // Reset all UTM params
   Object.keys(utmParams.value).forEach((key) => {
     utmParams.value[key] = "";
@@ -634,29 +869,325 @@ const handleEdit = async (utm) => {
 
   // Fill in existing UTM params
   Object.keys(utm.params).forEach((key) => {
-    if (utmParams.value.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(utmParams.value, key)) {
       utmParams.value[key] = utm.params[key] || "";
-
-      // Switch to manual mode if value not in dropdown
-      if (!utmOptions[key]?.includes(utm.params[key])) {
-        manualMode.value[key] = true;
-      }
     }
   });
 
   // Restore custom parameters
   if (utm.customParams && utm.customParams.length > 0) {
-    customParams.value = [...utm.customParams];
+    customParams.value = utm.customParams.map((p) => ({ ...p }));
   } else {
-    customParams.value = [{ key: "", value: "" }];
+    customParams.value = [];
+  }
+
+  // Restore landing path from stored URL
+  landingPath.value = "";
+  landingPathConfirmed.value = false;
+  if (utm.fullUrl) {
+    try {
+      const editUrl = new URL(utm.fullUrl);
+      const path = editUrl.pathname.replace(/^\/+|\/+$/g, "");
+      if (path) {
+        landingPath.value = path;
+        landingPathConfirmed.value = true;
+      }
+    } catch {
+      // Invalid URL — leave path empty
+    }
+  }
+
+  // Preserve the existing coded URL's random value so shared links aren't broken
+  editingCodedValue.value = null;
+  if (utm.codedUrl) {
+    try {
+      const codedUrlObj = new URL(utm.codedUrl);
+      const codedVal = codedUrlObj.searchParams.get(utm.id);
+      if (codedVal) {
+        editingCodedValue.value = codedVal;
+      }
+    } catch {
+      // Fallback — will generate a new value if needed
+    }
   }
 
   editingUtmId.value = utm.id;
-  await generateUrls();
 
-  // Scroll to parameters section
-  document.querySelector(".utm-params")?.scrollIntoView({ behavior: "smooth" });
+  // Take a snapshot of the loaded state for accurate unsaved-changes detection
+  editSnapshot.value = {
+    utmParams: { ...utmParams.value },
+    customParams: customParams.value.map((p) => ({ ...p })),
+  };
+
+  // Re-enable watcher, then generate URLs once
+  isLoadingEdit.value = false;
+  generateUrls();
+
+  // Scroll to the top of the UTM Parameters card so the editing banner is visible
+  utmParamsCard.value?.$el?.scrollIntoView({ behavior: "smooth", block: "start" });
   toast.info("UTM parameters loaded for editing.");
+};
+
+/**
+ * Validate and confirm the landing page path.
+ * Five-layer validation:
+ *   Layer 1: Reject query characters (?#&=)
+ *   Layer 2: Reject UTM parameter patterns (utm_source, utm_medium, etc.)
+ *   Layer 3: Allowlist — only a-z, 0-9, hyphens, underscores, dots, slashes
+ *   Layer 4: Reject path traversal and dot abuse (../, ./, leading/trailing dots)
+ *   Layer 5: Reject consecutive slashes
+ *
+ * @since 1.1.1
+ */
+const validateAndConfirmPath = () => {
+  const cleanPath = landingPath.value.replace(/^\/+/, "").replace(/\/+$/, "");
+
+  // Allow empty path (root landing page)
+  if (!cleanPath) {
+    landingPathConfirmed.value = true;
+    return;
+  }
+
+  // Layer 1: Reject query characters
+  if (/[?#&=]/.test(cleanPath)) {
+    landingPath.value = "";
+    toast.warning(
+      $__("components.utm_coder.params_section.path_query_error", "Landing page path cannot contain query parameters. Use the UTM fields below.")
+    );
+    return;
+  }
+
+  // Layer 2: Reject UTM parameter patterns (underscore variant only — hyphens are legitimate slugs)
+  if (/utm_(source|medium|campaign|term|content|id)/i.test(cleanPath)) {
+    landingPath.value = "";
+    toast.warning(
+      $__("components.utm_coder.params_section.path_utm_error", "UTM parameters cannot be added in the landing page path. Use the UTM fields below.")
+    );
+    return;
+  }
+
+  // Layer 3: Allowlist — only valid path characters
+  if (/[^a-z0-9_\-./]/i.test(cleanPath)) {
+    landingPath.value = "";
+    toast.warning(
+      $__("components.utm_coder.params_section.path_chars_error", "Landing page path can only contain letters, numbers, hyphens, underscores, dots, and slashes.")
+    );
+    return;
+  }
+
+  // Layer 4: Reject path traversal and dot abuse
+  if (/\.\./.test(cleanPath) || /^\./.test(cleanPath) || /\.$/.test(cleanPath) || /\/\./.test(cleanPath) || /\.\//.test(cleanPath)) {
+    landingPath.value = "";
+    toast.warning(
+      $__("components.utm_coder.params_section.path_traversal_error", "Landing page path cannot contain relative path patterns.")
+    );
+    return;
+  }
+
+  // Layer 5: Reject consecutive slashes
+  if (/\/{2,}/.test(cleanPath)) {
+    landingPath.value = "";
+    toast.warning(
+      $__("components.utm_coder.params_section.path_slashes_error", "Landing page path contains invalid slash patterns.")
+    );
+    return;
+  }
+
+  // Normalize the path value
+  landingPath.value = cleanPath;
+  landingPathConfirmed.value = true;
+  toast.success(
+    $__("components.utm_coder.params_section.path_confirmed", `Landing page set to /${cleanPath}`)
+  );
+};
+
+/**
+ * Close the import UTM modal and reset its state
+ *
+ * @since 1.1.1
+ */
+const closeImportModal = () => {
+  showImportModal.value = false;
+  importUrl.value = "";
+  importError.value = "";
+};
+
+/**
+ * Parse UTM parameters from a pasted URL and auto-fill the form
+ * Handles full URLs, query strings, missing protocols, and case-insensitive params.
+ * Non-standard utm_* params are placed into the custom parameters section.
+ *
+ * @since 1.1.1
+ */
+const parseAndImport = () => {
+  // Strip newlines/tabs and trim — textarea allows multi-line paste
+  const rawInput = importUrl.value.replace(/[\r\n\t]/g, "").trim();
+
+  if (!rawInput) {
+    importError.value = $__("components.utm_coder.import_modal.error_empty", "Please paste a URL");
+    return;
+  }
+
+  // Length cap — no valid UTM URL should exceed 512 characters
+  if (rawInput.length > 512) {
+    importError.value = $__("components.utm_coder.import_modal.error_too_long", "URL is too long. Maximum 512 characters.");
+    return;
+  }
+
+  // Reject multiple URLs pasted together
+  const protocolMatches = rawInput.match(/https?:\/\//gi);
+  if (protocolMatches && protocolMatches.length > 1) {
+    importError.value = $__("components.utm_coder.import_modal.error_multiple", "Please paste only one URL at a time.");
+    return;
+  }
+
+  // Block dangerous protocols (javascript:, data:, vbscript:, etc.)
+  if (/^(?!https?:\/\/)[a-z][a-z0-9+.-]*:/i.test(rawInput)) {
+    importError.value = $__("components.utm_coder.import_modal.error_invalid", "Invalid URL format. Please check and try again.");
+    return;
+  }
+
+  let url;
+  try {
+    if (rawInput.startsWith("http://") || rawInput.startsWith("https://")) {
+      url = new URL(rawInput);
+    } else if (rawInput.startsWith("?")) {
+      url = new URL("https://placeholder.test" + rawInput);
+    } else if (rawInput.includes("?")) {
+      url = new URL("https://" + rawInput);
+    } else {
+      url = new URL("https://placeholder.test?" + rawInput);
+    }
+  } catch {
+    importError.value = $__("components.utm_coder.import_modal.error_invalid", "Invalid URL format. Please check and try again.");
+    return;
+  }
+
+  // Validate domain matches the site — skip check for bare query strings
+  if (url.hostname !== "placeholder.test") {
+    try {
+      const siteHost = new URL(BASE_URL).hostname;
+      if (url.hostname.toLowerCase() !== siteHost.toLowerCase()) {
+        importError.value = $__("components.utm_coder.import_modal.error_domain", `This URL doesn't match your site domain (${siteHost}).`);
+        return;
+      }
+    } catch {
+      // BASE_URL misconfigured — skip domain check
+    }
+  }
+
+  const params = url.searchParams;
+
+  // Standard UTM field mapping (lowercase key → utmParams field name)
+  const utmFieldMap = {
+    utm_source: "source",
+    utm_medium: "medium",
+    utm_campaign: "campaign",
+    utm_term: "term",
+    utm_content: "content",
+    utm_id: "id",
+  };
+
+  const extracted = {};
+  const extractedCustom = [];
+  const invalidParams = [];
+
+  for (const [key, value] of params.entries()) {
+    const lowerKey = key.toLowerCase();
+
+    // Reject empty values
+    if (!value || value.trim() === "") {
+      invalidParams.push(`${key}= (empty value)`);
+      continue;
+    }
+
+    // Sanitize and validate the value
+    const sanitizedValue = sanitizeUtmValue(value);
+    if (!sanitizedValue || sanitizedValue !== value.trim()) {
+      invalidParams.push(`${key}=${value} (contains invalid characters)`);
+      continue;
+    }
+
+    if (utmFieldMap[lowerKey]) {
+      extracted[utmFieldMap[lowerKey]] = sanitizedValue;
+    } else {
+      // Validate custom parameter key
+      const customKey = lowerKey.startsWith("utm_") ? key.replace(/^utm_/i, "") : key;
+      const sanitizedKey = sanitizeCustomKey(customKey);
+
+      if (!sanitizedKey || sanitizedKey !== customKey.trim().toLowerCase()) {
+        invalidParams.push(`${key}=${value} (invalid parameter name)`);
+        continue;
+      }
+
+      // Any non-standard param (utm_ prefixed or not) → custom parameter
+      extractedCustom.push({
+        key: sanitizedKey,
+        value: sanitizedValue,
+      });
+    }
+  }
+
+  // If there are invalid parameters, reject the import
+  if (invalidParams.length > 0) {
+    const errorList = invalidParams.slice(0, 3).join(", ");
+    const remaining = invalidParams.length > 3 ? ` (+${invalidParams.length - 3} more)` : "";
+    importError.value = $__("components.utm_coder.import_modal.error_invalid_params", `Invalid parameters found: ${errorList}${remaining}. Please fix and try again.`);
+    return;
+  }
+
+  // Check if any UTM params were found
+  const paramCount = Object.keys(extracted).length;
+  if (paramCount === 0 && extractedCustom.length === 0) {
+    importError.value = $__("components.utm_coder.import_modal.error_no_utm", "No UTM parameters found in this URL.");
+    return;
+  }
+
+  // Clear editing state — this is a fresh import
+  editingUtmId.value = null;
+
+  // Extract landing path from URL (ignore placeholder hosts)
+  if (url.hostname !== "placeholder.test") {
+    const path = url.pathname.replace(/^\/+|\/+$/g, "");
+    landingPath.value = path || "";
+    landingPathConfirmed.value = true;
+  } else {
+    landingPath.value = "";
+    landingPathConfirmed.value = true;
+  }
+
+  // Fill standard UTM fields (overwrite existing values)
+  Object.keys(utmParams.value).forEach((field) => {
+    if (extracted[field]) {
+      utmParams.value[field] = extracted[field];
+    }
+  });
+
+  // Fill custom parameters (up to maxCustomParams)
+  if (extractedCustom.length > 0) {
+    customParams.value = extractedCustom.slice(0, maxCustomParams);
+  }
+
+  // Close modal
+  closeImportModal();
+
+  // Toast feedback
+  const customImported = Math.min(extractedCustom.length, maxCustomParams);
+  const customDropped = extractedCustom.length - customImported;
+  const totalImported = paramCount + customImported;
+  toast.success(
+    $__("components.utm_coder.import_modal.toast_success", `Imported ${totalImported} UTM parameter(s)`)
+  );
+  if (customDropped > 0) {
+    toast.warning(
+      $__("components.utm_coder.import_modal.toast_custom_limit", `${customDropped} custom parameter(s) were skipped — maximum ${maxCustomParams} allowed.`)
+    );
+  }
+
+  // Scroll to top of UTM Parameters card
+  nextTick(() => {
+    utmParamsCard.value?.$el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 };
 
 /**
@@ -700,7 +1231,7 @@ const fetchStoredUtms = async () => {
       // Generate fullUrl if it doesn't exist but we have params
       if (!fullUrl && utm.params) {
         const utmParams = Object.entries(utm.params)
-          .filter(([key, value]) => value && key !== 'id')
+          .filter(([key, value]) => value)
           .map(([key, value]) => `utm_${key}=${encodeURIComponent(value)}`)
           .join('&');
           
@@ -830,7 +1361,11 @@ const performSave = async () => {
     isSaving.value = true;
 
     // DEBUG_START
-    console.log('[inPipe UTM] Saving UTM...');
+    console.log('[inPipe UTM] Saving UTM...', {
+      generatedUrl: generatedUrl.value,
+      landingPath: landingPath.value,
+      utmParams: { ...utmParams.value },
+    });
     // DEBUG_END
 
     // Sanitize UTM params
@@ -839,15 +1374,18 @@ const performSave = async () => {
       utmParams.value[key] = sanitizeUtmValue(original);
     });
 
-    // Sanitize custom params
+    // Sanitize custom params (stricter key sanitization)
     customParams.value = customParams.value.map((param) => ({
-      key: sanitizeUtmValue(param.key),
+      key: sanitizeCustomKey(param.key),
       value: sanitizeUtmValue(param.value),
     }));
 
+    // Regenerate URLs to ensure they include latest params + landing path
+    generateUrls();
+
     const utmData = {
       id: editingUtmId.value || "",
-      url: generatedUrl.value,
+      fullUrl: generatedUrl.value,
       codedUrl: codedUrl.value,
       params: { ...utmParams.value },
       customParams: customParams.value.filter((param) => param.key && param.value),
@@ -860,13 +1398,51 @@ const performSave = async () => {
     const success = result?.data?.success || (result?.data?.data?.success ?? false);
 
     if (success) {
-      toast.success($__("components.utm_coder.notifications.save_success", "UTM URL saved successfully!"));
-      
+      // Copy coded URL to clipboard automatically
+      const savedCodedUrl = utmData.codedUrl;
+      let clipboardOk = false;
+      if (savedCodedUrl) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(savedCodedUrl);
+          } else {
+            const textArea = document.createElement("textarea");
+            textArea.value = savedCodedUrl;
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textArea);
+          }
+          clipboardOk = true;
+        } catch {
+          // Clipboard write failed — still show save success
+        }
+      }
+
+      toast.success(
+        clipboardOk
+          ? $__("components.utm_coder.notifications.save_copied", "UTM saved — coded URL copied to clipboard!")
+          : $__("components.utm_coder.notifications.save_success", "UTM URL saved successfully!")
+      );
+
+      // Resolve the saved UTM's ID for highlighting
+      const savedId = result?.data?.data?.utm_id || result?.data?.utm_id || utmData.id;
+
       await fetchStoredUtms();
-      
-      // ✅ NEW: Clear form after successful save
+
+      // Highlight the saved UTM and scroll it into view
+      highlightedUtmId.value = savedId;
+      await nextTick();
+      document.querySelector('.utm-item.is-highlighted')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setTimeout(() => {
+        highlightedUtmId.value = null;
+      }, 3000);
+
       clearFormAfterSave();
-      
+
       // Emit to parent
       emit('utm-saved', utmData);
     } else {
@@ -897,13 +1473,14 @@ const clearFormAfterSave = () => {
   // Reset custom parameters to initial state
   customParams.value = [...initialState.customParams];
 
-  // Reset manual mode
-  Object.keys(manualMode.value).forEach((key) => {
-    manualMode.value[key] = false;
-  });
+  // Clear landing path
+  landingPath.value = "";
+  landingPathConfirmed.value = false;
 
   // Clear editing state
   editingUtmId.value = null;
+  editingCodedValue.value = null;
+  editSnapshot.value = null;
 
   // Clear URLs (these will be regenerated by the watcher)
   generatedUrl.value = "";
@@ -915,15 +1492,126 @@ const clearFormAfterSave = () => {
 };
 
 /**
- * Sanitize UTM value
- * 
+ * Sanitize UTM parameter value using allowlist approach.
+ * Steps: normalize NFKC → strip zero-width chars → spaces to plus → allowlist filter → trim.
+ * Allows: a-z, 0-9, underscore, hyphen, period, plus. Spaces auto-convert to plus.
+ *
  * @param {string} value - Value to sanitize
  * @return {string} Sanitized value
- * @since 1.0.0
+ * @since 1.1.1
  */
 const sanitizeUtmValue = (value) => {
   if (typeof value !== "string") return "";
-  return value.replace(/[<>"'&?#`\\%]/g, "_");
+  return value
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\u2028-\u202F\uFEFF]/g, "")
+    .replace(/\s+/g, "+")
+    .replace(/[^a-zA-Z0-9_\-.+]/g, "")
+    .trim();
+};
+
+/**
+ * Sanitize custom parameter key (stricter than values).
+ * Allows: a-z, 0-9, underscore, hyphen. No spaces or periods.
+ *
+ * @param {string} key - Key to sanitize
+ * @return {string} Sanitized key
+ * @since 1.1.1
+ */
+const sanitizeCustomKey = (key) => {
+  if (typeof key !== "string") return "";
+  return key
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u200B-\u200F\u2028-\u202F\uFEFF]/g, "")
+    .replace(/[^a-z0-9_-]/g, "")
+    .trim();
+};
+
+/**
+ * Validate a custom parameter key with real-time feedback.
+ * Checks: invalid characters, standard UTM name collision, utm_ prefix, duplicates.
+ *
+ * @param {string} key - Key to validate
+ * @param {number} index - Index of the custom param row (for duplicate detection)
+ * @return {boolean} True if valid
+ * @since 1.1.1
+ */
+const validateCustomKey = (key, index) => {
+  const clean = key.normalize("NFKC").trim().toLowerCase();
+
+  if (!clean) return true; // Empty is allowed (not yet filled)
+
+  if (/[?#&=<>"'`\\%\s]/.test(clean)) {
+    customParams.value[index].key = "";
+    toast.warning(
+      $__("components.utm_coder.custom_params.key_invalid", "Parameter key contains invalid characters.")
+    );
+    return false;
+  }
+
+  const standardUtmKeys = [
+    "utm_source", "utm_medium", "utm_campaign",
+    "utm_term", "utm_content", "utm_id"
+  ];
+  if (standardUtmKeys.includes(clean)) {
+    customParams.value[index].key = "";
+    toast.warning(
+      $__("components.utm_coder.custom_params.key_standard", "Standard UTM parameters must be set using the UTM fields above.")
+    );
+    return false;
+  }
+
+  if (/^utm_/.test(clean)) {
+    customParams.value[index].key = "";
+    toast.warning(
+      $__("components.utm_coder.custom_params.key_utm_prefix", "Custom keys cannot use the utm_ prefix.")
+    );
+    return false;
+  }
+
+  // Duplicate key detection
+  const isDuplicate = customParams.value.some(
+    (p, i) => i !== index && p.key.toLowerCase() === clean
+  );
+  if (isDuplicate) {
+    customParams.value[index].key = "";
+    toast.warning(
+      $__("components.utm_coder.custom_params.key_duplicate", "This custom parameter key already exists.")
+    );
+    return false;
+  }
+
+  // Normalize to lowercase in the field
+  customParams.value[index].key = clean;
+  return true;
+};
+
+/**
+ * Validate a custom parameter value with real-time feedback.
+ * Checks: query-breaking and injection characters.
+ *
+ * @param {string} value - Value to validate
+ * @param {number} index - Index of the custom param row
+ * @return {boolean} True if valid
+ * @since 1.1.1
+ */
+const validateCustomValue = (value, index) => {
+  const clean = value.normalize("NFKC").trim().toLowerCase();
+
+  if (!clean) return true; // Empty is allowed
+
+  if (/[?#&=<>"'`\\%]/.test(clean)) {
+    customParams.value[index].value = "";
+    toast.warning(
+      $__("components.utm_coder.custom_params.value_invalid", "Parameter value contains invalid characters.")
+    );
+    return false;
+  }
+
+  // Normalize to lowercase in the field
+  customParams.value[index].value = clean;
+  return true;
 };
 
 /**
@@ -992,11 +1680,49 @@ const formatDate = (dateStr) => {
 
 // Watch for changes to update URLs
 watch(
-  [utmParams, customParams],
+  [utmParams, customParams, landingPath],
   () => {
+    // Skip regeneration while handleEdit is populating the form
+    if (isLoadingEdit.value) return;
+
+    // Silently clear dirty values on selection (toast is shown by handleAddFromDropdown)
+    for (const [key, value] of Object.entries(utmParams.value)) {
+      if (value && value !== sanitizeUtmValue(value)) {
+        utmParams.value[key] = "";
+        return;
+      }
+    }
+
     generateUrls();
   },
   { deep: true },
+);
+
+// Watch landing path for UTM parameters
+watch(
+  landingPath,
+  (newPath) => {
+    if (!newPath || landingPathConfirmed.value) {
+      landingPathWarning.value = "";
+      return;
+    }
+
+    // Check if the landing path contains UTM parameters
+    const utmMatches = newPath.match(/utm_[a-z]+=/gi);
+
+    if (!utmMatches) {
+      landingPathWarning.value = "";
+      return;
+    }
+
+    const utmCount = utmMatches.length;
+
+    if (utmCount === 1) {
+      landingPathWarning.value = $__("components.utm_coder.landing_path.warning_single_utm", "It looks like you pasted a UTM parameter. Use the UTM fields below instead.");
+    } else {
+      landingPathWarning.value = $__("components.utm_coder.landing_path.warning_multiple_utm", "It looks like you pasted a URL with UTM parameters. Use the Import button to parse it.");
+    }
+  }
 );
 
 // Lifecycle hooks
@@ -1014,7 +1740,8 @@ onMounted(async () => {
   if (!securityCheckFailed.value) {
     try {
       await loadSettings();
-      
+      await fetchUtmOptions();
+
       let attempts = 0;
       const maxAttempts = 3;
       
@@ -1101,7 +1828,37 @@ onMounted(async () => {
 }
 
 .button-icon {
-  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.icon-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.icon-success {
+  color: var(--color-primary);
+}
+
+.inline-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.warning-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  color: #dc2626;
 }
 
 .saved-message {
@@ -1159,12 +1916,192 @@ onMounted(async () => {
   align-items: center;
 }
 
+/* Landing Page Path Input */
+.landing-path-group {
+  margin-bottom: 1.25rem;
+}
+
+.landing-path-input {
+  display: flex;
+  align-items: center;
+  margin-top: 0.375rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.landing-path-input:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.landing-path-domain {
+  padding: 0.5rem 0.75rem;
+  background-color: #f3f4f6;
+  color: #6b7280;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  border-right: 1px solid #d1d5db;
+  user-select: none;
+}
+
+.landing-path-field {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  outline: none;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+  font-size: 0.875rem;
+  color: #1f2937;
+  background: transparent;
+  min-width: 0;
+}
+
+.landing-path-field::placeholder {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.landing-path-check {
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-left: 1px solid #d1d5db;
+  background-color: #f0fdf4;
+  color: #16a34a;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.landing-path-check:hover:not(:disabled) {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.landing-path-check:disabled {
+  background-color: #f9fafb;
+  color: #d1d5db;
+  cursor: not-allowed;
+}
+
+.landing-path-input.has-preview,
+.landing-path-input.is-confirmed {
+  background-color: #f9fafb;
+  cursor: not-allowed;
+}
+
+.landing-path-input.has-warning {
+  border-color: #f59e0b;
+}
+
+.landing-path-input.has-warning:focus-within {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+}
+
+.landing-path-warning {
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  background-color: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-radius: 0.375rem;
+  color: #92400e;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.landing-path-confirmed {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+  font-size: 0.875rem;
+  color: #374151;
+  min-width: 0;
+}
+
+.landing-path-preview {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  background: transparent;
+  white-space: nowrap;
+  overflow-x: auto;
+  line-height: 1.5;
+  min-width: 0;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1.5rem;
   gap: 1rem;
+}
+
+/* Editing state banner */
+.editing-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 1rem;
+  margin-bottom: 1rem;
+  background-color: #eff6ff;
+  border: 1px solid #3b82f6;
+  border-radius: 0.5rem;
+  gap: 0.75rem;
+}
+
+.editing-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1e40af;
+}
+
+.editing-banner-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.editing-banner-id {
+  font-family: monospace;
+  font-size: 0.8125rem;
+  padding: 0.125rem 0.375rem;
+  background-color: #dbeafe;
+  border-radius: 0.25rem;
+  color: #1e3a8a;
+}
+
+.editing-banner-cancel {
+  flex-shrink: 0;
+  color: #1e40af;
+}
+
+.utm-params-wrapper {
+  position: relative;
+}
+
+.utm-params-wrapper.is-locked {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.utm-params-lock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  cursor: not-allowed;
+  pointer-events: auto;
 }
 
 .utm-params {
@@ -1178,6 +2115,12 @@ onMounted(async () => {
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
   background-color: #f9fafb;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.param-group.has-value {
+  border-color: var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-primary) 6%, #ffffff);
 }
 
 .param-header {
@@ -1192,26 +2135,42 @@ onMounted(async () => {
   font-family: monospace;
 }
 
-.toggle-button {
-  font-size: 0.75rem;
-}
-
-.param-input,
 .param-select {
   width: 100%;
 }
 
-.custom-params {
-  margin-top: 1rem;
+/* Custom Parameters Inline (inside UTM Parameters card) */
+.custom-params-inline {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed #e5e7eb;
 }
 
-.params-header {
+.custom-params-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.custom-params-label {
+  font-weight: 600;
+  color: #374151;
+}
+
+.param-limit {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+/* UTM Card Footer */
+.utm-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
 }
 
 .param-limit {
@@ -1245,7 +2204,9 @@ onMounted(async () => {
 
 .stored-utms {
   margin-top: 1rem;
-  space-y: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .utm-item {
@@ -1253,10 +2214,32 @@ onMounted(async () => {
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
   background-color: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.utm-item.is-editing {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px #3b82f6;
+  background-color: #eff6ff;
+}
+
+.utm-item.is-highlighted {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
+  animation: highlight-fade 3s ease-out forwards;
+}
+
+@keyframes highlight-fade {
+  0% { background-color: color-mix(in srgb, var(--color-primary) 15%, #ffffff); box-shadow: 0 0 0 2px var(--color-primary); }
+  70% { background-color: color-mix(in srgb, var(--color-primary) 8%, #ffffff); box-shadow: 0 0 0 1px var(--color-primary); }
+  100% { background-color: #ffffff; box-shadow: none; border-color: #e5e7eb; }
 }
 
 .utm-urls {
-  space-y: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .utm-url-row {
@@ -1314,39 +2297,206 @@ onMounted(async () => {
   padding: 2rem;
 }
 
+/* Import UTM - Header actions container (1.1.1) */
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+/* Import UTM - Modal content (1.1.1) */
+.import-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.import-textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 3.5rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background-color: #ffffff;
+  box-sizing: border-box;
+}
+
+.import-textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.import-textarea::placeholder {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.import-error {
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.375rem;
+}
+
+.import-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
   .url-display-header {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .card-header {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
+  .header-actions {
+    flex-direction: row;
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .header-actions > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Hide icons on mobile - text only */
+  .button-content .button-icon {
+    display: none;
+  }
+
+  .button-content {
+    justify-content: center;
+  }
+
+  /* Landing page input - hide domain prefix on mobile */
+  .landing-path-domain {
+    display: none;
+  }
+
+  .landing-path-input {
+    border-left: 3px solid #3b82f6;
+  }
+
+  .landing-path-field {
+    padding-left: 0.5rem;
+  }
+
+  .landing-path-field::placeholder {
+    font-size: 0.8125rem;
+  }
+
+  /* Make landing page input more mobile-friendly */
+  .landing-path-group {
+    margin-bottom: 1rem;
+  }
+
+  .landing-path-warning {
+    font-size: 0.8125rem;
+    padding: 0.5rem 0.75rem;
+  }
+
   .utm-params {
     grid-template-columns: 1fr;
   }
-  
+
   .param-row {
     grid-template-columns: 1fr;
     gap: 0.5rem;
   }
-  
-  .params-header {
+
+  .utm-card-footer {
     flex-direction: column;
-    align-items: stretch;
+    gap: 0.75rem;
   }
-  
+
+  .utm-card-footer > * {
+    width: 100%;
+  }
+
   .utm-url-row {
     grid-template-columns: 1fr;
     gap: 0.25rem;
   }
-  
+
   .url-actions {
     justify-content: center;
+  }
+
+  .import-modal-actions {
+    flex-direction: column;
+  }
+
+  /* Make modals more mobile-friendly */
+  .import-textarea {
+    font-size: 0.875rem;
+    min-height: 120px;
+  }
+
+  /* Stored UTMs mobile fixes */
+  .utm-item {
+    padding: 0.75rem;
+  }
+
+  .utm-url-row {
+    grid-template-columns: 1fr;
+    gap: 0.375rem;
+  }
+
+  .url-label {
+    font-size: 0.8125rem;
+    margin-bottom: 0.125rem;
+  }
+
+  .url-code {
+    font-size: 0.6875rem;
+    padding: 0.375rem 0.5rem;
+    line-height: 1.4;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  .url-actions {
+    margin-top: 0.375rem;
+    justify-content: flex-start;
+    gap: 0.375rem;
+  }
+
+  .url-actions .button-icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .action-button {
+    padding: 0.375rem 0.5rem;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .utm-footer {
+    font-size: 0.8125rem;
   }
 }
 

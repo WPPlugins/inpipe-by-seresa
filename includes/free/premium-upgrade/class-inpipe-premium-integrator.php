@@ -284,6 +284,7 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 						
 					} catch ( Exception $e ) {
 						// debug log removed for production
+						unset( $e );
 					}
 				}
 				

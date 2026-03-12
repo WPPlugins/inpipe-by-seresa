@@ -134,6 +134,53 @@ function inpipe_initialize_utm_codes() {
 
 
 /**
+ * Seed default UTM dropdown options into database.
+ *
+ * Populates the inpipe_utm_options table with default values
+ * so users can manage (and delete) them. Uses INSERT IGNORE
+ * to avoid duplicates on re-activation or upgrade.
+ *
+ * @since 1.1.1
+ * @return bool Success status.
+ */
+function inpipe_seed_utm_options() {
+	global $wpdb;
+	$table_name = $wpdb->prefix . 'inpipe_utm_options';
+
+	// Verify table exists.
+	$table_exists = $wpdb->get_var(
+		$wpdb->prepare(
+			'SHOW TABLES LIKE %s',
+			$table_name
+		)
+	);
+
+	if ( ! $table_exists ) {
+		// debug log removed for production
+		return false;
+	}
+
+	// Check if already seeded (any default rows exist).
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$has_defaults = (int) $wpdb->get_var(
+		"SELECT COUNT(*) FROM {$table_name} WHERE is_default = 1"
+	);
+
+	if ( $has_defaults > 0 ) {
+		// debug log removed for production
+		return true;
+	}
+
+	// Seed via the Options Manager class.
+	require_once plugin_dir_path( INPIPE_FILE ) . 'includes/core/class-inpipe-utm-options-manager.php';
+	$result = InPipe_UTM_Options_Manager::seed_defaults();
+
+	// debug log removed for production
+
+	return $result;
+}
+
+/**
  * Set default plugin options.
  *
  * @since 1.0.0
@@ -294,6 +341,20 @@ function inpipe_create_tables() {
                 KEY idx_utm_campaign (utm_campaign)
             ) $charset_collate",
 
+			// UTM dropdown options management - added in 1.1.1.
+			'inpipe_utm_options'       => "CREATE TABLE {$table_prefix}inpipe_utm_options (
+                id BIGINT(20) UNSIGNED AUTO_INCREMENT,
+                field_name VARCHAR(20) NOT NULL COMMENT 'UTM field: source, medium, campaign, term, content, id',
+                option_value VARCHAR(255) NOT NULL COMMENT 'Custom dropdown option value',
+                is_default BOOLEAN DEFAULT FALSE COMMENT 'TRUE for seeded defaults, FALSE for user-added',
+                created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY idx_field_value (field_name, option_value),
+                KEY idx_field_name (field_name),
+                KEY idx_is_default (is_default)
+            ) $charset_collate",
+
 			// Core settings table - enhanced for free version.
 			'inpipe_pluginsettings'    => "CREATE TABLE {$table_prefix}inpipe_pluginsettings (
                 id CHAR(5) NOT NULL,
@@ -398,6 +459,9 @@ function inpipe_create_tables() {
 
 		// Initialize UTM codes if needed.
 		inpipe_initialize_utm_codes();
+
+		// Seed default UTM dropdown options into database - added in 1.1.1.
+		inpipe_seed_utm_options();
 
 		// Set default plugin options.
 		inpipe_set_default_options();
@@ -528,6 +592,7 @@ function inpipe_cleanup_tables() {
 		'inpipe_subscription_log',
 		'inpipe_pluginsettings',
 		'inpipe_utm_codes',
+		'inpipe_utm_options',
 		'inpipe_verification_data',
 	);
 

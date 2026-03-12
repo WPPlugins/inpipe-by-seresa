@@ -76,32 +76,47 @@ function initUtmDecoder(config) {
             
             if (data.success && data.data) {
                 const utmParams = data.data;
-                
+
                 // debug log removed for production
-                
+
+                // Extract landing path (if provided by API)
+                const landingPath = utmParams.landing_path || window.location.pathname;
+
+                // debug log removed for production
+
                 // Get current URL parameters to update
                 const currentUrl = window.location.href;
                 const currentUrlParts = currentUrl.split('?');
                 const currentQueryString = currentUrlParts.length > 1 ? currentUrlParts[1] : '';
                 const currentParams = new URLSearchParams(currentQueryString);
-                
+
                 // debug log removed for production
-                
-                // Update URL parameters
+
+                // Update URL parameters (skip landing_path - it's not a UTM param)
                 for (const [key, value] of Object.entries(utmParams)) {
-                    currentParams.set(key, value);
-                    // debug log removed for production
+                    if (key !== 'landing_path') {
+                        currentParams.set(key, value);
+                        // debug log removed for production
+                    }
                 }
-                
+
                 // Remove the original coded parameter
                 currentParams.delete(uKey);
                 // debug log removed for production
 
-                // Update the URL without reloading the page
-                const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
-                
+                // Build new URL with landing path and decoded UTM parameters
+                const newUrl = `${landingPath}?${currentParams.toString()}`;
+
                 // debug log removed for production
-                
+
+                // If landing path differs from current path, navigate to the new page
+                if (window.location.pathname !== landingPath) {
+                    // debug log removed for production
+                    window.location.href = newUrl;
+                    return; // Stop execution - page will reload
+                }
+
+                // Otherwise just update the query string without reloading
                 history.replaceState({}, '', newUrl);
                 // debug log removed for production
                 
