@@ -527,9 +527,6 @@ class InPipe_Simple_Subscription_Verifier extends InPipe_Base_Handler {
 	 * @since 1.0.0
 	 */
 	private function is_rate_limited() {
-		// Clear any existing rate limit data
-		$this->clear_verification_data();
-		
 		// Rate limit to 5 attempts within 15 minutes.
 		$rate_limit  = 5;
 		$time_window = 15 * MINUTE_IN_SECONDS;

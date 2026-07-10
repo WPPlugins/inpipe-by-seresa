@@ -648,6 +648,26 @@ protected function create_response( $success, $data = null, $message = '', $stat
 	 * @return void
 	 */
 	protected function track_operation( $operation, $params, $result, $start_time ) {
+		$end_time = microtime( true );
+		$duration = round( ( $end_time - $start_time ) * 1000, 2 ); // in ms
+		$status   = is_wp_error( $result ) ? 'error' : 'success';
+
+		// Production audit line — persisted to the file logger only when the
+		// trigger file is present (no-op otherwise). Covers every REST endpoint
+		// that runs through handle_operation().
+		if ( isset( $this->logger ) && is_object( $this->logger ) ) {
+			$context = array( 'duration_ms' => $duration );
+			if ( is_wp_error( $result ) ) {
+				$context['error'] = $result->get_error_code();
+			}
+			$this->logger->log(
+				'error' === $status ? 'error' : 'info',
+				'rest:' . $operation,
+				'API operation ' . $status,
+				$context
+			);
+		}
+
 		// debug log removed for production
 		return;
 	}

@@ -171,7 +171,8 @@ function inpipe_by_seresa_localize_vue_admin() {
 					'utm_processing'       => array(
 						'title' => __( 'UTM Processing Settings', 'inpipe-by-seresa' ),
 						'description' => __( 'Configure how UTM parameters are processed in your WordPress site', 'inpipe-by-seresa' ),
-						'enable_label' => __( 'Enable UTM Processing', 'inpipe-by-seresa' ),
+						'enable_label' => __( 'Enable UTM Processing with', 'inpipe-by-seresa' ),
+							'api_link' => __( 'API', 'inpipe-by-seresa' ),
 						'enable_description' => __( 'Enable or disable automatic processing of coded UTM parameters', 'inpipe-by-seresa' ),
 					),
 					'utm_processing_title' => __( 'Process Coded UTMs', 'inpipe-by-seresa' ),
@@ -301,6 +302,7 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'title'        => __( 'UTM Parameters', 'inpipe-by-seresa' ),
 						'description'  => __( 'Configure your UTM tracking parameters', 'inpipe-by-seresa' ),
 						'reset_all'    => __( 'Reset All', 'inpipe-by-seresa' ),
+							'api_docs'     => __( 'API', 'inpipe-by-seresa' ),
 						'use_dropdown' => __( 'Use Dropdown', 'inpipe-by-seresa' ),
 						'manual_input' => __( 'Manual Input', 'inpipe-by-seresa' ),
 					),
@@ -325,6 +327,11 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'created_date'       => __( 'Created:', 'inpipe-by-seresa' ),
 						'delete_confirm'     => __( 'Are you sure you want to delete this UTM URL?', 'inpipe-by-seresa' ),
 						'delete_success'     => __( 'UTM URL deleted successfully', 'inpipe-by-seresa' ),
+						'search_placeholder' => __( 'Search stored UTM URLs…', 'inpipe-by-seresa' ),
+						'results_label'      => __( 'stored URL(s)', 'inpipe-by-seresa' ),
+						'no_results'         => __( 'No UTM URLs match your search.', 'inpipe-by-seresa' ),
+						'pagination_prev'    => __( 'Previous', 'inpipe-by-seresa' ),
+						'pagination_next'    => __( 'Next', 'inpipe-by-seresa' ),
 					),
 
 					'premium_notice'  => array(

@@ -3,10 +3,10 @@
  * Plugin Name: inPIPE by Seresa
  * Plugin URI: https://seresa.io/wordpress-plugin
  * Description: Captures, stores, and decodes UTM parameters for enhanced results in Google Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer and supports standard and encoded UTM codes.
- * Version: 1.1.1
+ * Version: 2.0.0
  * Requires at least: 6.4
  * Requires PHP: 8.3
- * Tested up to: 6.9
+ * Tested up to: 7.0
  * Author: Seresa.io
  * Author URI: https://seresa.io
  * License: GPL-2.0+
@@ -19,7 +19,7 @@
  * @license GPL-2.0+
  * @link https://seresa.io
  * @since 1.0.0
- * @version 1.1.1
+ * @version 2.0.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,8 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 // STEP 1: DEFINE ALL CONSTANTS FIRST (before any file loading)
 // ====================================================================
 
-define( 'INPIPE_VERSION', '1.1.1' );
-define( 'INPIPE_DB_VERSION', '1.1.0' );
+define( 'INPIPE_VERSION', '2.0.0' );
+define( 'INPIPE_DB_VERSION', '1.1.4' );
 define( 'INPIPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'INPIPE_URL', plugin_dir_url( __FILE__ ) );
 define( 'INPIPE_BASENAME', plugin_basename( __FILE__ ) );
@@ -63,6 +63,7 @@ require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-simple-su
 // debug log removed for production
 
 // Load other core classes
+require_once INPIPE_PATH . 'includes/core/class-inpipe-encryption.php';
 require_once INPIPE_PATH . 'includes/core/class-inpipe-settings-manager.php';
 require_once INPIPE_PATH . 'includes/core/class-inpipe-status-manager.php';
 require_once INPIPE_PATH . 'includes/core/class-inpipe-utm-decoder.php';
@@ -76,18 +77,19 @@ require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-simple-su
 
 // Premium upgrade system (load first to ensure all dependencies are available)
 $premium_files = [
-    'class-inpipe-simple-subscription-verifier.php',
-    'class-inpipe-subscription-manager.php',
-    'class-inpipe-install-manager.php',
-    'class-inpipe-premium-loader.php',
-    'class-inpipe-package-installer.php'
+	'class-inpipe-simple-subscription-verifier.php',
+	'class-inpipe-subscription-manager.php',
+	'class-inpipe-install-manager.php',
+	'class-inpipe-premium-loader.php',
+	'class-inpipe-package-installer.php',
+	'class-inpipe-premium-update-checker.php'
 ];
 
 foreach ($premium_files as $file) {
-    $file_path = INPIPE_PATH . 'includes/free/premium-upgrade/' . $file;
-    if (file_exists($file_path)) {
-        require_once $file_path;
-    }
+	$file_path = INPIPE_PATH . 'includes/free/premium-upgrade/' . $file;
+	if (file_exists($file_path)) {
+		require_once $file_path;
+	}
 	// debug log removed for production
 }
 
@@ -107,9 +109,9 @@ require_once INPIPE_PATH . 'includes/core/class-inpipe-feature-manager.php';
 
 // Upgrade tools (only if premium not active)
 if ( ! defined( 'INPIPE_PREMIUM_ACTIVE' ) ) {
-    require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-backup-manager.php';
-    require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-integrator.php';
-    require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-handler.php';
+	require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-backup-manager.php';
+	require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-integrator.php';
+	require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-handler.php';
 }
 
 // Install script
@@ -145,59 +147,59 @@ require_once INPIPE_PATH . 'includes/free/install.php';
  * @return bool True if all requirements are met, false otherwise.
  */
 function inpipe_requirements_met() {
-    $inpipe_min_php     = '8.3';
-    $inpipe_min_wp      = '6.4';
-    $inpipe_php_version = PHP_VERSION;
-    $inpipe_wp_version  = get_bloginfo( 'version' );
-    
-    // Updated REST API check - works with or without pretty permalinks
-    $rest_active = ( 
-        function_exists( 'rest_get_url_prefix' ) && 
-        class_exists( 'WP_REST_Server' ) &&
-        function_exists( 'rest_url' )
-    );
+	$inpipe_min_php     = '8.3';
+	$inpipe_min_wp      = '6.4';
+	$inpipe_php_version = PHP_VERSION;
+	$inpipe_wp_version  = get_bloginfo( 'version' );
+	
+	// Updated REST API check - works with or without pretty permalinks
+	$rest_active = ( 
+		function_exists( 'rest_get_url_prefix' ) && 
+		class_exists( 'WP_REST_Server' ) &&
+		function_exists( 'rest_url' )
+	);
 
-    $inpipe_errors = array();
+	$inpipe_errors = array();
 
-    // Check PHP version
-    if ( version_compare( $inpipe_php_version, $inpipe_min_php, '<' ) ) {
-        $inpipe_errors[] = sprintf(
-            /* translators: 1: Required PHP version, 2: Current PHP version */
-            __( 'PHP %1$s+ required (your version: %2$s)', 'inpipe-by-seresa' ),
-            $inpipe_min_php,
-            $inpipe_php_version
-        );
-    }
-    
-    // Check WordPress version
-    if ( version_compare( $inpipe_wp_version, $inpipe_min_wp, '<' ) ) {
-        $inpipe_errors[] = sprintf(
-            /* translators: 1: Required WP version, 2: Current WP version */
-            __( 'WordPress %1$s+ required (your version: %2$s)', 'inpipe-by-seresa' ),
-            $inpipe_min_wp,
-            $inpipe_wp_version
-        );
-    }
-    
-    // Check REST API availability
-    if ( ! $rest_active ) {
-        $inpipe_errors[] = __( 'WordPress REST API must be enabled (REST API functions required)', 'inpipe-by-seresa' );
-    }
-    
-    // If errors found, display them and return false
-    if ( ! empty( $inpipe_errors ) ) {
-        $context = array(
-            'php_version'        => $inpipe_php_version,
-            'wp_version'         => $inpipe_wp_version,
-            'permalinks_enabled' => (bool) get_option( 'permalink_structure' ),
-            'rest_functions'     => array(
-                'rest_get_url_prefix' => function_exists( 'rest_get_url_prefix' ),
-                'WP_REST_Server'      => class_exists( 'WP_REST_Server' ),
-                'rest_url'            => function_exists( 'rest_url' )
-            )
-        );
+	// Check PHP version
+	if ( version_compare( $inpipe_php_version, $inpipe_min_php, '<' ) ) {
+		$inpipe_errors[] = sprintf(
+			/* translators: 1: Required PHP version, 2: Current PHP version */
+			__( 'PHP %1$s+ required (your version: %2$s)', 'inpipe-by-seresa' ),
+			$inpipe_min_php,
+			$inpipe_php_version
+		);
+	}
+	
+	// Check WordPress version
+	if ( version_compare( $inpipe_wp_version, $inpipe_min_wp, '<' ) ) {
+		$inpipe_errors[] = sprintf(
+			/* translators: 1: Required WP version, 2: Current WP version */
+			__( 'WordPress %1$s+ required (your version: %2$s)', 'inpipe-by-seresa' ),
+			$inpipe_min_wp,
+			$inpipe_wp_version
+		);
+	}
+	
+	// Check REST API availability
+	if ( ! $rest_active ) {
+		$inpipe_errors[] = __( 'WordPress REST API must be enabled (REST API functions required)', 'inpipe-by-seresa' );
+	}
+	
+	// If errors found, display them and return false
+	if ( ! empty( $inpipe_errors ) ) {
+		$context = array(
+			'php_version'        => $inpipe_php_version,
+			'wp_version'         => $inpipe_wp_version,
+			'permalinks_enabled' => (bool) get_option( 'permalink_structure' ),
+			'rest_functions'     => array(
+				'rest_get_url_prefix' => function_exists( 'rest_get_url_prefix' ),
+				'WP_REST_Server'      => class_exists( 'WP_REST_Server' ),
+				'rest_url'            => function_exists( 'rest_url' )
+			)
+		);
 
-        // Safety check before calling utils function
+		// Safety check before calling utils function
 		if ( function_exists( 'inpipe_display_requirement_errors' ) ) {
 			// phpcs:ignore WordPress.WP.Hooks.AlwaysUseNamedFunction -- Inline closure needed for variable scope
 			add_action(
@@ -216,16 +218,16 @@ function inpipe_requirements_met() {
 				echo '</ul></div>';
 			});
 		}
-        
-        return false;
-    }
-    
-    return true;
+		
+		return false;
+	}
+	
+	return true;
 }
 
 // Hook admin notices (utils now loaded)
 if ( function_exists( 'add_action' ) ) {
-    add_action( 'admin_notices', 'inpipe_display_queued_notices' );
+	add_action( 'admin_notices', 'inpipe_display_queued_notices' );
 }
 
 // ====================================================================
@@ -363,23 +365,27 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 					return $result;
 				}
 
-				// Check if this is the inpipe-decode-utm-code endpoint
-				$current_url = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-				if ( strpos( $current_url, '/wp-json/inpipe/v1/inpipe-decode-utm-code' ) !== false ) {
-					return true; // Allow access to this endpoint
+				// Allow public access only to the exact decode endpoint route.
+				// Match the resolved REST route (not the raw request URI) so that a URI
+				// merely *containing* this string elsewhere cannot bypass authentication.
+				$rest_route = isset( $GLOBALS['wp']->query_vars['rest_route'] )
+					? $GLOBALS['wp']->query_vars['rest_route']
+					: '';
+				if ( '/inpipe/v1/inpipe-decode-utm-code' === $rest_route ) {
+					return true; // Allow access to this public endpoint.
 				}
 
 				return $result;
 			}
 		);
 
-		// Plugin lifecycle hooks.
-		register_activation_hook( INPIPE_FILE, array( $this, 'inpipe_activate' ) );
-		register_deactivation_hook( INPIPE_FILE, array( $this, 'inpipe_deactivate' ) );
-		register_uninstall_hook( INPIPE_FILE, array( 'InPipe_Plugin', 'inpipe_uninstall' ) );
+		// Plugin lifecycle hooks (activation/deactivation/uninstall) are registered at
+		// the top level of this file so they bind before the activation request resolves.
 
-		// Add Settings link in plugins page
+		// Plugin list page customization.
 		add_filter( 'plugin_action_links_' . plugin_basename( INPIPE_FILE ), array( $this, 'add_action_links' ) );
+		add_filter( 'plugin_row_meta', array( $this, 'add_row_meta' ), 10, 2 );
+		add_filter( 'all_plugins', array( $this, 'modify_plugin_description' ) );
 
 		// Core WordPress hooks.
 		add_action( 'init', array( $this, 'load_components' ) );
@@ -438,7 +444,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 		try {
 			include_once $install_path;
 			// debug log removed for production
-		} catch ( Exception $e ) {
+		} catch ( \Throwable $e ) {
 			// debug log removed for production
 			return;
 		}
@@ -524,6 +530,11 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 			update_option( 'inpipe_api_key', $api_key );
 		}
 		// debug log removed for production
+
+		// Schedule the audit-log retention cron (file logger, gated by trigger file).
+		if ( class_exists( 'InPipe_Logger' ) ) {
+			InPipe_Logger::schedule_cleanup();
+		}
 	}
 
 	/**
@@ -536,12 +547,22 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 		// Clear scheduled events.
 		wp_clear_scheduled_hook( 'inpipe_daily_cleanup' );
 
+		// Stop the audit-log retention cron.
+		if ( class_exists( 'InPipe_Logger' ) ) {
+			InPipe_Logger::unschedule_cleanup();
+		}
+
 		// Clear premium scheduled events if premium is active.
 		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			wp_clear_scheduled_hook( 'inpipe_send_events' );
 			wp_clear_scheduled_hook( 'inpipe_cleanup_logs' );
 			wp_clear_scheduled_hook( 'inpipe_cleanup_queue' );
 			wp_clear_scheduled_hook( 'inpipe_utm_logs_cleanup' );
+		}
+
+		// Clear update checker cache.
+		if ( class_exists( 'InPipe_Premium_Update_Checker' ) ) {
+			InPipe_Premium_Update_Checker::cleanup();
 		}
 
 		// Remove configuration flag.
@@ -607,6 +628,11 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 				// debug log removed for production
 				unset( $e );
 			}
+		}
+
+		// Initialize Premium Update Checker (checks for premium plugin updates via Seresa API).
+		if ( class_exists( 'InPipe_Premium_Update_Checker' ) && InPipe_Status_Manager::inpipe_is_premium_active() ) {
+			InPipe_Premium_Update_Checker::get_instance();
 		}
 
 		// Always load UTM decoder (if available).
@@ -923,16 +949,78 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 	}
 
 	/**
-	 * Add Settings link in plugins page.
+	 * Add action links in plugins page.
 	 *
 	 * @param array $links Array of plugin action links.
 	 * @return array Modified array of plugin action links.
 	 * @since 1.0.0
+	 * @since 2.0.0 Added "Update Available" link when premium update is detected.
 	 */
 	public function add_action_links( $links ) {
-		$settings_link = '<a href="' . admin_url( 'admin.php?page=inpipe-admin' ) . '">' . esc_html__( 'Settings', 'inpipe-by-seresa' ) . '</a>';
-		array_unshift( $links, $settings_link );
-		return $links;
+		$action_links = array(
+			'settings' => '<a href="' . esc_url( admin_url( 'admin.php?page=inpipe-admin' ) ) . '">' . esc_html__( 'Settings', 'inpipe-by-seresa' ) . '</a>',
+		);
+
+		// Show "Update Available" link when the premium update checker has detected a new version.
+		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
+			$update_data = get_transient( 'inpipe_premium_update_data' );
+			if ( ! empty( $update_data['update_available'] ) ) {
+				$action_links['update'] = '<a href="' . esc_url( admin_url( 'admin.php?page=inpipe-admin&tab=settings&inpipe_action=scroll-to-update' ) ) . '" style="color: #d63638; font-weight: 600;">' . esc_html__( 'Update Available', 'inpipe-by-seresa' ) . '</a>';
+			}
+		}
+
+		return array_merge( $action_links, $links );
+	}
+
+	/**
+	 * Add meta links under plugin description in plugins page.
+	 *
+	 * @param array  $links Array of plugin row meta links.
+	 * @param string $file  Plugin base file path.
+	 * @return array Modified array of plugin row meta links.
+	 * @since 2.0.0
+	 */
+	public function add_row_meta( $links, $file ) {
+		if ( plugin_basename( INPIPE_FILE ) !== $file ) {
+			return $links;
+		}
+
+		$row_meta = array(
+			'docs'    => '<a href="' . esc_url( 'https://support.seresa.io' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'Docs & Support', 'inpipe-by-seresa' ) . '</a>',
+			'api'     => '<a href="' . esc_url( 'https://support.seresa.io/docs/inpipe-utm-api-documentation' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE UTM API documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'API', 'inpipe-by-seresa' ) . '</a>',
+		);
+
+		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
+			$row_meta['premium'] = '<a href="' . esc_url( 'https://seresa.io/pricing' ) . '" target="_blank" style="color: #d63638; font-weight: 600;" aria-label="' . esc_attr__( 'Upgrade to inPIPE Premium', 'inpipe-by-seresa' ) . '">' . esc_html__( 'Go Premium', 'inpipe-by-seresa' ) . '</a>';
+		}
+
+		return array_merge( $links, $row_meta );
+	}
+
+	/**
+	 * Modify plugin description when premium is active.
+	 *
+	 * @param array $plugins Array of all installed plugins.
+	 * @return array Modified plugins array.
+	 * @since 2.0.0
+	 */
+	public function modify_plugin_description( $plugins ) {
+		$basename = plugin_basename( INPIPE_FILE );
+
+		if ( ! isset( $plugins[ $basename ] ) ) {
+			return $plugins;
+		}
+
+		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
+			$plugins[ $basename ]['Name']        = 'inPIPE Premium by Seresa';
+			$plugins[ $basename ]['Description']  = __( 'Advanced UTM tracking with real-time analytics, custom dashboards, automated reporting, and the Transmute Engine. Captures, stores, and decodes UTM parameters for Google Analytics, Facebook Ads, and other platforms.', 'inpipe-by-seresa' );
+
+			if ( defined( 'INPIPE_PREMIUM_VERSION' ) ) {
+				$plugins[ $basename ]['Version'] = INPIPE_PREMIUM_VERSION;
+			}
+		}
+
+		return $plugins;
 	}
 }
 
@@ -949,6 +1037,23 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 function inpipe_init() {
 	return InPipe_Plugin::get_instance();
 }
+
+// Plugin lifecycle hooks — registered at top level so they bind before the
+// activation/deactivation request resolves. Callbacks lazily resolve the
+// singleton so the plugin is not instantiated prematurely at file-load time.
+register_activation_hook(
+	INPIPE_FILE,
+	function () {
+		InPipe_Plugin::get_instance()->inpipe_activate();
+	}
+);
+register_deactivation_hook(
+	INPIPE_FILE,
+	function () {
+		InPipe_Plugin::get_instance()->inpipe_deactivate();
+	}
+);
+register_uninstall_hook( INPIPE_FILE, array( 'InPipe_Plugin', 'inpipe_uninstall' ) );
 
 // Start the plugin.
 if ( function_exists( 'add_action' ) ) {

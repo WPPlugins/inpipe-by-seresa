@@ -11,9 +11,9 @@
           {{ title }}
         </h2>
         <button
-          @click="$emit('close')"
           class="text-gray-400 hover:text-gray-600 transition-colors p-1"
           aria-label="Close modal"
+          @click="$emit('close')"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -67,32 +67,32 @@ const modalSizeClasses = computed(() => {
 <style scoped>
 /* Ensure the modal appears above other content */
 .fixed {
-  position: fixed;
+	position: fixed;
 }
 
 /* Smooth transitions */
 .transition-colors {
-  transition-property: color;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+	transition-property: color;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	transition-duration: 150ms;
 }
 
 /* Scrollbar styling for modal content */
 .overflow-y-auto::-webkit-scrollbar {
-  width: 6px;
+	width: 6px;
 }
 
 .overflow-y-auto::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
+	background: #f1f1f1;
+	border-radius: 3px;
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
+	background: #c1c1c1;
+	border-radius: 3px;
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+	background: #a8a8a8;
 }
 </style>

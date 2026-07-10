@@ -69,6 +69,18 @@
           </div>
           <div class="header-actions">
             <inPipeBaseButton
+              v-if="!apiAccessEnabled"
+              variant="ghost"
+              size="small"
+              class="api-docs-button"
+              @click="openApiDocs"
+            >
+              <div class="button-content">
+                <BookOpen class="button-icon" />
+                <span>{{ $__("components.utm_coder.params_section.api_docs", "API") }}</span>
+              </div>
+            </inPipeBaseButton>
+            <inPipeBaseButton
               variant="slate"
               size="small"
               @click="showImportModal = true"
@@ -81,8 +93,8 @@
             <inPipeBaseButton
               variant="ghost"
               size="small"
-              @click="clearAllParams"
               class="reset-button"
+              @click="clearAllParams"
             >
               <div class="button-content">
                 <RefreshCcw class="button-icon" />
@@ -101,8 +113,8 @@
           <inPipeBaseButton
             variant="ghost"
             size="small"
-            @click="clearAllParams"
             class="editing-banner-cancel"
+            @click="clearAllParams"
           >
             {{ $__("components.utm_coder.params_section.cancel_edit", "Cancel") }}
           </inPipeBaseButton>
@@ -114,30 +126,33 @@
           <div
             class="landing-path-input"
             :class="{
-              'has-preview': hasUtmParams,
-              'is-confirmed': landingPathConfirmed && !hasUtmParams,
+              'has-preview': hasUtmParams && !isEditingPath,
+              'is-confirmed': landingPathConfirmed && !hasUtmParams && !isEditingPath,
+              'is-editing': isEditingPath,
               'has-warning': landingPathWarning
             }"
-            @click="(landingPathConfirmed || hasUtmParams) && toast.info($__('components.utm_coder.params_section.landing_locked', 'Reset All to edit the landing page path.'))"
+            @click="(landingPathConfirmed || hasUtmParams) && !isEditingPath && (isEditingPath = true)"
           >
             <span class="landing-path-domain">{{ BASE_URL }}</span>
             <input
-              v-if="!landingPathConfirmed && !hasUtmParams"
+              v-if="(!landingPathConfirmed && !hasUtmParams) || isEditingPath"
               v-model="landingPath"
               type="text"
               :placeholder="$__('components.utm_coder.params_section.landing_path_placeholder', 'page/subpage')"
               class="landing-path-field"
-              @keyup.enter="validateAndConfirmPath"
+              @keyup.enter="confirmPathEdit"
+              @blur="confirmPathEdit"
             />
             <code v-else-if="hasUtmParams" class="landing-path-preview">{{ utmQueryPreview }}</code>
             <span v-else class="landing-path-confirmed">{{ landingPath || '/' }}</span>
             <button
-              v-if="!landingPathConfirmed && !hasUtmParams"
+              v-if="(!landingPathConfirmed && !hasUtmParams) || isEditingPath"
               type="button"
               class="landing-path-check"
               :disabled="!landingPath.trim() || !!landingPathWarning"
-              @click.stop="validateAndConfirmPath"
               :title="$__('components.utm_coder.params_section.confirm_path', 'Confirm landing page path')"
+              @mousedown.prevent
+              @click.stop="confirmPathEdit"
             >
               ✓
             </button>
@@ -167,9 +182,10 @@
                 :deleteTitle="$__('components.utm_coder.params_section.delete_option', 'Delete this option')"
                 :allowCustomInput="true"
                 :customInputPlaceholder="$__('components.utm_coder.params_section.custom_input_placeholder', 'Type custom value...')"
+                class="param-select"
                 @delete-option="(value) => handleDeleteFromDropdown(key, value)"
                 @add-option="(value) => handleAddFromDropdown(key, value)"
-                class="param-select"
+                @rename-option="({ oldValue, newValue }) => handleRenameOption(key, oldValue, newValue)"
               />
 
             </div>
@@ -208,8 +224,8 @@
             <inPipeBaseButton
               variant="ghost"
               size="small"
-              @click="removeCustomParam(index)"
               class="delete-button"
+              @click="removeCustomParam(index)"
             >
               <Trash2 class="button-icon" />
             </inPipeBaseButton>
@@ -233,9 +249,9 @@
 
           <inPipeBaseButton
             variant="primary"
-            @click="handleSaveUTM"
             :disabled="!generatedUrl || !hasUnsavedChanges || isSaving"
             class="save-utm-button"
+            @click="handleSaveUTM"
           >
             <div class="button-content">
               <Loader v-if="isSaving" class="button-icon icon-spin" />
@@ -287,8 +303,8 @@
             <inPipeBaseButton
               variant="primary"
               size="small"
-              @click="parseAndImport"
               :disabled="!importUrl.trim()"
+              @click="parseAndImport"
             >
               <div class="button-content">
                 <Zap class="button-icon" />
@@ -316,6 +332,19 @@
           {{ $__("components.utm_coder.stored_utms.processing_warning", "To activate UTM processing, switch ON in the Settings tab") }}
         </inPipeBaseText>
 
+        <div v-if="storedUtmsTotal > 0 || storedUtmsSearch" class="utm-search-bar">
+          <input
+            v-model="storedUtmsSearch"
+            type="search"
+            class="utm-search-input"
+            :placeholder="$__('components.utm_coder.stored_utms.search_placeholder', 'Search stored UTM URLs…')"
+            @input="onUtmSearchInput"
+          />
+          <inPipeBaseText v-if="storedUtmsTotal > 0" variant="description" class="utm-count">
+            {{ storedUtmsTotal }} {{ $__('components.utm_coder.stored_utms.results_label', 'stored URL(s)') }}
+          </inPipeBaseText>
+        </div>
+
         <div class="stored-utms">
           <div v-for="utm in storedUtms" :key="utm.id" :class="['utm-item', { 'is-editing': editingUtmId === utm.id, 'is-highlighted': highlightedUtmId === utm.id }]">
             <div class="utm-urls">
@@ -326,8 +355,8 @@
                   <inPipeBaseButton
                     variant="ghost"
                     size="small"
-                    @click="handleCopy(`${utm.id}-full`, utm.fullUrl)"
                     class="action-button"
+                    @click="handleCopy(`${utm.id}-full`, utm.fullUrl)"
                   >
                     <Check v-if="copied[`${utm.id}-full`]" class="button-icon icon-success" />
                     <Copy v-else class="button-icon" />
@@ -335,16 +364,16 @@
                   <inPipeBaseButton
                     variant="ghost"
                     size="small"
-                    @click="handleEdit(utm)"
                     class="action-button edit"
+                    @click="handleEdit(utm)"
                   >
                     <Pencil class="button-icon" />
                   </inPipeBaseButton>
                   <inPipeBaseButton
                     variant="ghost"
                     size="small"
-                    @click="handleDelete(utm.id)"
                     class="action-button delete"
+                    @click="handleDelete(utm.id)"
                   >
                     <Trash2 class="button-icon" />
                   </inPipeBaseButton>
@@ -357,8 +386,8 @@
                   <inPipeBaseButton
                     variant="ghost"
                     size="small"
-                    @click="handleCopy(`${utm.id}-coded`, utm.codedUrl)"
                     class="action-button"
+                    @click="handleCopy(`${utm.id}-coded`, utm.codedUrl)"
                   >
                     <Check v-if="copied[`${utm.id}-coded`]" class="button-icon icon-success" />
                     <Copy v-else class="button-icon" />
@@ -371,16 +400,63 @@
               <span class="utm-date">
                 {{ $__("components.utm_coder.stored_utms.created_date", "Created:") }} {{ formatDate(utm.createdAt) }}
               </span>
+              <span class="utm-meta">
+                {{ $__("components.utm_coder.stored_utms.created_by", "Created by:") }} {{ formatActor(utm.createdBy) }}
+              </span>
+              <span v-if="wasEdited(utm)" class="utm-date">
+                {{ $__("components.utm_coder.stored_utms.last_edited", "Last Edited:") }} {{ formatDate(utm.updatedAt) }}
+              </span>
+              <span v-if="wasEdited(utm)" class="utm-meta">
+                {{ $__("components.utm_coder.stored_utms.last_edited_by", "Last Edited By:") }} {{ formatActor(utm.updatedBy) }}
+              </span>
             </div>
           </div>
 
-          <div v-if="!storedUtms || storedUtms.length === 0" class="no-utms">
+          <div v-if="(!storedUtms || storedUtms.length === 0) && storedUtmsSearch" class="no-utms">
+            <inPipeBaseText>
+              {{ $__("components.utm_coder.stored_utms.no_results", "No UTM URLs match your search.") }}
+            </inPipeBaseText>
+          </div>
+
+          <div v-else-if="!storedUtms || storedUtms.length === 0" class="no-utms">
             <inPipeBaseText>
               {{ $__("components.utm_coder.stored_utms.no_utms", "No stored UTM URLs found. Generate a new one to get started.") }} <Rocket class="inline-icon" />
               <br />
               {{ $__("components.utm_coder.stored_utms.switch_reminder", "And when you are ready, switch ON the UTM processing in the Settings tab.") }}
             </inPipeBaseText>
           </div>
+        </div>
+
+        <div v-if="storedUtmsTotalPages > 1" class="utm-pagination">
+          <inPipeBaseButton
+            variant="ghost"
+            size="small"
+            :disabled="storedUtmsPage <= 1"
+            class="utm-page-btn"
+            @click="goToUtmPage(storedUtmsPage - 1)"
+          >
+            {{ $__('components.utm_coder.stored_utms.pagination_prev', 'Previous') }}
+          </inPipeBaseButton>
+
+          <button
+            v-for="p in utmPageNumbers"
+            :key="p"
+            type="button"
+            :class="['utm-page-number', { 'is-active': p === storedUtmsPage }]"
+            @click="goToUtmPage(p)"
+          >
+            {{ p }}
+          </button>
+
+          <inPipeBaseButton
+            variant="ghost"
+            size="small"
+            :disabled="storedUtmsPage >= storedUtmsTotalPages"
+            class="utm-page-btn"
+            @click="goToUtmPage(storedUtmsPage + 1)"
+          >
+            {{ $__('components.utm_coder.stored_utms.pagination_next', 'Next') }}
+          </inPipeBaseButton>
         </div>
       </inPipeBaseCard>
     </div>
@@ -410,7 +486,7 @@ import inPipeBaseModal from "@base/inPipeBaseModal.vue";
 // Lucide icons
 import {
   Download, RefreshCcw, Pencil, Trash2, Save,
-  Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket,
+  Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket, BookOpen,
 } from "lucide-vue-next";
 
 // Define emits for parent communication
@@ -421,6 +497,29 @@ const toast = useToast();
 
 // Security check state
 const securityCheckFailed = ref(false);
+
+// UTM API Access status — the "API" docs button shows only while access is OFF.
+const apiAccessEnabled = ref(false);
+
+/**
+ * Load the UTM API Access master-toggle state so we know whether to surface
+ * the "API" docs button. Fails silently — the button just stays visible.
+ */
+const loadApiAccessStatus = async () => {
+  try {
+    const { data } = await api.get(API_ENDPOINTS.EXT_SETTINGS);
+    apiAccessEnabled.value = !!(data && data.enabled);
+  } catch (err) {
+    apiAccessEnabled.value = false;
+  }
+};
+
+/**
+ * Open the UTM API documentation in a new tab.
+ */
+const openApiDocs = () => {
+  window.open('https://support.seresa.io/docs/inpipe-utm-api-documentation', '_blank', 'noopener,noreferrer');
+};
 
 // Debounce timer and saving state
 const saveDebounceTimer = ref(null);
@@ -569,12 +668,35 @@ const handleDeleteFromDropdown = async (field, value) => {
  * @param {string} value - Value to add
  * @since 1.1.1
  */
+const SPACE_ALLOWED_FIELDS = new Set(["content", "term"]);
+
 const handleAddFromDropdown = async (field, value) => {
   const lowered = value.toLowerCase();
   const clean = sanitizeUtmValue(lowered);
 
-  if (!clean || clean !== lowered.trim()) {
-    // Reject: input contained characters stripped by sanitization
+  if (!clean) {
+    utmParams.value[field] = "";
+    toast.warning(
+      $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
+    );
+    return;
+  }
+
+  const hadSpaces = /\s/.test(lowered.trim());
+  const hadApostrophes = /'/.test(lowered);
+
+  // Only content and term fields allow spaces
+  if (hadSpaces && !SPACE_ALLOWED_FIELDS.has(field)) {
+    utmParams.value[field] = "";
+    toast.warning(
+      $__("components.utm_coder.notifications.no_spaces", "Spaces are not allowed in this field.")
+    );
+    return;
+  }
+
+  // Check if unexpected characters were stripped (beyond spaces and apostrophes)
+  const expected = lowered.trim().replace(/'+/g, "").replace(/\s+/g, "+");
+  if (clean !== expected) {
     utmParams.value[field] = "";
     toast.warning(
       $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
@@ -585,6 +707,78 @@ const handleAddFromDropdown = async (field, value) => {
   // Update model to the sanitized value
   utmParams.value[field] = clean;
   await saveUtmOption(field, clean);
+
+  if (hadSpaces) {
+    toast.info($__("components.utm_coder.notifications.spaces_converted", "Spaces converted to plus signs (+)"));
+  }
+  if (hadApostrophes) {
+    toast.info($__("components.utm_coder.notifications.apostrophes_stripped", "Apostrophes removed"));
+  }
+};
+
+/**
+ * Handle rename from inline edit — delete old, add new, single toast
+ */
+const handleRenameOption = async (field, oldValue, newValue) => {
+  const clean = sanitizeUtmValue(newValue.toLowerCase());
+
+  if (!clean) {
+    utmParams.value[field] = oldValue;
+    toast.warning(
+      $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
+    );
+    return;
+  }
+
+  // Validate: check unexpected characters were stripped
+  const hadSpaces = /\s/.test(newValue.trim());
+  const hadApostrophes = /'/.test(newValue);
+
+  if (hadSpaces && !SPACE_ALLOWED_FIELDS.has(field)) {
+    utmParams.value[field] = oldValue;
+    toast.warning(
+      $__("components.utm_coder.notifications.no_spaces", "Spaces are not allowed in this field.")
+    );
+    return;
+  }
+
+  const expected = newValue.toLowerCase().trim().replace(/'+/g, "").replace(/\s+/g, "+");
+  if (clean !== expected) {
+    utmParams.value[field] = oldValue;
+    toast.warning(
+      $__("components.utm_coder.notifications.invalid_option", "Value contains invalid characters and was rejected.")
+    );
+    return;
+  }
+
+  // Delete old option silently
+  try {
+    await api.post(API_ENDPOINTS.UTM_OPTIONS_DELETE, { field, value: oldValue });
+    utmOptions.value[field] = utmOptions.value[field].filter(v => v !== oldValue);
+  } catch (error) {
+    // Silent — old option cleanup is best-effort
+  }
+
+  // Add new option
+  utmParams.value[field] = clean;
+  if (!utmOptions.value[field]?.includes(clean)) {
+    utmOptions.value[field].push(clean);
+    try {
+      await api.post(API_ENDPOINTS.UTM_OPTIONS_SAVE, { field, value: clean });
+    } catch (error) {
+      // Rollback
+      utmOptions.value[field] = utmOptions.value[field].filter(v => v !== clean);
+    }
+  }
+
+  toast.success($__("components.utm_coder.notifications.option_renamed", `Updated: ${oldValue} → ${clean}`));
+
+  if (hadSpaces) {
+    toast.info($__("components.utm_coder.notifications.spaces_converted", "Spaces converted to plus signs (+)"));
+  }
+  if (hadApostrophes) {
+    toast.info($__("components.utm_coder.notifications.apostrophes_stripped", "Apostrophes removed"));
+  }
 };
 
 // Initial state for comparison (used for new UTM creation)
@@ -611,7 +805,12 @@ const copied = ref({});
 const generatedUrl = ref("");
 const codedUrl = ref("");
 const storedUtms = ref([]);
-const savedMessage = ref(false);
+const storedUtmsSearch = ref("");        // Current search query for stored UTM list
+const storedUtmsPage = ref(1);           // Current page (1-based)
+const storedUtmsPerPage = ref(25);       // Page size
+const storedUtmsTotal = ref(0);          // Total matching rows (server-reported)
+const storedUtmsTotalPages = ref(0);     // Total pages (server-reported)
+let storedUtmsSearchTimer = null;        // Debounce handle for search input
 const utmProcessingEnabled = ref(false);
 const editingUtmId = ref(null);
 const editingCodedValue = ref(null); // Preserves the coded URL's random value during edits
@@ -621,6 +820,7 @@ const utmParamsCard = ref(null); // Template ref for scroll-to-card on edit
 const landingPath = ref("");
 const landingPathConfirmed = ref(false);
 const landingPathWarning = ref("");
+const isEditingPath = ref(false); // Re-opens the landing path input after it's been locked by params/confirm
 
 // Import UTM modal state - added in 1.1.1
 const showImportModal = ref(false);
@@ -1002,6 +1202,18 @@ const validateAndConfirmPath = () => {
 };
 
 /**
+ * Confirm an inline landing-path edit (Enter or blur) and close the editable input.
+ * Runs the same five-layer validation as the initial confirm, then re-locks the field
+ * so the UTM query preview / confirmed path is shown again.
+ *
+ * @since 1.1.2
+ */
+const confirmPathEdit = () => {
+  validateAndConfirmPath();
+  isEditingPath.value = false;
+};
+
+/**
  * Close the import UTM modal and reset its state
  *
  * @since 1.1.1
@@ -1103,7 +1315,8 @@ const parseAndImport = () => {
 
     // Sanitize and validate the value
     const sanitizedValue = sanitizeUtmValue(value);
-    if (!sanitizedValue || sanitizedValue !== value.trim()) {
+    const expectedValue = value.trim().replace(/'+/g, "").replace(/\s+/g, "+");
+    if (!sanitizedValue || sanitizedValue !== expectedValue) {
       invalidParams.push(`${key}=${value} (contains invalid characters)`);
       continue;
     }
@@ -1201,12 +1414,18 @@ const fetchStoredUtms = async () => {
   // DEBUG_END
   
   try {
-    const response = await api.get(API_ENDPOINTS.UTM_FETCH);
-    
+    const response = await api.get(API_ENDPOINTS.UTM_FETCH, {
+      params: {
+        page: storedUtmsPage.value,
+        per_page: storedUtmsPerPage.value,
+        ...(storedUtmsSearch.value ? { search: storedUtmsSearch.value } : {}),
+      },
+    });
+
     // DEBUG_START
     console.log('[inPipe UTM] Raw API response:', response);
     // DEBUG_END
-    
+
     let rawData = [];
     if (response && response.data) {
       if (response.data.data && Array.isArray(response.data.data.records)) {
@@ -1214,6 +1433,22 @@ const fetchStoredUtms = async () => {
       } else if (Array.isArray(response.data)) {
         rawData = response.data;
       }
+    }
+
+    // Capture pagination metadata from the structured response.
+    const meta = response?.data?.data;
+    if (meta && typeof meta === "object" && !Array.isArray(meta)) {
+      storedUtmsTotal.value = Number(meta.total) || 0;
+      storedUtmsTotalPages.value = Number(meta.total_pages) || 0;
+    } else {
+      storedUtmsTotal.value = 0;
+      storedUtmsTotalPages.value = 0;
+    }
+
+    // If the current page no longer exists (e.g. after deletes), clamp and refetch.
+    if (storedUtmsTotalPages.value > 0 && storedUtmsPage.value > storedUtmsTotalPages.value) {
+      storedUtmsPage.value = storedUtmsTotalPages.value;
+      return fetchStoredUtms();
     }
     
     const utmData = Array.isArray(rawData) ? rawData : [];
@@ -1231,7 +1466,7 @@ const fetchStoredUtms = async () => {
       // Generate fullUrl if it doesn't exist but we have params
       if (!fullUrl && utm.params) {
         const utmParams = Object.entries(utm.params)
-          .filter(([key, value]) => value)
+          .filter(([, value]) => value)
           .map(([key, value]) => `utm_${key}=${encodeURIComponent(value)}`)
           .join('&');
           
@@ -1280,8 +1515,60 @@ const fetchStoredUtms = async () => {
 };
 
 /**
+ * Debounced search handler for the stored UTM list.
+ * Resets to page 1 and refetches after the user stops typing.
+ *
+ * @since 1.2.0
+ */
+const onUtmSearchInput = () => {
+  if (storedUtmsSearchTimer) {
+    clearTimeout(storedUtmsSearchTimer);
+  }
+  storedUtmsSearchTimer = setTimeout(() => {
+    storedUtmsPage.value = 1;
+    fetchStoredUtms();
+  }, 350);
+};
+
+/**
+ * Navigate to a specific page of stored UTMs.
+ *
+ * @param {number} page - Target page (1-based).
+ * @since 1.2.0
+ */
+const goToUtmPage = async (page) => {
+  const totalPages = storedUtmsTotalPages.value || 1;
+  const target = Math.max(1, Math.min(page, totalPages));
+  if (target === storedUtmsPage.value) {
+    return;
+  }
+  storedUtmsPage.value = target;
+  await fetchStoredUtms();
+};
+
+/**
+ * Windowed list of page numbers to render in the pager (current ±2).
+ *
+ * @since 1.2.0
+ */
+const utmPageNumbers = computed(() => {
+  const total = storedUtmsTotalPages.value;
+  const current = storedUtmsPage.value;
+  if (total <= 1) {
+    return [];
+  }
+  const start = Math.max(1, current - 2);
+  const end = Math.min(total, current + 2);
+  const pages = [];
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+  return pages;
+});
+
+/**
  * Handle delete UTM
- * 
+ *
  * @param {string} utmId - UTM ID to delete
  * @since 1.0.0
  */
@@ -1374,7 +1661,7 @@ const performSave = async () => {
       utmParams.value[key] = sanitizeUtmValue(original);
     });
 
-    // Sanitize custom params (stricter key sanitization)
+    // Sanitize custom params (stricter key sanitization, spaces to hyphens in values)
     customParams.value = customParams.value.map((param) => ({
       key: sanitizeCustomKey(param.key),
       value: sanitizeUtmValue(param.value),
@@ -1493,8 +1780,8 @@ const clearFormAfterSave = () => {
 
 /**
  * Sanitize UTM parameter value using allowlist approach.
- * Steps: normalize NFKC → strip zero-width chars → spaces to plus → allowlist filter → trim.
- * Allows: a-z, 0-9, underscore, hyphen, period, plus. Spaces auto-convert to plus.
+ * Steps: normalize NFKC → strip zero-width chars → strip apostrophes → spaces to plus → allowlist filter → trim.
+ * Allows: a-z, 0-9, underscore, hyphen, period, plus.
  *
  * @param {string} value - Value to sanitize
  * @return {string} Sanitized value
@@ -1505,6 +1792,7 @@ const sanitizeUtmValue = (value) => {
   return value
     .normalize("NFKC")
     .replace(/[\u200B-\u200F\u2028-\u202F\uFEFF]/g, "")
+    .replace(/'+/g, "")
     .replace(/\s+/g, "+")
     .replace(/[^a-zA-Z0-9_\-.+]/g, "")
     .trim();
@@ -1597,11 +1885,11 @@ const validateCustomKey = (key, index) => {
  * @since 1.1.1
  */
 const validateCustomValue = (value, index) => {
-  const clean = value.normalize("NFKC").trim().toLowerCase();
+  const raw = value.normalize("NFKC").trim().toLowerCase();
 
-  if (!clean) return true; // Empty is allowed
+  if (!raw) return true; // Empty is allowed
 
-  if (/[?#&=<>"'`\\%]/.test(clean)) {
+  if (/[?#&=<>"`\\%]/.test(raw)) {
     customParams.value[index].value = "";
     toast.warning(
       $__("components.utm_coder.custom_params.value_invalid", "Parameter value contains invalid characters.")
@@ -1609,8 +1897,26 @@ const validateCustomValue = (value, index) => {
     return false;
   }
 
-  // Normalize to lowercase in the field
+  const hadSpaces = /\s/.test(raw);
+  const hadApostrophes = /'/.test(raw);
+
+  // Strip apostrophes, convert spaces to plus signs
+  const clean = raw.replace(/'+/g, "").replace(/\s+/g, "+");
+
+  if (!clean) {
+    customParams.value[index].value = "";
+    return false;
+  }
+
   customParams.value[index].value = clean;
+
+  if (hadSpaces) {
+    toast.info($__("components.utm_coder.notifications.spaces_converted", "Spaces converted to plus signs (+)"));
+  }
+  if (hadApostrophes) {
+    toast.info($__("components.utm_coder.notifications.apostrophes_stripped", "Apostrophes removed"));
+  }
+
   return true;
 };
 
@@ -1678,6 +1984,25 @@ const formatDate = (dateStr) => {
   }
 };
 
+/**
+ * Format a stored attribution label for display.
+ * Backend sends a resolved name (e.g. "Sax"), the literal "API", or "" for
+ * legacy/unknown records — which we render as an em dash.
+ */
+const formatActor = (actor) => {
+  const value = (actor ?? "").toString().trim();
+  return value === "" ? "—" : value;
+};
+
+/**
+ * A record counts as edited only when its updated timestamp differs from the
+ * created one. Fresh records have updated_at == created_at, so we hide the
+ * "Last Edited" lines for them.
+ */
+const wasEdited = (utm) => {
+  return !!utm?.updatedAt && utm.updatedAt !== utm.createdAt;
+};
+
 // Watch for changes to update URLs
 watch(
   [utmParams, customParams, landingPath],
@@ -1740,6 +2065,7 @@ onMounted(async () => {
   if (!securityCheckFailed.value) {
     try {
       await loadSettings();
+      await loadApiAccessStatus();
       await fetchUtmOptions();
 
       let attempts = 0;
@@ -1751,7 +2077,7 @@ onMounted(async () => {
       while (attempts < maxAttempts) {
         attempts++;
         try {
-          const utms = await fetchStoredUtms();
+          await fetchStoredUtms();
           if (Array.isArray(storedUtms.value)) {
             break;
           }
@@ -1787,721 +2113,833 @@ onMounted(async () => {
  */
 
 .utm-coder-container {
-  max-width: 1200px;
-  margin: 0 auto;
+	max-width: 1200px;
+	margin: 0 auto;
 }
 
 .utm-coder-content {
-  space-y: 1.5rem;
+	space-y: 1.5rem;
 }
 
 .main-title {
-  font-size: 2rem;
-  margin-bottom: 1rem;
+	font-size: 2rem;
+	margin-bottom: 1rem;
 }
 
 .text-center {
-  text-align: center;
+	text-align: center;
 }
 
 .text-group {
-  margin-top: 1rem;
-  space-y: 0.5rem;
+	margin-top: 1rem;
+	space-y: 0.5rem;
 }
 
 .url-display-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	margin-bottom: 1.5rem;
+	gap: 1rem;
 }
 
 .save-utm-button {
-  flex-shrink: 0;
+	flex-shrink: 0;
 }
 
 .button-content {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }
 
 .button-icon {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
+	width: 1rem;
+	height: 1rem;
+	flex-shrink: 0;
 }
 
 .icon-spin {
-  animation: spin 1s linear infinite;
+	animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+
+	from {
+		transform: rotate(0deg);
+	}
+
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .icon-success {
-  color: var(--color-primary);
+	color: var(--color-primary);
 }
 
 .inline-icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  vertical-align: -0.125em;
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
 }
 
 .warning-icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  vertical-align: -0.125em;
-  color: #dc2626;
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
+	color: #dc2626;
 }
 
 .saved-message {
-  padding: 0.75rem;
-  background-color: #d1fae5;
-  border: 1px solid #059669;
-  border-radius: 0.5rem;
-  margin-bottom: 1rem;
+	padding: 0.75rem;
+	background-color: #d1fae5;
+	border: 1px solid #059669;
+	border-radius: 0.5rem;
+	margin-bottom: 1rem;
 }
 
 .flex-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }
 
 .success-icon {
-  font-size: 1rem;
+	font-size: 1rem;
 }
 
 .urls-container {
-  space-y: 1rem;
+	space-y: 1rem;
 }
 
 .url-section {
-  padding: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: #f9fafb;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background-color: #f9fafb;
 }
 
 .url-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 0.5rem;
 }
 
 .url-title {
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	margin: 0;
 }
 
 .url-content {
-  font-family: monospace;
-  font-size: 0.875rem;
-  padding: 0.5rem;
-  background-color: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 0.25rem;
-  word-break: break-all;
-  min-height: 2rem;
-  display: flex;
-  align-items: center;
+	font-family: monospace;
+	font-size: 0.875rem;
+	padding: 0.5rem;
+	background-color: #fff;
+	border: 1px solid #d1d5db;
+	border-radius: 0.25rem;
+	word-break: break-all;
+	min-height: 2rem;
+	display: flex;
+	align-items: center;
 }
 
 /* Landing Page Path Input */
 .landing-path-group {
-  margin-bottom: 1.25rem;
+	margin-bottom: 1.25rem;
 }
 
 .landing-path-input {
-  display: flex;
-  align-items: center;
-  margin-top: 0.375rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-  overflow: hidden;
-  background-color: #ffffff;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	display: flex;
+	align-items: center;
+	margin-top: 0.375rem;
+	border: 1px solid #d1d5db;
+	border-radius: 0.5rem;
+	overflow: hidden;
+	background-color: #fff;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .landing-path-input:focus-within {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+	border-color: #3b82f6;
+	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .landing-path-domain {
-  padding: 0.5rem 0.75rem;
-  background-color: #f3f4f6;
-  color: #6b7280;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  border-right: 1px solid #d1d5db;
-  user-select: none;
+	padding: 0.5rem 0.75rem;
+	background-color: #f3f4f6;
+	color: #6b7280;
+	font-family: "SF Mono", "Monaco", "Inconsolata", monospace;
+	font-size: 0.875rem;
+	white-space: nowrap;
+	border-right: 1px solid #d1d5db;
+	user-select: none;
 }
 
 .landing-path-field {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: none;
-  outline: none;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  font-size: 0.875rem;
-  color: #1f2937;
-  background: transparent;
-  min-width: 0;
+	flex: 1;
+	padding: 0.5rem 0.75rem;
+	border: none;
+	outline: none;
+	font-family: "SF Mono", "Monaco", "Inconsolata", monospace;
+	font-size: 0.875rem;
+	color: #1f2937;
+	background: transparent;
+	min-width: 0;
 }
 
 .landing-path-field::placeholder {
-  color: #9ca3af;
-  font-style: italic;
+	color: #9ca3af;
+	font-style: italic;
 }
 
 .landing-path-check {
-  padding: 0.5rem 0.75rem;
-  border: none;
-  border-left: 1px solid #d1d5db;
-  background-color: #f0fdf4;
-  color: #16a34a;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-  flex-shrink: 0;
+	padding: 0.5rem 0.75rem;
+	border: none;
+	border-left: 1px solid #d1d5db;
+	background-color: #f0fdf4;
+	color: #16a34a;
+	font-size: 1rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+	flex-shrink: 0;
 }
 
 .landing-path-check:hover:not(:disabled) {
-  background-color: #dcfce7;
-  color: #15803d;
+	background-color: #dcfce7;
+	color: #15803d;
 }
 
 .landing-path-check:disabled {
-  background-color: #f9fafb;
-  color: #d1d5db;
-  cursor: not-allowed;
+	background-color: #f9fafb;
+	color: #d1d5db;
+	cursor: not-allowed;
 }
 
 .landing-path-input.has-preview,
 .landing-path-input.is-confirmed {
-  background-color: #f9fafb;
-  cursor: not-allowed;
+	background-color: #f9fafb;
+	cursor: pointer;
+}
+
+.landing-path-input.is-editing {
+	cursor: text;
 }
 
 .landing-path-input.has-warning {
-  border-color: #f59e0b;
+	border-color: #f59e0b;
 }
 
 .landing-path-input.has-warning:focus-within {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+	border-color: #f59e0b;
+	box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
 }
 
 .landing-path-warning {
-  margin-top: 0.5rem;
-  padding: 0.625rem 0.875rem;
-  background-color: #fffbeb;
-  border: 1px solid #fef3c7;
-  border-radius: 0.375rem;
-  color: #92400e;
-  font-size: 0.875rem;
-  line-height: 1.5;
+	margin-top: 0.5rem;
+	padding: 0.625rem 0.875rem;
+	background-color: #fffbeb;
+	border: 1px solid #fef3c7;
+	border-radius: 0.375rem;
+	color: #92400e;
+	font-size: 0.875rem;
+	line-height: 1.5;
 }
 
 .landing-path-confirmed {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  font-size: 0.875rem;
-  color: #374151;
-  min-width: 0;
+	flex: 1;
+	padding: 0.5rem 0.75rem;
+	font-family: "SF Mono", "Monaco", "Inconsolata", monospace;
+	font-size: 0.875rem;
+	color: #374151;
+	min-width: 0;
 }
 
 .landing-path-preview {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  font-size: 0.8125rem;
-  color: #6b7280;
-  background: transparent;
-  white-space: nowrap;
-  overflow-x: auto;
-  line-height: 1.5;
-  min-width: 0;
+	flex: 1;
+	padding: 0.5rem 0.75rem;
+	font-family: "SF Mono", "Monaco", "Inconsolata", monospace;
+	font-size: 0.8125rem;
+	color: #6b7280;
+	background: transparent;
+	white-space: nowrap;
+	overflow-x: auto;
+	line-height: 1.5;
+	min-width: 0;
 }
 
 .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	margin-bottom: 1.5rem;
+	gap: 1rem;
 }
 
 /* Editing state banner */
 .editing-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.625rem 1rem;
-  margin-bottom: 1rem;
-  background-color: #eff6ff;
-  border: 1px solid #3b82f6;
-  border-radius: 0.5rem;
-  gap: 0.75rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0.625rem 1rem;
+	margin-bottom: 1rem;
+	background-color: #eff6ff;
+	border: 1px solid #3b82f6;
+	border-radius: 0.5rem;
+	gap: 0.75rem;
 }
 
 .editing-banner-content {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #1e40af;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	color: #1e40af;
 }
 
 .editing-banner-icon {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
+	width: 1rem;
+	height: 1rem;
+	flex-shrink: 0;
 }
 
 .editing-banner-id {
-  font-family: monospace;
-  font-size: 0.8125rem;
-  padding: 0.125rem 0.375rem;
-  background-color: #dbeafe;
-  border-radius: 0.25rem;
-  color: #1e3a8a;
+	font-family: monospace;
+	font-size: 0.8125rem;
+	padding: 0.125rem 0.375rem;
+	background-color: #dbeafe;
+	border-radius: 0.25rem;
+	color: #1e3a8a;
 }
 
 .editing-banner-cancel {
-  flex-shrink: 0;
-  color: #1e40af;
+	flex-shrink: 0;
+	color: #1e40af;
 }
 
 .utm-params-wrapper {
-  position: relative;
+	position: relative;
 }
 
 .utm-params-wrapper.is-locked {
-  opacity: 0.5;
-  pointer-events: none;
+	opacity: 0.5;
+	pointer-events: none;
 }
 
 .utm-params-lock-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  cursor: not-allowed;
-  pointer-events: auto;
+	position: absolute;
+	inset: 0;
+	z-index: 10;
+	cursor: not-allowed;
+	pointer-events: auto;
 }
 
 .utm-params {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 
 .param-group {
-  padding: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: #f9fafb;
-  transition: border-color 0.2s, background-color 0.2s;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background-color: #f9fafb;
+	transition: border-color 0.2s, background-color 0.2s;
 }
 
 .param-group.has-value {
-  border-color: var(--color-primary);
-  background-color: color-mix(in srgb, var(--color-primary) 6%, #ffffff);
+	border-color: var(--color-primary);
+	background-color: color-mix(in srgb, var(--color-primary) 6%, #fff);
 }
 
 .param-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 0.5rem;
 }
 
 .param-label {
-  font-weight: 600;
-  font-family: monospace;
+	font-weight: 600;
+	font-family: monospace;
 }
 
 .param-select {
-  width: 100%;
+	width: 100%;
 }
 
 /* Custom Parameters Inline (inside UTM Parameters card) */
 .custom-params-inline {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px dashed #e5e7eb;
+	margin-top: 1.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px dashed #e5e7eb;
 }
 
 .custom-params-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 0.75rem;
 }
 
 .custom-params-label {
-  font-weight: 600;
-  color: #374151;
+	font-weight: 600;
+	color: #374151;
 }
 
 .param-limit {
-  font-size: 0.8125rem;
-  color: #9ca3af;
+	font-size: 0.8125rem;
+	color: #9ca3af;
 }
 
 /* UTM Card Footer */
 .utm-card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #e5e7eb;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 1.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid #e5e7eb;
 }
 
 .param-limit {
-  font-size: 0.875rem;
+	font-size: 0.875rem;
 }
 
 .param-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
-  margin-bottom: 0.5rem;
+	display: grid;
+	grid-template-columns: 1fr 1fr auto;
+	gap: 0.5rem;
+	align-items: center;
+	margin-bottom: 0.5rem;
 }
 
 .param-key-input,
 .param-value-input {
-  width: 100%;
+	width: 100%;
 }
 
 .delete-button {
-  padding: 0.5rem;
+	padding: 0.5rem;
 }
 
 .utm-warning {
-  padding: 0.75rem;
-  background-color: #fef3c7;
-  border: 1px solid #f59e0b;
-  border-radius: 0.5rem;
-  margin: 1rem 0;
+	padding: 0.75rem;
+	background-color: #fef3c7;
+	border: 1px solid #f59e0b;
+	border-radius: 0.5rem;
+	margin: 1rem 0;
+}
+
+.utm-search-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	margin-top: 1rem;
+}
+
+.utm-search-input {
+	flex: 1 1 240px;
+	min-width: 0;
+	padding: 0.5rem 0.75rem;
+	font-size: 0.875rem;
+	border: 1px solid #d1d5db;
+	border-radius: 0.5rem;
+	background-color: #fff;
+}
+
+.utm-search-input:focus {
+	outline: none;
+	border-color: var(--color-primary, #3b82f6);
+	box-shadow: 0 0 0 1px var(--color-primary, #3b82f6);
+}
+
+.utm-count {
+	white-space: nowrap;
 }
 
 .stored-utms {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+	margin-top: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.utm-pagination {
+	margin-top: 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+}
+
+.utm-page-number {
+	min-width: 2rem;
+	padding: 0.25rem 0.5rem;
+	font-size: 0.875rem;
+	border: 1px solid #d1d5db;
+	border-radius: 0.375rem;
+	background-color: #fff;
+	color: #374151;
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.utm-page-number:hover {
+	border-color: var(--color-primary, #3b82f6);
+}
+
+.utm-page-number.is-active {
+	background-color: var(--color-primary, #3b82f6);
+	border-color: var(--color-primary, #3b82f6);
+	color: #fff;
+	font-weight: 600;
+}
+
+.utm-page-btn {
+	padding: 0.25rem 0.5rem;
+	font-size: 0.875rem;
 }
 
 .utm-item {
-  padding: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: #ffffff;
-  transition: border-color 0.2s, box-shadow 0.2s;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background-color: #fff;
+	transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .utm-item.is-editing {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 1px #3b82f6;
-  background-color: #eff6ff;
+	border-color: #3b82f6;
+	box-shadow: 0 0 0 1px #3b82f6;
+	background-color: #eff6ff;
 }
 
 .utm-item.is-highlighted {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
-  background-color: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
-  animation: highlight-fade 3s ease-out forwards;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 1px var(--color-primary);
+	background-color: color-mix(in srgb, var(--color-primary) 8%, #fff);
+	animation: highlight-fade 3s ease-out forwards;
 }
 
 @keyframes highlight-fade {
-  0% { background-color: color-mix(in srgb, var(--color-primary) 15%, #ffffff); box-shadow: 0 0 0 2px var(--color-primary); }
-  70% { background-color: color-mix(in srgb, var(--color-primary) 8%, #ffffff); box-shadow: 0 0 0 1px var(--color-primary); }
-  100% { background-color: #ffffff; box-shadow: none; border-color: #e5e7eb; }
+
+	0% {
+		background-color: color-mix(in srgb, var(--color-primary) 15%, #fff);
+		box-shadow: 0 0 0 2px var(--color-primary);
+	}
+
+	70% {
+		background-color: color-mix(in srgb, var(--color-primary) 8%, #fff);
+		box-shadow: 0 0 0 1px var(--color-primary);
+	}
+
+	100% {
+		background-color: #fff;
+		box-shadow: none;
+		border-color: #e5e7eb;
+	}
 }
 
 .utm-urls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
 }
 
 .utm-url-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	gap: 0.5rem;
+	align-items: center;
 }
 
 .url-label {
-  font-weight: 600;
-  font-size: 0.875rem;
-  white-space: nowrap;
+	font-weight: 600;
+	font-size: 0.875rem;
+	white-space: nowrap;
 }
 
 .url-code {
-  font-family: monospace;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 0.25rem;
-  word-break: break-all;
-  overflow: hidden;
+	font-family: monospace;
+	font-size: 0.75rem;
+	padding: 0.25rem 0.5rem;
+	background-color: #f3f4f6;
+	border: 1px solid #d1d5db;
+	border-radius: 0.25rem;
+	word-break: break-all;
+	overflow: hidden;
 }
 
 .url-actions {
-  display: flex;
-  gap: 0.25rem;
+	display: flex;
+	gap: 0.25rem;
 }
 
 .action-button {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+	padding: 0.25rem 0.5rem;
+	font-size: 0.75rem;
 }
 
 .utm-footer {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e5e7eb;
+	margin-top: 0.5rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid #e5e7eb;
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
 }
 
-.utm-date {
-  font-size: 0.75rem;
-  color: #6b7280;
+.utm-date,
+.utm-meta {
+	font-size: 0.75rem;
+	color: #6b7280;
+	white-space: nowrap;
 }
 
 .no-utms {
-  text-align: center;
-  padding: 2rem;
-  color: #6b7280;
+	text-align: center;
+	padding: 2rem;
+	color: #6b7280;
 }
 
 .security-warning {
-  padding: 2rem;
+	padding: 2rem;
 }
 
 /* Import UTM - Header actions container (1.1.1) */
 .header-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  flex-shrink: 0;
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-start;
+	flex-shrink: 0;
+}
+
+/* "API" docs button — accented so it reads clearly as a link to the docs. */
+.api-docs-button :deep(button),
+.api-docs-button {
+	color: var(--color-primary);
+	font-weight: 700;
 }
 
 /* Import UTM - Modal content (1.1.1) */
 .import-modal-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
 }
 
 .import-textarea {
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  resize: vertical;
-  min-height: 3.5rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  background-color: #ffffff;
-  box-sizing: border-box;
+	width: 100%;
+	padding: 0.75rem;
+	border: 1px solid #d1d5db;
+	border-radius: 0.5rem;
+	font-family: "SF Mono", "Monaco", "Inconsolata", monospace;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	resize: vertical;
+	min-height: 3.5rem;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	background-color: #fff;
+	box-sizing: border-box;
 }
 
 .import-textarea:focus {
-  outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+	outline: none;
+	border-color: #3b82f6;
+	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .import-textarea::placeholder {
-  color: #9ca3af;
-  font-style: italic;
+	color: #9ca3af;
+	font-style: italic;
 }
 
 .import-error {
-  color: #dc2626;
-  font-size: 0.875rem;
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 0.375rem;
+	color: #dc2626;
+	font-size: 0.875rem;
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+	background-color: #fef2f2;
+	border: 1px solid #fecaca;
+	border-radius: 0.375rem;
 }
 
 .import-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	padding-top: 0.5rem;
 }
 
 /* Responsive design */
 @media (max-width: 768px) {
-  .url-display-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
 
-  .card-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
+	.url-display-header {
+		flex-direction: column;
+		align-items: stretch;
+	}
 
-  .header-actions {
-    flex-direction: row;
-    width: 100%;
-    gap: 0.5rem;
-  }
+	.card-header {
+		flex-direction: column;
+		align-items: stretch;
+	}
 
-  .header-actions > * {
-    flex: 1;
-    min-width: 0;
-  }
+	.header-actions {
+		flex-direction: row;
+		width: 100%;
+		gap: 0.5rem;
+	}
 
-  /* Hide icons on mobile - text only */
-  .button-content .button-icon {
-    display: none;
-  }
+	.header-actions > * {
+		flex: 1;
+		min-width: 0;
+	}
 
-  .button-content {
-    justify-content: center;
-  }
+	/* Hide icons on mobile - text only */
+	.button-content .button-icon {
+		display: none;
+	}
 
-  /* Landing page input - hide domain prefix on mobile */
-  .landing-path-domain {
-    display: none;
-  }
+	.button-content {
+		justify-content: center;
+	}
 
-  .landing-path-input {
-    border-left: 3px solid #3b82f6;
-  }
+	/* Landing page input - hide domain prefix on mobile */
+	.landing-path-domain {
+		display: none;
+	}
 
-  .landing-path-field {
-    padding-left: 0.5rem;
-  }
+	.landing-path-input {
+		border-left: 3px solid #3b82f6;
+	}
 
-  .landing-path-field::placeholder {
-    font-size: 0.8125rem;
-  }
+	.landing-path-field {
+		padding-left: 0.5rem;
+	}
 
-  /* Make landing page input more mobile-friendly */
-  .landing-path-group {
-    margin-bottom: 1rem;
-  }
+	.landing-path-field::placeholder {
+		font-size: 0.8125rem;
+	}
 
-  .landing-path-warning {
-    font-size: 0.8125rem;
-    padding: 0.5rem 0.75rem;
-  }
+	/* Make landing page input more mobile-friendly */
+	.landing-path-group {
+		margin-bottom: 1rem;
+	}
 
-  .utm-params {
-    grid-template-columns: 1fr;
-  }
+	.landing-path-warning {
+		font-size: 0.8125rem;
+		padding: 0.5rem 0.75rem;
+	}
 
-  .param-row {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
+	.utm-params {
+		grid-template-columns: 1fr;
+	}
 
-  .utm-card-footer {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
+	.param-row {
+		grid-template-columns: 1fr;
+		gap: 0.5rem;
+	}
 
-  .utm-card-footer > * {
-    width: 100%;
-  }
+	.utm-card-footer {
+		flex-direction: column;
+		gap: 0.75rem;
+	}
 
-  .utm-url-row {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-  }
+	.utm-card-footer > * {
+		width: 100%;
+	}
 
-  .url-actions {
-    justify-content: center;
-  }
+	.utm-url-row {
+		grid-template-columns: 1fr;
+		gap: 0.25rem;
+	}
 
-  .import-modal-actions {
-    flex-direction: column;
-  }
+	.url-actions {
+		justify-content: center;
+	}
 
-  /* Make modals more mobile-friendly */
-  .import-textarea {
-    font-size: 0.875rem;
-    min-height: 120px;
-  }
+	.import-modal-actions {
+		flex-direction: column;
+	}
 
-  /* Stored UTMs mobile fixes */
-  .utm-item {
-    padding: 0.75rem;
-  }
+	/* Make modals more mobile-friendly */
+	.import-textarea {
+		font-size: 0.875rem;
+		min-height: 120px;
+	}
 
-  .utm-url-row {
-    grid-template-columns: 1fr;
-    gap: 0.375rem;
-  }
+	/* Stored UTMs mobile fixes */
+	.utm-item {
+		padding: 0.75rem;
+	}
 
-  .url-label {
-    font-size: 0.8125rem;
-    margin-bottom: 0.125rem;
-  }
+	.utm-url-row {
+		grid-template-columns: 1fr;
+		gap: 0.375rem;
+	}
 
-  .url-code {
-    font-size: 0.6875rem;
-    padding: 0.375rem 0.5rem;
-    line-height: 1.4;
-    max-width: 100%;
-    overflow-wrap: break-word;
-  }
+	.url-label {
+		font-size: 0.8125rem;
+		margin-bottom: 0.125rem;
+	}
 
-  .url-actions {
-    margin-top: 0.375rem;
-    justify-content: flex-start;
-    gap: 0.375rem;
-  }
+	.url-code {
+		font-size: 0.6875rem;
+		padding: 0.375rem 0.5rem;
+		line-height: 1.4;
+		max-width: 100%;
+		overflow-wrap: break-word;
+	}
 
-  .url-actions .button-icon {
-    display: block;
-    width: 1.125rem;
-    height: 1.125rem;
-  }
+	.url-actions {
+		margin-top: 0.375rem;
+		justify-content: flex-start;
+		gap: 0.375rem;
+	}
 
-  .action-button {
-    padding: 0.375rem 0.5rem;
-    min-width: 44px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+	.url-actions .button-icon {
+		display: block;
+		width: 1.125rem;
+		height: 1.125rem;
+	}
 
-  .utm-footer {
-    font-size: 0.8125rem;
-  }
+	.action-button {
+		padding: 0.375rem 0.5rem;
+		min-width: 44px;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.utm-footer {
+		font-size: 0.8125rem;
+	}
 }
 
 /* Utility classes */
-.mt-2 { margin-top: 0.5rem; }
-.mt-4 { margin-top: 1rem; }
-.mt-6 { margin-top: 1.5rem; }
+.mt-2 {
+	margin-top: 0.5rem;
+}
+
+.mt-4 {
+	margin-top: 1rem;
+}
+
+.mt-6 {
+	margin-top: 1.5rem;
+}
 </style>

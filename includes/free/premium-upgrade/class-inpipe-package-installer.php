@@ -36,6 +36,14 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 	private $filesystem = null;
 
 	/**
+	 * Whether this is an update (full replacement) vs upgrade (inject premium into free).
+	 *
+	 * @since 2.0.0
+	 * @var bool
+	 */
+	private $is_update = false;
+
+	/**
 	 * @since 1.0.0
 	 * @since 1.0.1 Added ensure_wp_constants() call for CLI/Docker compatibility.
 	 *
@@ -174,10 +182,14 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 	 * @since 1.0.1 Converted from two-phase install to seamless installation flow.
 	 *              Now proceeds automatically with integration instead of stopping at 'awaiting_confirmation'.
 	 *              Updated to retrieve subscription code from settings manager instead of temp option.
+	 * @since 2.0.0 Added $is_update parameter for in-place premium updates. Returns bool|WP_Error instead of void.
 	 *
+	 * @param bool $is_update Whether this is an update (true) or first-time upgrade (false).
 	 * @return bool|WP_Error True on success, WP_Error on failure with automatic rollback.
 	 */
-	public function install_premium_package() {
+	public function install_premium_package( $is_update = false ) {
+		$this->is_update = $is_update;
+
 		// debug log removed for production
 
 		// Update status.
@@ -296,7 +308,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			'code'    => $subscription_code,
 			'site'    => esc_url_raw( home_url() ),
 			'version' => sanitize_text_field( INPIPE_VERSION ), // Sanitize the version constant.
-			'file'    => 'plugin' // Specify we want the plugin file
+			'file'    => $this->is_update ? 'unified-premium' : 'plugin',
 		);
 
 		// Get fresh download credentials to avoid nonce reuse
@@ -333,7 +345,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 			'code'    => $subscription_code,
 			'site'    => esc_url_raw( home_url() ),
 			'version' => sanitize_text_field( INPIPE_VERSION ),
-			'file'    => 'plugin',
+			'file'    => $this->is_update ? 'unified-premium' : 'plugin',
 			'token'   => $download_info['token'],
 			'nonce'   => $download_info['nonce']
 		);
@@ -581,7 +593,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 					'error'   => 'missing_package',
 				)
 			);
-			return;
+			return new WP_Error( 'missing_package', __( 'Package not found. Please try again.', 'inpipe-by-seresa' ) );
 		}
 
 		// Update status.
@@ -609,7 +621,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 
 			inpipe_log_premium_action( 'install', false, $extract_dir->get_error_message() );
 			$this->cleanup_package( $package_file, '' );
-			return;
+			return new WP_Error( $extract_dir->get_error_code(), $extract_dir->get_error_message() );
 		}
 
 		// Update status.
@@ -623,10 +635,17 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 
 		// debug log removed for production
 
-		// Integrate premium package - SINGLE INTEGRATION CALL
-		require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-integrator.php';
-		$integrator = new InPipe_Premium_Integrator();
-		$result     = $integrator->integrate_package( $extract_dir );
+		// Integrate or update premium package
+		if ( $this->is_update && class_exists( 'InPipe_Premium_Updater' ) ) {
+			// Full plugin replacement from unified-premium zip (premium class)
+			$updater = InPipe_Premium_Updater::get_instance();
+			$result  = $updater->update_package( $extract_dir );
+		} else {
+			// Inject premium files into free plugin (upgrade flow)
+			require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-premium-integrator.php';
+			$integrator = new InPipe_Premium_Integrator();
+			$result     = $integrator->integrate_package( $extract_dir );
+		}
 
 		// debug log removed for production
 
@@ -641,7 +660,7 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 
 			inpipe_log_premium_action( 'install', false, 'Integration failed: ' . $result->get_error_message() );
 			$this->cleanup_package( $package_file, $extract_dir );
-			return;
+			return new WP_Error( 'integration_failed', $result->get_error_message() );
 		}
 
 		// Update status.
@@ -660,6 +679,9 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 		}
 
 		inpipe_log_premium_action( 'install', true, __( 'Premium successfully installed', 'inpipe-by-seresa' ) );
+
+		// Sync premium version from the update-check API
+		$this->sync_premium_version();
 
 		// Trigger premium installer refresh system.
 		if ( class_exists( 'InPipe_Premium_Installer' ) ) {
@@ -688,12 +710,73 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 		$this->cleanup_package( $package_file, $extract_dir );
 		delete_option( 'inpipe_pending_premium_package' );
 		delete_option( 'inpipe_temp_subscription_code' );
+
+		return true;
+	}
+
+	/**
+	 * Sync premium version from the update-check API.
+	 *
+	 * Calls the Seresa update-check endpoint to get the latest premium version
+	 * and stores it in the database. This ensures the correct version is set
+	 * after both upgrade (free → premium) and update (premium → newer premium).
+	 *
+	 * @since 2.0.0
+	 * @return void
+	 */
+	private function sync_premium_version() {
+		$settings_manager = new InPipe_Settings_Manager();
+		$settings         = $settings_manager->get_all_settings();
+		$code             = $settings['subscription_key'] ?? '';
+
+		if ( empty( $code ) ) {
+			$code = get_option( 'inpipe_temp_subscription_code', '' );
+		}
+
+		if ( empty( $code ) ) {
+			// debug log removed for production
+			return;
+		}
+
+		$site = function_exists( 'inpipe_get_clean_site_domain' )
+			? inpipe_get_clean_site_domain()
+			: wp_parse_url( site_url(), PHP_URL_HOST );
+
+		$response = wp_remote_post(
+			'https://sub.seresa.app/premium-downloader/v1/update-check',
+			array(
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => wp_json_encode( array(
+					'code'    => $code,
+					'site'    => $site,
+					'version' => '0.0.0', // Send minimal version so server always returns latest
+					'product' => 'unified-premium',
+				) ),
+				'timeout' => 10,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			// debug log removed for production
+			return;
+		}
+
+		$body   = wp_remote_retrieve_body( $response );
+		$result = json_decode( $body, true );
+
+		if ( ! empty( $result['data']['latest_version'] ) ) {
+			$version = sanitize_text_field( $result['data']['latest_version'] );
+			update_option( 'inpipe_premium_version', $version );
+
+			// debug log removed for production
+		}
+		// debug log removed for production
 	}
 
 	/**
 	 * Extract premium package to temporary directory.
 	 * @since 1.0.0
-	 * 
+	 *
 	 * @param string $package_file Path to package file.
 	 * @return string|WP_Error Extract directory or error.
 	 */

@@ -51,6 +51,9 @@
         </div>
       </inPipeBaseCard>
 
+      <!-- Slot for premium to inject content between header and UTM -->
+      <slot name="after-header"></slot>
+
       <!-- UTM Processing Settings -->
       <inPipeBaseCard class="mt-6">
         <div class="card-header">
@@ -71,7 +74,13 @@
             />
             <div class="setting-info">
               <inPipeBaseText class="setting-label">
-                {{ $__("components.settings.utm_processing.enable_label", "Enable UTM Processing") }}
+                {{ $__("components.settings.utm_processing.enable_label", "Enable UTM Processing with") }}
+                <a
+                  class="api-doc-link"
+                  href="https://support.seresa.io/docs/inpipe-utm-api-documentation"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >{{ $__("components.settings.utm_processing.api_link", "API") }}</a>
               </inPipeBaseText>
               <inPipeBaseText variant="description" class="setting-description">
                 {{ $__("components.settings.utm_processing.enable_description", "Process and track UTM parameters from incoming traffic") }}
@@ -86,6 +95,9 @@
             </inPipeBaseText>
           </div>
         </div>
+
+        <!-- External API panel — only when UTM Processing is enabled (v1.1.2) -->
+        <ExternalApiPanel v-if="utmProcessingEnabled" />
       </inPipeBaseCard>
 
       <!-- Free Version Information -->
@@ -130,15 +142,15 @@
             <div class="upgrade-buttons">
               <inPipeBaseButton
                 variant="primary"
-                @click="handleLearnMoreClick"
                 class="upgrade-button"
+                @click="handleLearnMoreClick"
               >
                 {{ $__("components.settings.upgrade.learn_more", "Learn More") }}
               </inPipeBaseButton>
               <inPipeBaseButton
                 variant="primary"
-                @click="handleFreeTrialClick"
                 class="upgrade-button"
+                @click="handleFreeTrialClick"
               >
                 {{ $__("components.settings.upgrade.free_trial", "Free Trial") }}
               </inPipeBaseButton>
@@ -167,17 +179,18 @@
  * Simple state management with no premium dependencies
  */
 
-import { ref, computed, watch, onBeforeMount, onMounted } from "vue";
+import { ref, watch, onBeforeMount, onMounted } from "vue";
 import { useToast } from "vue-toastification";
 import { $__ } from "@utils/inPipeTranslate.js";
 import api from "@utils/inPipeAxios.js";
-import API_ENDPOINTS, { PARAM_NAMES } from '@utils/inPipeApiEndpoints.js';
+import API_ENDPOINTS from '@utils/inPipeApiEndpoints.js';
 
 // Import clean base components
 import inPipeBaseCard from "@base/inPipeBaseCard.vue";
 import inPipeBaseText from "@base/inPipeBaseText.vue";
 import inPipeBaseButton from "@base/inPipeBaseButton.vue";
 import inPipeBaseToggle from "@base/inPipeBaseToggle.vue";
+import ExternalApiPanel from "@shared/ExternalApiPanel.vue";
 
 // Define emits for parent communication
 const emit = defineEmits(['settings-saved']);
@@ -523,159 +536,181 @@ onMounted(async () => {
  */
 
 .settings-container {
-  max-width: 800px;
-  margin: 0 auto;
+	max-width: 800px;
+	margin: 0 auto;
 }
 
 .settings-content {
-  space-y: 1.5rem;
+	space-y: 1.5rem;
 }
 
 .card-header {
-  margin-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
 }
 
 .setting-item {
-  padding: 1rem 0;
+	padding: 1rem 0;
 }
 
 .setting-control {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
 }
 
 .setting-info {
-  flex: 1;
+	flex: 1;
 }
 
 .setting-label {
-  font-weight: 600;
-  margin-bottom: 0.25rem;
+	font-weight: 600;
+	margin-bottom: 0.25rem;
+}
+
+.api-doc-link {
+	color: var(--color-primary);
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.api-doc-link:hover,
+.api-doc-link:focus {
+	text-decoration: none;
+	opacity: 0.85;
 }
 
 .setting-description {
-  font-size: 0.875rem;
-  color: #6b7280;
+	font-size: 0.875rem;
+	color: #6b7280;
 }
 
 .utm-warning {
-  padding: 0.75rem;
-  background-color: #fef3c7;
-  border: 1px solid #f59e0b;
-  border-radius: 0.5rem;
+	padding: 0.75rem;
+	background-color: #fef3c7;
+	border: 1px solid #f59e0b;
+	border-radius: 0.5rem;
 }
 
 .version-info {
-  space-y: 1rem;
+	space-y: 1rem;
 }
 
 .version-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
 }
 
 .version-label {
-  font-weight: 600;
-  min-width: 120px;
+	font-weight: 600;
+	min-width: 120px;
 }
 
 .version-value {
-  color: #059669;
-  font-weight: 500;
+	color: #059669;
+	font-weight: 500;
 }
 
 .feature-list {
-  list-style-type: disc;
-  margin-left: 1.5rem;
-  margin-top: 0.5rem;
+	list-style-type: disc;
+	margin-left: 1.5rem;
+	margin-top: 0.5rem;
 }
 
 .feature-list li {
-  margin-bottom: 0.25rem;
+	margin-bottom: 0.25rem;
 }
 
 .upgrade-info {
-  padding: 1rem;
-  background-color: #eff6ff;
-  border: 1px solid #3b82f6;
-  border-radius: 0.5rem;
+	padding: 1rem;
+	background-color: #eff6ff;
+	border: 1px solid #3b82f6;
+	border-radius: 0.5rem;
 }
 
 .upgrade-header {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+	font-weight: 600;
+	margin-bottom: 0.5rem;
 }
 
 .upgrade-description {
-  font-size: 0.875rem;
-  line-height: 1.5;
+	font-size: 0.875rem;
+	line-height: 1.5;
 }
 
 .upgrade-link {
-  color: #2563eb;
-  text-decoration: underline;
-  margin-left: 0.25rem;
+	color: #2563eb;
+	text-decoration: underline;
+	margin-left: 0.25rem;
 }
 
 .upgrade-link:hover {
-  color: #1d4ed8;
+	color: #1d4ed8;
 }
 
 .upgrade-buttons {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
-  flex-wrap: wrap;
-  justify-content: flex-start;
+	display: flex;
+	gap: 1rem;
+	margin-top: 1rem;
+	flex-wrap: wrap;
+	justify-content: flex-start;
 }
 
 .upgrade-button {
-  flex: 0 0 auto;
-  min-width: 150px;
+	flex: 0 0 auto;
+	min-width: 150px;
 }
 
 @media (max-width: 768px) {
-  .upgrade-buttons {
-    flex-direction: column;
-  }
 
-  .upgrade-button {
-    width: 100%;
-  }
+	.upgrade-buttons {
+		flex-direction: column;
+	}
+
+	.upgrade-button {
+		width: 100%;
+	}
 }
 
 .saved-message {
-  padding: 1rem;
-  background-color: #d1fae5;
-  border: 1px solid #059669;
-  border-radius: 0.5rem;
-  text-align: center;
+	padding: 1rem;
+	background-color: #d1fae5;
+	border: 1px solid #059669;
+	border-radius: 0.5rem;
+	text-align: center;
 }
 
 .security-warning {
-  padding: 2rem;
+	padding: 2rem;
 }
 
 .main-title {
-  font-size: 2rem;
-  margin-bottom: 1rem;
+	font-size: 2rem;
+	margin-bottom: 1rem;
 }
 
 .text-center {
-  text-align: center;
+	text-align: center;
 }
 
 .text-group {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+	margin-top: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
 }
 
-.mt-2 { margin-top: 0.5rem; }
-.mt-4 { margin-top: 1rem; }
-.mt-6 { margin-top: 1.5rem; }
+.mt-2 {
+	margin-top: 0.5rem;
+}
+
+.mt-4 {
+	margin-top: 1rem;
+}
+
+.mt-6 {
+	margin-top: 1.5rem;
+}
 </style>

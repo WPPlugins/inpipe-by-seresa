@@ -138,12 +138,13 @@ class InPipe_Subscription_Data {
      *
      * @since 1.0.1
      * @since 1.0.5 Added 'trialing' to valid statuses and 'trial' to valid plans.
+     * @since 2.0.0 Added 'harvest' and 'entry' to valid plans, removed 'business'.
      * @return bool True if subscription is valid.
      */
     public function isValid(): bool {
         $is_active = in_array( $this->status, array( 'active', 'trialing' ), true );
         $is_expired = $this->expires_at ? (time() > strtotime($this->expires_at)) : false;
-        $valid_plan = in_array(strtolower($this->plan), ['pro', 'premium', 'business', 'trial']);
+        $valid_plan = in_array(strtolower($this->plan), ['pro', 'premium', 'trial', 'harvest', 'entry']);
 
         return $is_active && !$is_expired && $valid_plan;
     }
@@ -545,6 +546,7 @@ final class InPipe_Status_Manager {
      * Get the premium version number.
      *
      * @since 1.0.1
+     * @since 2.0.0 Prefers INPIPE_PREMIUM_VERSION constant over database option.
      * @return string|false Premium version number, or false if not premium.
      */
     public static function inpipe_get_premium_version(): string|false {
@@ -553,7 +555,8 @@ final class InPipe_Status_Manager {
             return false;
         }
         
-        $version = get_option('inpipe_premium_version', '1.0.1');
+        // Prefer the constant (set by premium module at load time), fall back to DB option.
+        $version = defined( 'INPIPE_PREMIUM_VERSION' ) ? INPIPE_PREMIUM_VERSION : get_option( 'inpipe_premium_version', '1.0.0' );
         
         // debug log removed for production
         

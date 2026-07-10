@@ -28,6 +28,7 @@ class InPipe_Subscription_Manager {
      *
      * @since 1.0.0
      * @since 1.0.4 Updated to correctly map API response fields (plan_name → subscription_type, plan → plan_type).
+     * @since 2.0.0 Extract subscription_creation, subscription_name, and events_allowance from API response.
      * @param string $verification_code The subscription verification code.
      * @return array|WP_Error Subscription data on success, WP_Error on failure.
      */
@@ -255,6 +256,29 @@ class InPipe_Subscription_Manager {
                         $customer_id = sanitize_text_field( $details_info['customer_id'] );
                     }
 
+                    // Extract subscription creation date from API (unix timestamp)
+                    $subscription_creation = '';
+                    if ( isset( $details_info['current_subscription_start'] ) && is_numeric( $details_info['current_subscription_start'] ) ) {
+                        $subscription_creation = gmdate( 'Y-m-d H:i:s', absint( $details_info['current_subscription_start'] ) );
+                    } elseif ( isset( $details_info['plan_status_since'] ) && is_string( $details_info['plan_status_since'] ) ) {
+                        $parsed_date = strtotime( $details_info['plan_status_since'] );
+                        if ( false !== $parsed_date ) {
+                            $subscription_creation = gmdate( 'Y-m-d H:i:s', $parsed_date );
+                        }
+                    }
+
+                    // Extract plan brand name (e.g., "Cerise")
+                    $subscription_name = '';
+                    if ( isset( $details_info['plan_brand_name'] ) && is_string( $details_info['plan_brand_name'] ) ) {
+                        $subscription_name = sanitize_text_field( $details_info['plan_brand_name'] );
+                    }
+
+                    // Extract events allowance for immediate usage data seeding
+                    $events_allowance = 0;
+                    if ( isset( $details_info['events_allowance'] ) && is_numeric( $details_info['events_allowance'] ) ) {
+                        $events_allowance = absint( $details_info['events_allowance'] );
+                    }
+
                     // Save subscription data to database as option for premium installation
                     $subscription_option = array(
                         'status'            => 'active',
@@ -264,7 +288,9 @@ class InPipe_Subscription_Manager {
                         'expires_at'        => $expires_at,
                         'subscription_id'   => $subscription_id,
                         'customer_id'       => $customer_id,
-                        'created_at'        => current_time('mysql'),
+                        'created_at'        => ! empty( $subscription_creation ) ? $subscription_creation : current_time( 'mysql' ),
+                        'subscription_name' => $subscription_name,
+                        'events_allowance'  => $events_allowance,
                         'last_synced'       => current_time('mysql'),
                         'download_info'     => $download_info  // Package installer needs this!
                     );
@@ -272,19 +298,36 @@ class InPipe_Subscription_Manager {
                     // Update the inpipe_subscription option
                     update_option('inpipe_subscription', $subscription_option);
 
+                    // Seed outPIPE entitlement data from verify-subscription response.
+                    // Premium webhook (subscription.updated) will overwrite once it fires,
+                    // but this ensures inpipe_outpipe_data exists immediately on activation.
+                    update_option( 'inpipe_outpipe_data', array(
+                        'outpipes_limit'           => absint( $details_info['outpipes_limit'] ?? 0 ),
+                        'outpipes_addon_count'     => absint( $details_info['outpipes_addon_count'] ?? 0 ),
+                        'outpipes_addon_limit'     => absint( $details_info['outpipes_addon_limit'] ?? 0 ),
+                        'outpipes_addon_available' => filter_var( $details_info['outpipes_addon_available'] ?? false, FILTER_VALIDATE_BOOLEAN ),
+                        'updated_at'               => current_time( 'mysql', true ),
+                    ), false );
+
                     // debug log removed for production
 
                     // Return validated and sanitized subscription data
                     return array(
-                        'success'           => true,
-                        'subscription_type' => $subscription_type,
-                        'plan_type'         => $plan_type,
-                        'plan'              => $subscription_type, // Legacy field
-                        'subscription_id'   => $subscription_id,
-                        'customer_id'       => $customer_id,
-                        'expires'           => $expires_at,
-                        'download_info'     => $download_info
+                        'success'               => true,
+                        'subscription_type'     => $subscription_type,
+                        'plan_type'             => $plan_type,
+                        'plan'                  => $subscription_type, // Legacy field
+                        'subscription_id'       => $subscription_id,
+                        'customer_id'           => $customer_id,
+                        'expires'               => $expires_at,
+                        'subscription_creation' => ! empty( $subscription_creation ) ? $subscription_creation : current_time( 'mysql' ),
+                        'subscription_name'     => $subscription_name,
+                        'events_allowance'      => $events_allowance,
+                        'download_info'         => $download_info
                     );
+
+                case 429:
+                    return new WP_Error( 'rate_limited', __( 'Too many verification attempts. Please wait a moment and try again.', 'inpipe-by-seresa' ), array( 'status' => 429 ) );
 
                 case 403:
                     return new WP_Error( 'subscription_forbidden', __( 'Subscription key is invalid or not authorized for this domain', 'inpipe-by-seresa' ), array( 'status' => 403 ) );

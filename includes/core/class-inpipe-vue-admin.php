@@ -360,6 +360,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 				'is_premium'  => InPipe_Status_Manager::inpipe_is_premium_active(),
 				'features'    => InPipe_Feature_Manager::get_enabled_features(),
 				'version'     => $this->version,
+				'premiumVersion' => InPipe_Status_Manager::inpipe_get_premium_version(),
 				'currentUser' => $this->get_user_data(),
 				'pluginUrl'   => trailingslashit( INPIPE_URL ),
 				'adminUrl'    => admin_url( 'admin.php' ),
@@ -494,7 +495,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			);
 		}
 
-		return array(
+		$data = array(
 			'key'        => $subscription['subscription_key'] ?? '',
 			'status'     => $subscription['subscription_status'] ?? 'inactive',
 			'type'       => $subscription['subscription_type'] ?? '',
@@ -502,6 +503,33 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			'expiresAt'  => $subscription['subscription_expiry'] ?? null,
 			'createdAt'  => $subscription['subscription_creation'] ?? null,
 		);
+
+		// Merge plan details from inpipe_subscription option (set by Seresa webhook).
+		$sub_option = get_option( 'inpipe_subscription', array() );
+		if ( ! empty( $sub_option['plan_brand_name'] ) ) {
+			$data['planBrandName'] = $sub_option['plan_brand_name'];
+		}
+		if ( ! empty( $sub_option['billing_period'] ) ) {
+			$data['billingPeriod'] = $sub_option['billing_period'];
+		}
+
+		// outPIPE entitlement data from dedicated option.
+		$outpipe_option = get_option( 'inpipe_outpipe_data', array() );
+		$data['outpipesLimit']          = (int) ( $outpipe_option['outpipes_limit'] ?? 0 );
+		$data['outpipesAddonCount']     = (int) ( $outpipe_option['outpipes_addon_count'] ?? 0 );
+		$data['outpipesAddonLimit']     = (int) ( $outpipe_option['outpipes_addon_limit'] ?? 0 );
+		$data['outpipesAddonAvailable'] = (bool) ( $outpipe_option['outpipes_addon_available'] ?? false );
+
+		// outpipesActive: live count from premium (WordPress owns this value).
+		$data['outpipesActive'] = 0;
+		if ( class_exists( 'InPipe_Premium_Connections_Manager' ) ) {
+			$count = InPipe_Premium_Connections_Manager::get_instance()->count_active_outpipes();
+			if ( ! is_wp_error( $count ) ) {
+				$data['outpipesActive'] = $count;
+			}
+		}
+
+		return $data;
 	}
 
 	/**

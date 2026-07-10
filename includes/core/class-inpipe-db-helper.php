@@ -52,7 +52,8 @@ class InPipe_DB_Helper {
             'id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 
             'utm_content', 'utm_id', 'utm_custom1_key', 'utm_custom1_value',
             'utm_custom2_key', 'utm_custom2_value', 'utm_custom3_key', 
-            'utm_custom3_value', 'full_url', 'coded_url', 'created_at', 'updated_at'
+            'utm_custom3_value', 'full_url', 'coded_url', 'created_by', 'updated_by',
+            'created_at', 'updated_at'
         ),
         
         'inpipe_pluginsettings' => array(
@@ -548,7 +549,7 @@ class InPipe_DB_Helper {
     public static function get_utm_record_by_id( $id ) {
         global $wpdb;
     
-        $table_name = $wpdb->prefix . 'inpipe_utm_records';
+        $table_name = $wpdb->prefix . 'inpipe_utm_codes';
         $id         = self::absint( $id );
     
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe and hardcoded
@@ -574,7 +575,7 @@ class InPipe_DB_Helper {
      * @return int|false The ID of the inserted record, or false on failure.
      */
     public static function insert_utm_record( $data ) {
-        return self::insert_data( 'inpipe_utm_records', $data );
+        return self::insert_data( 'inpipe_utm_codes', $data );
     }
 
     /**
@@ -590,7 +591,7 @@ class InPipe_DB_Helper {
     public static function delete_utm_record( $id ) {
         global $wpdb;
         
-        $table_name = $wpdb->prefix . 'inpipe_utm_records';
+        $table_name = $wpdb->prefix . 'inpipe_utm_codes';
         $id = self::absint( $id );
         
         $result = $wpdb->delete( $table_name, array( 'id' => $id ), array( '%d' ) );
@@ -610,6 +611,6 @@ class InPipe_DB_Helper {
      * @return int|false Number of records deleted, or false on failure.
      */
     public static function clean_old_utm_records( $hours = 48 ) {
-        return self::cleanup_old_records( 'inpipe_utm_records', 'created_at', $hours );
+        return self::cleanup_old_records( 'inpipe_utm_codes', 'created_at', $hours );
     }
 }

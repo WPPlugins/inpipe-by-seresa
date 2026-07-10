@@ -43,6 +43,19 @@ function initUtmDecoder(config) {
         const originalUtmUrl = window.inPipeOriginalRawUrl;
         const utmCodedValue = originalParams.get(uKey);
         const utmCodedStringValue = `${uKey}=${utmCodedValue}`;
+
+        // Write original coded URL data to sessionStorage synchronously, before the async
+        // fetch below. This guarantees it exists on the destination page even if gorilla's
+        // init (which awaits an IP fetch) hasn't run yet when the decoder navigates.
+        try {
+            sessionStorage.setItem('inpipe_original_coded', JSON.stringify({
+                original_coded_url:              originalUtmUrl,
+                original_utm_code:               uKey,
+                original_utm_coded_string_value: utmCodedStringValue,
+                original_utm_coded_value:        utmCodedValue,
+                page_load_referrer:              document.referrer,
+            }));
+        } catch (e) {}
         
         // debug log removed for production
         
@@ -54,17 +67,33 @@ function initUtmDecoder(config) {
         // Track request start time for performance monitoring
         // debug log removed for production
         
-        fetch('/wp-json/inpipe/v1/inpipe-decode-utm-code', {
+        const fetchOptions = {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'X-WP-Nonce': inpipeDecoderData.nonce || ''
             },
             body: JSON.stringify(requestData)
-        })
+        };
+
+        // Retry once on transient server errors (502/503/504).
+        // These are PHP-FPM overload or brief restart conditions that usually
+        // clear within a few hundred milliseconds.
+        const fetchWithRetry = (url, options, attempt) =>
+            fetch(url, options).then(response => {
+                if (!response.ok && [502, 503, 504].includes(response.status) && attempt < 2) {
+                    // debug log removed for production
+                    return new Promise(resolve =>
+                        setTimeout(() => resolve(fetchWithRetry(url, options, attempt + 1)), 300)
+                    );
+                }
+                return response;
+            });
+
+        fetchWithRetry('/wp-json/inpipe/v1/inpipe-decode-utm-code', fetchOptions, 1)
         .then(response => {
             // debug log removed for production
-            
+
             if (!response.ok) {
                 // debug log removed for production
                 throw new Error('Network response was not ok');
@@ -112,6 +141,23 @@ function initUtmDecoder(config) {
                 // If landing path differs from current path, navigate to the new page
                 if (window.location.pathname !== landingPath) {
                     // debug log removed for production
+
+                    // Store decoded data for the destination page to emit utm_decoded and
+                    // inPIPE_utm_decoded. Firing them here before navigation is unreliable —
+                    // beforeunload fetches are cancelled by the browser on hard navigations.
+                    // The destination page reads this sessionStorage entry and emits both
+                    // events in its own batch alongside the page_view.
+                    try {
+                        sessionStorage.setItem('inpipe_pending_decode_events', JSON.stringify({
+                            inpipe_utm_params:               utmParams,
+                            original_utm_code:               uKey,
+                            original_utm_url:                originalUtmUrl,
+                            original_utm_coded_string_value: utmCodedStringValue,
+                            original_utm_coded_value:        utmCodedValue,
+                            resolved_url:                    window.location.origin + newUrl,
+                        }));
+                    } catch (e) {}
+
                     window.location.href = newUrl;
                     return; // Stop execution - page will reload
                 }

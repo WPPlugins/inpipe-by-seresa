@@ -27,30 +27,30 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	/**
 	 * Singleton instance of the UTM decoder.
 	 *
-	 * @var InPipe_UTM_Decoder
+	 * @var InPipe_UTM_Decoder|null
 	 */
-	private static $instance = null;
+	private static ?InPipe_UTM_Decoder $instance = null;
 
 	/**
 	 * Database table name for UTM codes.
 	 *
 	 * @var string
 	 */
-	private $table_name;
+	private string $table_name = '';
 
 	/**
 	 * Cache group for WordPress object cache.
 	 *
 	 * @var string
 	 */
-	private $cache_group = 'inpipe_utm_decoder';
+	private string $cache_group = 'inpipe_utm_decoder';
 
 	/**
 	 * Whether UTM processing is enabled.
 	 *
 	 * @var bool
 	 */
-	private $utm_processing_enabled = false;
+	private bool $utm_processing_enabled = false;
 
 	/**
 	 * Get singleton instance.
@@ -77,7 +77,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	private function __construct() {
 		global $wpdb;
 
-		$table_name = $wpdb->prefix . 'inpipe_utm_codes';
+		$this->table_name = $wpdb->prefix . 'inpipe_utm_codes';
 
 		// debug log removed for production
 
@@ -208,14 +208,11 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 
 		// Sanitize UTM key.
 		$sanitized_u_key = sanitize_text_field( $u_key );
-		$table_name = $wpdb->prefix . 'inpipe_utm_codes';
-	
-		// debug log removed for production
-	
+
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe, prepared statement is used.
 		$result = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE id = %s", // id is a string value in the database
+				"SELECT * FROM {$this->table_name} WHERE id = %s", // id is a string value in the database
 				$sanitized_u_key
 			),
 			ARRAY_A
@@ -334,13 +331,16 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			}
 		}
 
+		// REMOTE_ADDR first: it is set by the web server and cannot be spoofed by
+		// the client. Forwarded-* headers are client-supplied and only trustworthy
+		// behind a proxy you control, so they are consulted last.
 		$ip_headers = array(
+			'REMOTE_ADDR',
 			'HTTP_CLIENT_IP',
 			'HTTP_X_FORWARDED_FOR',
 			'HTTP_X_FORWARDED',
 			'HTTP_FORWARDED_FOR',
 			'HTTP_FORWARDED',
-			'REMOTE_ADDR',
 		);
 
 		// Extract only needed SERVER variables for IP detection.
@@ -348,7 +348,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 
 		foreach ( $ip_headers as $header ) {
 			if ( ! empty( $server_data[ $header ] ) ) {
-				$header_value = sanitize_text_field( $server_data[ $header ] );
+				$header_value = sanitize_text_field( wp_unslash( $server_data[ $header ] ) );
 				$ip_parts     = explode( ',', $header_value );
 				$ip           = trim( $ip_parts[0] );
 				if ( filter_var( $ip, FILTER_VALIDATE_IP ) ) {
@@ -373,7 +373,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	 *
 	 * @since 1.0.0
 	 * @param array $utm_data UTM data to save.
-	 * @return array|WP_Error Result of the save operation or error object.
+	 * @return array Result of the save operation: { success: bool, message: string, utm_id?: string }.
 	 */
 	public function save_utm_url( $utm_data ) {
 		global $wpdb;
@@ -384,7 +384,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			// Validate input data.
 			if ( empty( $utm_data['params'] ) || ! is_array( $utm_data['params'] ) ) {
 				// debug log removed for production
-				throw new Exception( 'Invalid UTM parameters' );
+				throw new Exception( esc_html__( 'Invalid UTM parameters', 'inpipe-by-seresa' ) );
 			}
 	
 			// debug log removed for production
@@ -404,9 +404,9 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			// Validate UTM ID format if provided.
 			if ( ! empty( $utm_data['id'] ) && ! $this->validate_utm_key( $utm_id ) ) {
 				// debug log removed for production
-				throw new Exception( 'Invalid UTM ID format' );
+				throw new Exception( esc_html__( 'Invalid UTM ID format', 'inpipe-by-seresa' ) );
 			}
-	
+
 			// debug log removed for production
 	
 			// Prepare UTM parameters with proper sanitization.
@@ -480,7 +480,6 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	
 			// Check if UTM ID already exists in database.
 			$cache_key = 'inpipe_utm_exists_' . $utm_id;
-			$table_name = $wpdb->prefix . 'inpipe_utm_codes';
 			$existing = wp_cache_get( $cache_key, 'inpipe_utm_checks' );
 	
 			// debug log removed for production
@@ -489,11 +488,11 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is sanitized and safe. 
 				$existing = $wpdb->get_var(
 					$wpdb->prepare(
-						"SELECT id FROM {$table_name} WHERE id = %s",
+						"SELECT id FROM {$this->table_name} WHERE id = %s",
 						$utm_id
 					)
 				);
-	
+
 				// debug log removed for production
 			
 				// Store existence check result as JSON
@@ -512,31 +511,42 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	
 			// Determine operation type
 			$operation = $existing ? 'update' : 'insert';
-			
+
+			// Resolve the actor (who is creating/editing this record). Callers pass an
+			// explicit 'actor' string: 'user:<ID>' from the admin UI, 'API' from the
+			// external API. Fall back to the current WP user when not supplied.
+			$actor = isset( $utm_data['actor'] ) && '' !== (string) $utm_data['actor']
+				? sanitize_text_field( (string) $utm_data['actor'] )
+				: 'user:' . get_current_user_id();
+
+			// updated_by applies to both insert and update; created_by only on insert.
+			$utm_params['updated_by'] = $actor;
+
 			// debug log removed for production
 	
 			if ( $existing ) {
 				// Update existing record.
 				$result = $wpdb->update(
-					$table_name,
+					$this->table_name,
 					$utm_params,
 					array( 'id' => $utm_id )
 				);
-				$message = 'UTM URL updated successfully';
+				$message = __( 'UTM URL updated successfully', 'inpipe-by-seresa' );
 			} else {
-				// Insert new record.
+				// Insert new record. Stamp created_by on creation only.
+				$utm_params['created_by'] = $actor;
 				$result = $wpdb->insert(
-					$table_name,
+					$this->table_name,
 					$utm_params
 				);
-				$message = 'UTM URL saved successfully';
+				$message = __( 'UTM URL saved successfully', 'inpipe-by-seresa' );
 			}
 	
 			// debug log removed for production
 	
 			if ( false === $result ) {
 				// debug log removed for production
-				throw new Exception( 'Database operation failed. Please try again.' );
+				throw new Exception( esc_html__( 'Database operation failed. Please try again.', 'inpipe-by-seresa' ) );
 			}
 	
 			// Clear cache for stored UTMs list.
@@ -561,7 +571,8 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 	
 			return array(
 				'success' => false,
-				'message' => 'Failed to save UTM URL: ' . $e->getMessage(),
+				/* translators: %s: underlying error message. */
+				'message' => sprintf( esc_html__( 'Failed to save UTM URL: %s', 'inpipe-by-seresa' ), $e->getMessage() ),
 			);
 		}
 	}
@@ -578,13 +589,20 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 		$attempts = 0;
 		global $wpdb;
 
+		$chars     = '0123456789abcdefghijklmnopqrstuvwxyz';
+		$max_index = strlen( $chars ) - 1;
+
 		do {
-			$id = 'u' . substr( str_shuffle( '0123456789abcdefghijklmnopqrstuvwxyz' ), 0, 4 );
-			$table_name = $wpdb->prefix . 'inpipe_utm_codes';
+			// Use wp_rand() (CSPRNG-backed) and allow repeats for full 36^4 keyspace.
+			$id = 'u';
+			for ( $i = 0; $i < 4; $i++ ) {
+				$id .= $chars[ wp_rand( 0, $max_index ) ];
+			}
+
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is hardcoded and safe.
 			$exists = $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT id FROM {$table_name} WHERE id = %s",
+					"SELECT id FROM {$this->table_name} WHERE id = %s",
 					$id
 				)
 			);
@@ -592,9 +610,24 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			++$attempts;
 	
 		} while ( $exists && $attempts < 100 );
-	
+
 		return $id;
-	}	
+	}
+
+	/**
+	 * Public wrapper exposing the collision-checked code generator.
+	 *
+	 * The External UTM API has no browser to run the client-side code
+	 * generator, so its write adapter mints codes through this wrapper
+	 * instead of duplicating generation logic. Returns the same unique
+	 * 5-char `u[a-z0-9]{4}` short code as the internal create path.
+	 *
+	 * @since 2.0.0
+	 * @return string Unique 5-char UTM short code.
+	 */
+	public function generate_unique_code() {
+		return $this->generate_utm_id();
+	}
 
 	/**
 	 * Enqueue UTM decoder scripts.
@@ -649,7 +682,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 		try {
 			if ( empty( $utm_id ) ) {
 				// debug log removed for production
-				throw new Exception( 'UTM ID is required' );
+				throw new Exception( esc_html__( 'UTM ID is required', 'inpipe-by-seresa' ) );
 			}
 
 			// Sanitize the UTM ID
@@ -662,18 +695,16 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 			$validation_result = $this->validate_utm_key( $utm_id );
 			if ( ! $validation_result ) {
 				// debug log removed for production
-				throw new Exception( 'Invalid UTM ID format' );
+				throw new Exception( esc_html__( 'Invalid UTM ID format', 'inpipe-by-seresa' ) );
 			}
 
 			// debug log removed for production
 
-			$table_name = $wpdb->prefix . 'inpipe_utm_codes';
-			
 			// debug log removed for production
 
 			// Delete the UTM record
 			$result = $wpdb->delete(
-				$table_name,
+				$this->table_name,
 				array( 'id' => $utm_id ),
 				array( '%s' )
 			);
@@ -682,12 +713,12 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 
 			if ( false === $result ) {
 				// debug log removed for production
-				throw new Exception( 'Database operation failed. Please try again.' );
+				throw new Exception( esc_html__( 'Database operation failed. Please try again.', 'inpipe-by-seresa' ) );
 			}
 
 			if ( 0 === $result ) {
 				// debug log removed for production
-				throw new Exception( 'UTM not found or already deleted' );
+				throw new Exception( esc_html__( 'UTM not found or already deleted', 'inpipe-by-seresa' ) );
 			}
 
 			// Clear cache for stored UTMs list
@@ -703,7 +734,7 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 
 			return array(
 				'success' => true,
-				'message' => 'UTM URL deleted successfully',
+				'message' => __( 'UTM URL deleted successfully', 'inpipe-by-seresa' ),
 			);
 
 		} catch ( Exception $e ) {
@@ -711,7 +742,8 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 
 			return array(
 				'success' => false,
-				'message' => 'Failed to delete UTM URL: ' . $e->getMessage(),
+				/* translators: %s: underlying error message. */
+				'message' => sprintf( esc_html__( 'Failed to delete UTM URL: %s', 'inpipe-by-seresa' ), $e->getMessage() ),
 			);
 		}
 	}

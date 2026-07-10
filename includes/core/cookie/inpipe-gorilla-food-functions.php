@@ -135,3 +135,45 @@ function inpipe_validate_gorilla_food( $value ) {
 
 	return true;
 }
+
+/**
+ * Retrieve the gorilla_food visitor identifier.
+ *
+ * Public API for consumer plugins that need the inPIPE™ visitor UID.
+ * Returns the value of the gorilla_food cookie (sanitized and validated)
+ * and passes it through the inpipe_gorilla_food filter so the source
+ * can be overridden without breaking consumers.
+ *
+ * Consumer plugins should ALWAYS use this function rather than reading
+ * the cookie directly — see also the inpipe_user_identified action.
+ *
+ * @since 2.0.0
+ *
+ * @return string|null The gorilla_food UID, or null if not set / invalid.
+ */
+function inpipe_get_gorilla_food() {
+	$value = null;
+
+	if ( class_exists( 'InPipe_Gorilla_Food_Integration' ) ) {
+		$value = InPipe_Gorilla_Food_Integration::get_gorilla_food();
+	} elseif ( isset( $_COOKIE[ INPIPE_COOKIE_NAME ] ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
+		$candidate = sanitize_text_field( wp_unslash( $_COOKIE[ INPIPE_COOKIE_NAME ] ) );
+		if ( inpipe_validate_gorilla_food( $candidate ) ) {
+			$value = $candidate;
+		}
+	}
+
+	/**
+	 * Filter the gorilla_food UID before it is returned to consumers.
+	 *
+	 * Allows the value to be overridden or extended (e.g. prefixing
+	 * the UID for a specific integration). Use sparingly — most
+	 * consumers should rely on the raw value.
+	 *
+	 * @since 2.0.0
+	 *
+	 * @param string|null $value The gorilla_food UID, or null if not set.
+	 */
+	return apply_filters( 'inpipe_gorilla_food', $value );
+}

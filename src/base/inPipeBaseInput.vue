@@ -5,7 +5,7 @@
       <span v-if="required" class="required-mark">*</span>
       <span v-if="maxLength" class="char-limit">({{ maxLength }} characters)</span>
       <div v-if="helpButton" class="help-button-container">
-        <button @click="toggleHelpTooltip" type="button" class="help-button" :title="'Help'">
+        <button type="button" class="help-button" :title="'Help'" @click="toggleHelpTooltip">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -15,7 +15,7 @@
         <div v-if="showHelpTooltip" class="help-tooltip">
           <div class="help-tooltip-content">
             <p class="help-tooltip-text">{{ helpText }}</p>
-            <a v-if="helpUrl" @click="openHelpUrl" class="help-tooltip-link">Learn more</a>
+            <a v-if="helpUrl" class="help-tooltip-link" @click="openHelpUrl">Learn more</a>
           </div>
         </div>
       </div>
@@ -26,13 +26,13 @@
         v-if="type === 'select'"
         :id="id"
         :value="modelValue"
-        @input="$emit('update:modelValue', $event.target.value)"
-        @blur="$emit('blur', $event)"
-        @focus="$emit('focus', $event)"
         :disabled="disabled"
         :required="required"
         class="base-input select-input"
         :class="{ 'has-error': error }"
+        @input="$emit('update:modelValue', $event.target.value)"
+        @blur="$emit('blur', $event)"
+        @focus="$emit('focus', $event)"
       >
         <option value="">{{ placeholder || 'Select option' }}</option>
         <option
@@ -49,15 +49,15 @@
         :id="id"
         :type="type"
         :value="modelValue"
-        @input="$emit('update:modelValue', $event.target.value)"
-        @blur="$emit('blur', $event)"
-        @focus="$emit('focus', $event)"
         :placeholder="placeholder"
         :disabled="disabled"
         :required="required"
         :maxlength="maxLength"
         class="base-input"
         :class="{ 'has-error': error }"
+        @input="$emit('update:modelValue', $event.target.value)"
+        @blur="$emit('blur', $event)"
+        @focus="$emit('focus', $event)"
       >
     </div>
 
@@ -188,126 +188,126 @@ onUnmounted(() => {
 
 <style scoped>
 .input-wrapper {
-  display: flex;
-  flex-direction: column;
+	display: flex;
+	flex-direction: column;
 }
 
 .input-label {
-  font-size: 0.9rem;
-  margin-bottom: 0.5rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+	font-size: 0.9rem;
+	margin-bottom: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }
 
 .help-button-container {
-  position: relative;
-  display: inline-block;
+	position: relative;
+	display: inline-block;
 }
 
 .help-button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #6b7280;
-  padding: 0.25rem;
-  border-radius: 0.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s ease-in-out;
+	background: none;
+	border: none;
+	cursor: pointer;
+	color: #6b7280;
+	padding: 0.25rem;
+	border-radius: 0.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: color 0.15s ease-in-out;
 }
 
 .help-button:hover {
-  color: #374151;
-  background-color: #f3f4f6;
+	color: #374151;
+	background-color: #f3f4f6;
 }
 
 .help-button:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
 }
 
 .help-tooltip {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  margin-top: 0.5rem;
-  min-width: 200px;
-  max-width: 300px;
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1000;
+	margin-top: 0.5rem;
+	min-width: 200px;
+	max-width: 300px;
 }
 
 .help-tooltip-content {
-  background: #374151;
-  color: white;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  position: relative;
+	background: #374151;
+	color: white;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+	position: relative;
 }
 
 .help-tooltip-content::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 6px solid #374151;
+	content: "";
+	position: absolute;
+	top: -6px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 0;
+	height: 0;
+	border-left: 6px solid transparent;
+	border-right: 6px solid transparent;
+	border-bottom: 6px solid #374151;
 }
 
 .help-tooltip-text {
-  margin: 0 0 0.5rem 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+	margin: 0 0 0.5rem 0;
+	font-size: 0.875rem;
+	line-height: 1.4;
 }
 
 .help-tooltip-link {
-  color: #93c5fd;
-  text-decoration: underline;
-  cursor: pointer;
-  font-size: 0.875rem;
-  display: inline-block;
+	color: #93c5fd;
+	text-decoration: underline;
+	cursor: pointer;
+	font-size: 0.875rem;
+	display: inline-block;
 }
 
 .help-tooltip-link:hover {
-  color: #dbeafe;
+	color: #dbeafe;
 }
 
 .required-mark {
-  color: #dc2626;
+	color: #dc2626;
 }
 
 .char-limit {
-  color: #6b7280;
-  font-size: 0.8rem;
+	color: #6b7280;
+	font-size: 0.8rem;
 }
 
 .base-input {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+	width: 100%;
+	padding: 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.375rem;
 }
 
 .has-error {
-  border-color: #dc2626;
+	border-color: #dc2626;
 }
 
 .error-message {
-  color: #dc2626;
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
+	color: #dc2626;
+	font-size: 0.875rem;
+	margin-top: 0.25rem;
 }
 
 .help-text {
-  color: #6b7280;
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
+	color: #6b7280;
+	font-size: 0.875rem;
+	margin-top: 0.25rem;
 }
 </style>

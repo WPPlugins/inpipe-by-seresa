@@ -564,7 +564,11 @@ class InPipe_Smart_Uninstaller {
 		// debug log removed for production
 
 		global $wpdb;
-		$options_to_clean = array( 'uninstall_plugins', 'recently_activated', 'cron', '_site_transient_update_plugins' );
+		// NOTE: WP's own plugin-update transient is intentionally NOT touched here. The
+		// free plugin no longer writes premium-update data into it (the reminder is
+		// display-only), so there is nothing of ours to scrub, and clearing WP core's
+		// update cache on uninstall would be overreach.
+		$options_to_clean = array( 'uninstall_plugins', 'recently_activated', 'cron' );
 		$cleaned_value_options = 0;
 
 		foreach ( $options_to_clean as $option_name ) {
@@ -743,10 +747,13 @@ class InPipe_Smart_Uninstaller {
 	}
 }
 
-// Execute smart uninstall
-// debug log removed for production
+// Execute smart uninstall. Guarded so the file can be loaded for unit testing
+// (which exercises the class methods directly) without triggering a full run.
+if ( ! defined( 'INPIPE_UNINSTALL_SKIP_AUTORUN' ) ) {
+	// debug log removed for production
 
-$smart_uninstaller = new InPipe_Smart_Uninstaller();
-$smart_uninstaller->uninstall();
+	$smart_uninstaller = new InPipe_Smart_Uninstaller();
+	$smart_uninstaller->uninstall();
 
-// debug log removed for production
+	// debug log removed for production
+}

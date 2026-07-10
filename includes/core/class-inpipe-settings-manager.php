@@ -109,10 +109,11 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 		// Try to get settings from the database table
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name derived from $wpdb->prefix; no user input.
 		$settings_row = $wpdb->get_row(
 			"SELECT * FROM {$table_name} ORDER BY id ASC LIMIT 1",
 			ARRAY_A
-		);		
+		);
 
 		if ( $settings_row ) {
 			// Convert utm_processing_enabled to boolean
@@ -163,6 +164,10 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 		'user_role'                    => '%s',
 		'webhook_secret_unhashed'      => '%s',
 		'webhook_secret_hashed'        => '%s',
+		'ext_api_key_ro_enc'           => '%s',
+		'ext_api_key_rw_enc'           => '%s',
+		'ext_api_key_ro_mask'          => '%s',
+		'ext_api_key_rw_mask'          => '%s',
 		'trial_expiry_date'            => '%s',
 		'last_login_date'              => '%s',
 		'last_verification'            => '%s',
@@ -287,9 +292,10 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 		// Method 2: Direct Database Query
 		$table_name = $wpdb->prefix . 'inpipe_pluginsettings';
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name derived from $wpdb->prefix; no user input.
 		$db_key = $wpdb->get_var(
 			"SELECT api_key FROM {$table_name} LIMIT 1"
-		);	
+		);
 
 		$result = array(
 			'wp_option'    => $wp_option_key,
@@ -298,11 +304,23 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 		);
 
 		if ( isset( $this->logger ) ) {
+			// Mask secrets before logging to avoid disclosure in log files.
+			$mask = static function ( $secret ) {
+				if ( empty( $secret ) || ! is_string( $secret ) ) {
+					return null;
+				}
+				return substr( $secret, 0, 4 ) . '…' . substr( $secret, -2 );
+			};
+
 			$this->logger->log(
 				'debug',
 				'api_key_retrieval',
 				'API key retrieval results',
-				$result
+				array(
+					'wp_option'    => $mask( $wp_option_key ),
+					'db_key'       => $mask( $db_key ),
+					'settings_key' => $mask( $this->settings['api_key'] ?? null ),
+				)
 			);
 		}
 
@@ -318,22 +336,64 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 	public function update_setting( $key, $value ) {
 		global $wpdb;
 
+		// Reject unknown columns to prevent column-name injection.
+		if ( ! isset( self::$pluginsettings_field_types[ $key ] ) ) {
+			if ( isset( $this->logger ) ) {
+				$this->logger->log( 'warning', 'setting_update', 'Rejected unknown setting key', array( 'key' => $key ) );
+			} else {
+				inpipe_debug_log( "Rejected unknown setting key: $key" );
+			}
+			return;
+		}
+
 		try {
+			// Build value formats from the schema map (value column + updated_at).
+			$format = array( self::$pluginsettings_field_types[ $key ], '%s' );
+
 			// Update in database.
-			$wpdb->update(
+			$result = $wpdb->update(
 				$wpdb->prefix . 'inpipe_pluginsettings',
 				array(
 					$key         => $value,
 					'updated_at' => current_time( 'mysql' ),
 				),
-				array( 'id' => $this->settings['id'] )
+				array( 'id' => $this->settings['id'] ),
+				$format,
+				array( '%s' )
 			);
+
+			// $wpdb->update() returns false on error (it does not throw).
+			if ( false === $result ) {
+				if ( isset( $this->logger ) ) {
+					$this->logger->log(
+						'error',
+						'setting_update',
+						'Database error updating setting',
+						array(
+							'key'      => $key,
+							'db_error' => $wpdb->last_error,
+						)
+					);
+				} else {
+					inpipe_debug_log( "Database error updating setting $key: " . $wpdb->last_error );
+				}
+				return;
+			}
 
 			// Update in-memory settings.
 			$this->settings[ $key ] = $value;
 
 			// Update object cache.
 			wp_cache_set( 'core_settings', $this->settings, $this->cache_group, HOUR_IN_SECONDS );
+
+			/**
+			 * Fires after a plugin setting is updated.
+			 *
+			 * @since 2.0.0
+			 * @param string $key   Setting key that was updated.
+			 * @param mixed  $value New value.
+			 */
+			do_action( 'inpipe_setting_updated', $key, $value );
 
 			// Trigger subscription change event for Status Manager
 			if (in_array($key, ['subscription_status', 'subscription_type', 'subscription_expiry'])) {
@@ -412,6 +472,8 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 
 			// Sanitize the table name to prevent injection.
 			$table_name = $wpdb->prefix . 'inpipe_subscription_log';
+
+			$result = false;
 
 			if ( isset( $retention_days ) && is_numeric( $retention_days ) ) {
 				$result = $wpdb->query(
@@ -609,16 +671,13 @@ class InPipe_Settings_Manager extends InPipe_Base_Handler {
 			return false;
 		}
 
-		$this->settings = array_merge( $this->settings, $settings );
-		return $this->save_settings();
-	}
+		// Persist each key through the custom table (the store this class reads from).
+		// Routing through update_setting() also enforces the column whitelist and
+		// keeps the in-memory settings and object cache in sync.
+		foreach ( $settings as $key => $value ) {
+			$this->update_setting( $key, $value );
+		}
 
-	/**
-	 * Save settings to database
-	 * @since 1.0.0
-	 * @return bool Success.
-	 */
-	private function save_settings() {
-		return update_option( 'inpipe_settings', $this->settings );
+		return true;
 	}
 }

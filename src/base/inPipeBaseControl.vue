@@ -26,23 +26,23 @@ defineProps({
 
 <style scoped>
 .control-section {
-  background-color: var(--color-cool-gray);
-  padding: 1.5rem;
-  border-radius: 0.5rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+	background-color: var(--color-cool-gray);
+	padding: 1.5rem;
+	border-radius: 0.5rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
 }
 
 .control-title {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--color-slate);
-  margin-bottom: 0.5rem;
+	font-size: 1.2rem;
+	font-weight: 600;
+	color: var(--color-slate);
+	margin-bottom: 0.5rem;
 }
 
 .control-description {
-  font-size: 0.9rem;
-  color: var(--color-navy);
+	font-size: 0.9rem;
+	color: var(--color-navy);
 }
 </style>

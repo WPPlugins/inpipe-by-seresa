@@ -113,8 +113,8 @@
         <div class="upgrade-actions">
           <inPipeBaseButton
             variant="primary"
-            @click="handleLearnMore"
             class="upgrade-button"
+            @click="handleLearnMore"
           >
             <div class="button-content">
               <span class="button-icon">🚀</span>
@@ -124,8 +124,8 @@
 
           <inPipeBaseButton
             variant="ghost"
-            @click="handleFreeTrial"
             class="upgrade-button"
+            @click="handleFreeTrial"
           >
             <div class="button-content">
               <span class="button-icon">🎁</span>
@@ -146,7 +146,7 @@
           </inPipeBaseText>
         </div>
 
-        <form @submit.prevent="handleSubscriptionVerification" class="subscription-form">
+        <form class="subscription-form" @submit.prevent="handleSubscriptionVerification">
           <div class="subscription-input-container">
             <label for="subscriptionCode" class="subscription-label">
               {{ $__("components.subscription.activate.key_label", "Premium Subscription Key:") }}
@@ -449,7 +449,7 @@ const handleSubscriptionVerification = async () => {
       }
       
       // Rate limit errors
-      if (errorMessage.includes('429') || errorResponse.status === 429 || errorResponse?.code === 429) {
+      if (errorResponse.status === 429 || errorResponse?.code === 429) {
         const fullErrorMessage = $__("components.subscription.errors.RATE_LIMIT_ERROR_FULL", "Subscription verification is rate limited. Please try again later or contact support at support@seresa.io.");
         const toastErrorMessage = $__("components.subscription.errors.RATE_LIMIT_ERROR_SHORT", "Rate limit reached. Please try again later or contact support.");
         
@@ -681,284 +681,287 @@ const triggerPremiumInstallation = async () => {
  */
 
 .subscription-container {
-  max-width: 900px;
-  margin: 0 auto;
+	max-width: 900px;
+	margin: 0 auto;
 }
 
 .subscription-content {
-  space-y: 1.5rem;
+	space-y: 1.5rem;
 }
 
 .text-center {
-  text-align: center;
+	text-align: center;
 }
 
 .main-title {
-  font-size: 2rem;
-  margin-bottom: 1rem;
+	font-size: 2rem;
+	margin-bottom: 1rem;
 }
 
 .text-group {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+	margin-top: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
 }
 
 .status-header {
-  margin-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
 }
 
 .status-content {
-  space-y: 1.5rem;
+	space-y: 1.5rem;
 }
 
 .status-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  border-radius: 0.5rem;
-  font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 1rem;
+	border-radius: 0.5rem;
+	font-weight: 600;
 }
 
 .status-badge.free {
-  background-color: #eff6ff;
-  border: 1px solid #3b82f6;
-  color: #1e40af;
+	background-color: #eff6ff;
+	border: 1px solid #3b82f6;
+	color: #1e40af;
 }
 
 .status-icon {
-  font-size: 1.5rem;
+	font-size: 1.5rem;
 }
 
 .status-text {
-  font-size: 1.125rem;
+	font-size: 1.125rem;
 }
 
 .status-description {
-  padding: 1rem;
-  background-color: #f9fafb;
-  border-radius: 0.5rem;
+	padding: 1rem;
+	background-color: #f9fafb;
+	border-radius: 0.5rem;
 }
 
 .features-list {
-  padding: 1rem;
-  background-color: #f0fdf4;
-  border: 1px solid #16a34a;
-  border-radius: 0.5rem;
+	padding: 1rem;
+	background-color: #f0fdf4;
+	border: 1px solid #16a34a;
+	border-radius: 0.5rem;
 }
 
 .feature-items {
-  list-style: none;
-  margin: 0.75rem 0 0 0;
-  padding: 0;
-  space-y: 0.5rem;
+	list-style: none;
+	margin: 0.75rem 0 0 0;
+	padding: 0;
+	space-y: 0.5rem;
 }
 
 .feature-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.5rem;
 }
 
 .feature-icon {
-  font-size: 1rem;
+	font-size: 1rem;
 }
 
 .upgrade-header {
-  margin-bottom: 1.5rem;
-  text-align: center;
+	margin-bottom: 1.5rem;
+	text-align: center;
 }
 
 .trial-link {
-  color: #2563eb;
-  text-decoration: underline;
-  margin-left: 0.25rem;
+	color: #2563eb;
+	text-decoration: underline;
+	margin-left: 0.25rem;
 }
 
 .trial-link:hover {
-  color: #1d4ed8;
+	color: #1d4ed8;
 }
 
 .premium-features {
-  space-y: 2rem;
+	space-y: 2rem;
 }
 
 .premium-features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+	gap: 1.5rem;
 }
 
 .premium-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: #fafafa;
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background-color: #fafafa;
 }
 
 .premium-icon {
-  font-size: 2rem;
-  flex-shrink: 0;
+	font-size: 2rem;
+	flex-shrink: 0;
 }
 
 .premium-feature-content {
-  space-y: 0.5rem;
+	space-y: 0.5rem;
 }
 
 .upgrade-actions {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1.5rem;
-  background-color: #f8fafc;
-  border-radius: 0.5rem;
+	display: flex;
+	justify-content: center;
+	gap: 1rem;
+	flex-wrap: wrap;
+	padding: 1.5rem;
+	background-color: #f8fafc;
+	border-radius: 0.5rem;
 }
 
 .upgrade-button,
 .contact-button {
-  min-width: 200px;
+	min-width: 200px;
 }
 
 .button-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
 }
 
 .button-icon {
-  font-size: 1rem;
+	font-size: 1rem;
 }
 
 .subscription-form-header {
-  margin-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
 }
 
 .subscription-form {
-  space-y: 1rem;
+	space-y: 1rem;
 }
 
 .subscription-input-container {
-  space-y: 0.75rem;
+	space-y: 0.75rem;
 }
 
 .subscription-label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+	display: block;
+	font-weight: 600;
+	margin-bottom: 0.5rem;
 }
 
 .subscription-input-wrapper {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
 }
 
 .subscription-input {
-  flex: 1;
-  min-width: 250px;
+	flex: 1;
+	min-width: 250px;
 }
 
 .subscription-button {
-  flex-shrink: 0;
+	flex-shrink: 0;
 }
 
 .subscription-error {
-  padding: 0.75rem;
-  background-color: #fef2f2;
-  border: 1px solid #ef4444;
-  border-radius: 0.5rem;
+	padding: 0.75rem;
+	background-color: #fef2f2;
+	border: 1px solid #ef4444;
+	border-radius: 0.5rem;
 }
 
 .key-format-info {
-  margin-top: 1rem;
-  padding: 1rem;
-  background-color: #f3f4f6;
-  border-radius: 0.5rem;
-  width: auto;
+	margin-top: 1rem;
+	padding: 1rem;
+	background-color: #f3f4f6;
+	border-radius: 0.5rem;
+	width: auto;
 }
 
 .saved-message {
-  padding: 1rem;
-  background-color: #d1fae5;
-  border: 1px solid #059669;
-  border-radius: 0.5rem;
-  text-align: center;
+	padding: 1rem;
+	background-color: #d1fae5;
+	border: 1px solid #059669;
+	border-radius: 0.5rem;
+	text-align: center;
 }
 
 .success-icon {
-  margin-right: 0.5rem;
+	margin-right: 0.5rem;
 }
 
 .support-header {
-  margin-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
 }
 
 .support-content {
-  space-y: 1rem;
+	space-y: 1rem;
 }
 
 .support-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+	gap: 1rem;
 }
 
 .support-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: #ffffff;
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background-color: #fff;
 }
 
 .support-icon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
+	font-size: 1.5rem;
+	flex-shrink: 0;
 }
 
 .support-option-content {
-  space-y: 0.5rem;
-  flex: 1;
+	space-y: 0.5rem;
+	flex: 1;
 }
 
 .security-warning {
-  padding: 2rem;
+	padding: 2rem;
 }
 
 /* Responsive design */
 @media (max-width: 768px) {
-  .premium-features-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .upgrade-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .subscription-input-wrapper {
-    flex-direction: column;
-  }
-  
-  .subscription-input {
-    min-width: auto;
-  }
-  
-  .support-options {
-    grid-template-columns: 1fr;
-  }
+
+	.premium-features-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.upgrade-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.subscription-input-wrapper {
+		flex-direction: column;
+	}
+
+	.subscription-input {
+		min-width: auto;
+	}
+
+	.support-options {
+		grid-template-columns: 1fr;
+	}
 }
 
 /* Utility classes */
-.mt-6 { margin-top: 1.5rem; }
+.mt-6 {
+	margin-top: 1.5rem;
+}
 </style>

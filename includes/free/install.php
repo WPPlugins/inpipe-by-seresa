@@ -219,7 +219,7 @@ function inpipe_set_default_options() {
 	}
 
 	// Set transient to prevent repeated option setting.
-	set_transient( 'inpipe_' . $options_key, true, DAY_IN_SECONDS );
+	set_transient( $options_key, true, DAY_IN_SECONDS );
 }
 
 /**
@@ -238,7 +238,7 @@ function inpipe_cleanup_subscription_logs() {
 	// Skip if subscription_log table doesn't exist.
 	$table_name_base = 'inpipe_subscription_log';
 
-	// Validate table name base.
+	// Validate table name base against the whitelist (guards against coding errors).
 	if ( ! InPipe_DB_Helper::inpipe_is_table_allowed( $table_name_base ) ) {
 		// debug log removed for production
 		return;
@@ -333,6 +333,8 @@ function inpipe_create_tables() {
                 utm_custom3_value VARCHAR(255) DEFAULT NULL,
                 full_url TEXT DEFAULT NULL,
                 coded_url TEXT DEFAULT NULL,
+                created_by VARCHAR(100) DEFAULT NULL,
+                updated_by VARCHAR(100) DEFAULT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
@@ -385,6 +387,10 @@ function inpipe_create_tables() {
                 user_role VARCHAR(50) DEFAULT 'viewer',
                 webhook_secret_unhashed VARCHAR(255) DEFAULT NULL,
                 webhook_secret_hashed VARCHAR(255) DEFAULT NULL,
+                ext_api_key_ro_enc VARCHAR(255) DEFAULT NULL,
+                ext_api_key_rw_enc VARCHAR(255) DEFAULT NULL,
+                ext_api_key_ro_mask VARCHAR(64) DEFAULT NULL,
+                ext_api_key_rw_mask VARCHAR(64) DEFAULT NULL,
                 trial_expiry_date TIMESTAMP NULL DEFAULT NULL,
                 last_login_date TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 last_verification TIMESTAMP NULL DEFAULT NULL,                
@@ -514,8 +520,9 @@ function inpipe_cleanup_previous_install() {
 	delete_option( 'inpipe_installing_table' );
 	delete_option( 'inpipe_install_error' );
 
-	// Clean cache to ensure fresh state.
-	wp_cache_flush();
+	// Flush only the plugin's options group so freshly deleted options/transients
+	// are re-read, without evicting unrelated keys from a shared object cache.
+	wp_cache_delete( 'alloptions', 'options' );
 
 	// debug log removed for production
 }
@@ -526,7 +533,12 @@ function inpipe_cleanup_previous_install() {
  * @since 1.0.0
  */
 function inpipe_maybe_upgrade_db() {
-	// Get current version, force '0' if tables don't exist.
+	// Bail early if version already matches — avoids DB query on every request.
+	if ( get_option( 'inpipe_db_version', '0' ) === INPIPE_DB_VERSION ) {
+		return true;
+	}
+
+	// Version mismatch — check if tables actually exist before upgrading.
 	global $wpdb;
 	$settings_table = $wpdb->prefix . 'inpipe_pluginsettings';
 	/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching */

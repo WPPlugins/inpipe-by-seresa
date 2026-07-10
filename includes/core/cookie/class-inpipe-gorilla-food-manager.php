@@ -186,7 +186,7 @@ class InPipe_Gorilla_Food_Manager {
 			'path'     => '/',
 			'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
 			'secure'   => is_ssl(),
-			'httponly' => true, // JS must read cookie when page is cached.
+			'httponly' => true, // Server-only identity cookie; JS reads value via /wp-json/inpipe/v1/gorilla-food.
 			'samesite' => 'Lax', // Allows navigation, blocks CSRF.
 		);
 
@@ -204,6 +204,61 @@ class InPipe_Gorilla_Food_Manager {
 		}
 
 		return $this->cookie_was_set;
+	}
+
+	/**
+	 * Re-emit the existing gorilla_food cookie with a fresh expiry.
+	 *
+	 * Unlike set_cookie(), this method is safe to call for RETURNING users
+	 * because it is designed to be invoked from an uncacheable context
+	 * (REST API endpoints, admin-ajax, tracking beacons). The resulting
+	 * Set-Cookie header will never be captured by a page cache.
+	 *
+	 * Behaviour:
+	 * - No-op if no valid incoming cookie is present (nothing to renew).
+	 * - No-op if headers already sent.
+	 * - No-op for bots.
+	 * - Never rotates the ID — the same value is re-emitted with a new expiry.
+	 *
+	 * @since 2.0.0
+	 *
+	 * @return bool True if cookie was re-emitted, false otherwise.
+	 */
+	public function renew_cookie() {
+		// Nothing to renew if no incoming cookie.
+		if ( empty( $_COOKIE[ self::COOKIE_NAME ] ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
+		$existing = sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE_NAME ] ) );
+
+		// Refuse to re-emit malformed values — prevents an attacker from
+		// persisting arbitrary cookie content via a crafted request.
+		if ( ! $this->is_valid( $existing ) ) {
+			return false;
+		}
+
+		if ( headers_sent( $file, $line ) ) {
+			inpipe_debug_log( sprintf( '[GorillaFood] renew_cookie: headers already sent in %s:%d', $file, $line ) );
+			return false;
+		}
+
+		if ( $this->is_bot() ) {
+			return false;
+		}
+
+		$options = array(
+			'expires'  => time() + ( self::COOKIE_EXPIRY_DAYS * DAY_IN_SECONDS ),
+			'path'     => '/',
+			'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+			'secure'   => is_ssl(),
+			'httponly' => true,
+			'samesite' => 'Lax',
+		);
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- setcookie() handles escaping.
+		return setcookie( self::COOKIE_NAME, $existing, $options );
 	}
 
 	/**

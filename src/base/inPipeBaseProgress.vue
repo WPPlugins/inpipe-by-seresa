@@ -28,16 +28,16 @@ defineProps({
 
 <style scoped>
 .toggle-container {
-  position: relative;
-  display: inline-block;
-  cursor: pointer;
+	position: relative;
+	display: inline-block;
+	cursor: pointer;
 }
 
 .toggle-switch {
-  width: 5rem;
-  height: 2.5rem;
-  background-color: #e2e8f0;
-  border-radius: 9999px;
-  transition: background-color 0.3s;
+	width: 5rem;
+	height: 2.5rem;
+	background-color: #e2e8f0;
+	border-radius: 9999px;
+	transition: background-color 0.3s;
 }
 </style>

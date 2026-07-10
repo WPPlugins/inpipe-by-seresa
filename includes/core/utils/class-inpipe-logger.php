@@ -12,6 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * InPipe_Logger class.
+ *
+ * File-based audit logger for the free plugin. Mirrors the premium webhook
+ * logger: production-safe, disabled by default, and activated by a trigger file
+ * on the server filesystem (no WP_DEBUG required). Daily log files with
+ * automatic retention cleanup via WP-Cron.
+ *
+ * Keeps the original {@see InPipe_Logger::log()} signature so existing call
+ * sites (REST endpoints, settings, error handlers) write to the file
+ * automatically once logging is enabled.
  */
 class InPipe_Logger {
 	/**
@@ -22,7 +31,37 @@ class InPipe_Logger {
 	/**
 	 * @var int Fixed retention period in days
 	 */
-	protected const RETENTION_DAYS = 30;
+	protected const RETENTION_DAYS = 21;
+
+	/**
+	 * @var string Log directory name under uploads.
+	 */
+	protected const LOG_DIR_NAME = 'inpipe-logs';
+
+	/**
+	 * @var string Trigger file that enables logging when present.
+	 */
+	protected const TRIGGER_FILE = 'enable-logging.txt';
+
+	/**
+	 * @var string WP-Cron hook for daily retention cleanup.
+	 */
+	public const CLEANUP_HOOK = 'inpipe_log_cleanup';
+
+	/**
+	 * @var int Max length of a single written line.
+	 */
+	protected const MAX_LINE_LENGTH = 2048;
+
+	/**
+	 * @var int Max size of a daily log file before writes stop (5 MB).
+	 */
+	protected const MAX_FILE_SIZE = 5242880;
+
+	/**
+	 * @var bool|null Static cache for the trigger-file check.
+	 */
+	protected static $enabled = null;
 
 	/**
 	 * @var string Cache group for WordPress object cache
@@ -51,6 +90,58 @@ class InPipe_Logger {
 	public function initialize() {
 		// Free version only needs minimal initialization.
 		// Premium version will override this method to add database functionality.
+	}
+
+	/**
+	 * Check if logging is enabled (trigger file exists).
+	 * Result is static-cached for the duration of the request.
+	 *
+	 * @since 1.1.3
+	 * @return bool
+	 */
+	public static function is_enabled() {
+		if ( null !== self::$enabled ) {
+			return self::$enabled;
+		}
+
+		if ( ! function_exists( 'wp_upload_dir' ) ) {
+			self::$enabled = false;
+			return false;
+		}
+
+		$upload_dir    = wp_upload_dir();
+		$trigger       = $upload_dir['basedir'] . '/' . self::LOG_DIR_NAME . '/' . self::TRIGGER_FILE;
+		self::$enabled = file_exists( $trigger );
+
+		return self::$enabled;
+	}
+
+	/**
+	 * Get the log directory path.
+	 * Creates directory + .htaccess + index.php if missing.
+	 *
+	 * @since 1.1.3
+	 * @return string Directory path with trailing slash, or empty string on failure.
+	 */
+	public static function get_log_dir() {
+		$upload_dir = wp_upload_dir();
+		$log_dir    = $upload_dir['basedir'] . '/' . self::LOG_DIR_NAME . '/';
+
+		if ( ! is_dir( $log_dir ) ) {
+			if ( ! wp_mkdir_p( $log_dir ) ) {
+				return '';
+			}
+		}
+
+		// Ensure protection files exist (directory may have been created manually).
+		if ( ! file_exists( $log_dir . '.htaccess' ) ) {
+			file_put_contents( $log_dir . '.htaccess', 'Deny from all' . PHP_EOL );
+		}
+		if ( ! file_exists( $log_dir . 'index.php' ) ) {
+			file_put_contents( $log_dir . 'index.php', '<?php // Silence is golden.' . PHP_EOL );
+		}
+
+		return $log_dir;
 	}
 
 	/**
@@ -201,9 +292,18 @@ class InPipe_Logger {
 
 	/**
 	 * Fallback logging method - main logging method for free version
+	 *
+	 * Writes a tab-separated line to the daily file in uploads/inpipe-logs/ when
+	 * logging is enabled (trigger file present). Also mirrors to the PHP error
+	 * log / debug.log when WP_DEBUG is on, for developers.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Production file logging gated by trigger file.
 	 */
 	protected function fallback_log( $log_data ) {
+		// Production-safe file logging (independent of WP_DEBUG).
+		$this->file_log( $log_data );
+
 		$log_entry = sprintf(
 			"[%s] Level: %s, Source: %s, Message: %s, Context: %s\n",
 			$log_data['timestamp'] ?? current_time( 'mysql' ),
@@ -220,6 +320,54 @@ class InPipe_Logger {
 		// debug log removed for production
 
 		return true;
+	}
+
+	/**
+	 * Append one tab-separated line to today's log file.
+	 *
+	 * No-op unless the trigger file is present. Format:
+	 * {ISO-8601 UTC}\t{LEVEL}\t{source}\t{message}\t{context-json}
+	 *
+	 * @since 1.1.3
+	 * @param array $log_data Keys: level, source, message, context.
+	 * @return void
+	 */
+	protected function file_log( $log_data ) {
+		if ( ! self::is_enabled() ) {
+			return;
+		}
+
+		$log_dir = self::get_log_dir();
+		if ( '' === $log_dir ) {
+			return;
+		}
+
+		$log_file = $log_dir . 'inpipe-' . gmdate( 'Y-m-d' ) . '.log';
+
+		// Skip if the daily file already hit the size cap.
+		if ( file_exists( $log_file ) && filesize( $log_file ) >= self::MAX_FILE_SIZE ) {
+			return;
+		}
+
+		$level   = strtoupper( sanitize_text_field( (string) ( $log_data['level'] ?? 'info' ) ) );
+		$source  = sanitize_text_field( (string) ( $log_data['source'] ?? 'system' ) );
+		$message = sanitize_text_field( (string) ( $log_data['message'] ?? '' ) );
+		$context = ! empty( $log_data['context'] ) ? wp_json_encode( $log_data['context'] ) : '';
+
+		$line = implode(
+			"\t",
+			array(
+				gmdate( 'c' ),
+				$level,
+				$source,
+				$message,
+				(string) $context,
+			)
+		);
+
+		$line = mb_substr( $line, 0, self::MAX_LINE_LENGTH );
+
+		file_put_contents( $log_file, $line . PHP_EOL, FILE_APPEND | LOCK_EX );
 	}
 
 	/**
@@ -255,55 +403,137 @@ class InPipe_Logger {
 	}
 
 	/**
-	 * Clean up old logs - stub for free version
-	 * Premium version will override this with database cleanup
+	 * Delete log files older than RETENTION_DAYS.
+	 * Called by WP-Cron daily. Runs regardless of trigger-file state.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Deletes expired daily files from uploads/inpipe-logs/.
 	 */
 	protected function clean_logs() {
-		// Nothing to clean in free version.
-		return false;
+		self::cleanup_handler();
+		return true;
 	}
 
 	/**
-	 * Schedule log cleanup - stub for free version
-	 * Premium version will implement this
+	 * Schedule the daily cleanup cron.
+	 * Called on plugin activation.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Schedules real file-cleanup cron.
 	 */
 	public static function schedule_cleanup() {
-		// Nothing to schedule in free version.
+		if ( ! wp_next_scheduled( self::CLEANUP_HOOK ) ) {
+			wp_schedule_event( time(), 'daily', self::CLEANUP_HOOK );
+		}
 	}
 
 	/**
-	 * Unschedule cleanup - stub for free version
-	 * Premium version will implement this
+	 * Unschedule the cleanup cron.
+	 * Called on plugin deactivation.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Clears the real file-cleanup cron.
 	 */
 	public static function unschedule_cleanup() {
-		// Nothing to unschedule in free version.
+		wp_clear_scheduled_hook( self::CLEANUP_HOOK );
 	}
 
 	/**
-	 * Cleanup handler - stub for free version
-	 * Premium version will implement this
+	 * Cleanup handler — delete log files older than RETENTION_DAYS.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Removes expired daily files.
 	 */
 	public static function cleanup_handler() {
-		// Nothing to clean in free version.
+		if ( ! function_exists( 'wp_upload_dir' ) ) {
+			return;
+		}
+
+		$upload_dir = wp_upload_dir();
+		$log_dir    = $upload_dir['basedir'] . '/' . self::LOG_DIR_NAME . '/';
+
+		if ( ! is_dir( $log_dir ) ) {
+			return;
+		}
+
+		$cutoff = gmdate( 'Y-m-d', strtotime( '-' . self::RETENTION_DAYS . ' days' ) );
+		$files  = glob( $log_dir . 'inpipe-*.log' );
+
+		if ( ! is_array( $files ) ) {
+			return;
+		}
+
+		foreach ( $files as $file ) {
+			// Extract date from filename: inpipe-2026-06-03.log
+			if ( preg_match( '/inpipe-(\d{4}-\d{2}-\d{2})\.log$/', basename( $file ), $m ) ) {
+				if ( $m[1] < $cutoff ) {
+					wp_delete_file( $file );
+				}
+			}
+		}
 	}
 
 	/**
-	 * Retrieve logs with caching and pagination - stub for free version
-	 * Premium version will override this with database implementation
+	 * Retrieve recent log lines from the daily files.
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.3 Reads from uploads/inpipe-logs/ when logging is enabled.
+	 * @param int $limit Max number of most-recent entries to return.
+	 * @return array{logs: array<int,array<string,string>>, total: int, pages: int}
 	 */
-	public function get_logs() {
-		// Free version doesn't store logs persistently.
-		return array(
+	public function get_logs( $limit = 200 ) {
+		$empty = array(
 			'logs'  => array(),
 			'total' => 0,
 			'pages' => 0,
 		);
+
+		if ( ! self::is_enabled() || ! function_exists( 'wp_upload_dir' ) ) {
+			return $empty;
+		}
+
+		$upload_dir = wp_upload_dir();
+		$log_dir    = $upload_dir['basedir'] . '/' . self::LOG_DIR_NAME . '/';
+		$files      = is_dir( $log_dir ) ? glob( $log_dir . 'inpipe-*.log' ) : array();
+
+		if ( ! is_array( $files ) || empty( $files ) ) {
+			return $empty;
+		}
+
+		rsort( $files ); // Newest day first.
+
+		$rows = array();
+		foreach ( $files as $file ) {
+			$lines = file( $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
+			if ( ! is_array( $lines ) ) {
+				continue;
+			}
+			foreach ( array_reverse( $lines ) as $line ) {
+				$parts  = explode( "\t", $line );
+				$rows[] = array(
+					'time'    => $parts[0] ?? '',
+					'level'   => $parts[1] ?? '',
+					'source'  => $parts[2] ?? '',
+					'message' => $parts[3] ?? '',
+					'context' => $parts[4] ?? '',
+				);
+				if ( count( $rows ) >= $limit ) {
+					break 2;
+				}
+			}
+		}
+
+		return array(
+			'logs'  => $rows,
+			'total' => count( $rows ),
+			'pages' => 1,
+		);
 	}
+}
+
+// Register the daily cleanup cron callback.
+if ( function_exists( 'add_action' ) ) {
+	add_action( InPipe_Logger::CLEANUP_HOOK, array( 'InPipe_Logger', 'cleanup_handler' ) );
 }
 
 /**

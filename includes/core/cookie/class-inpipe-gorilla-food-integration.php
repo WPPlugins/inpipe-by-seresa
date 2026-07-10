@@ -54,6 +54,45 @@ class InPipe_Gorilla_Food_Integration {
 
 		// Hook into wp_head at priority 1 to output dataLayer before other scripts.
 		add_action( 'wp_head', array( __CLASS__, 'output_datalayer' ), 1 );
+
+		// Broadcast inpipe_user_identified after the manager has run on init.
+		// Priority 5 ensures this fires after init_manager() (priority 1) but
+		// before most consumer plugins which typically hook at default 10.
+		add_action( 'init', array( __CLASS__, 'broadcast_user_identified' ), 5 );
+	}
+
+	/**
+	 * Broadcast the inpipe_user_identified action when a UID is present.
+	 *
+	 * Fires on init (priority 5) so consumer plugins can hook into the
+	 * action at the default priority (10) and still receive the UID.
+	 *
+	 * Consumers should hook this action rather than reading the
+	 * gorilla_food cookie directly:
+	 *
+	 *     add_action( 'inpipe_user_identified', function( $uid ) {
+	 *         // use $uid
+	 *     } );
+	 *
+	 * @since 2.0.0
+	 *
+	 * @return void
+	 */
+	public static function broadcast_user_identified() {
+		$uid = inpipe_get_gorilla_food();
+		if ( $uid ) {
+			/**
+			 * Fires on init when a gorilla_food visitor identifier is present.
+			 *
+			 * Primary integration point for plugins that need the inPIPE™
+			 * visitor UID (booking link decoration, analytics, etc.).
+			 *
+			 * @since 2.0.0
+			 *
+			 * @param string $uid The gorilla_food visitor identifier.
+			 */
+			do_action( 'inpipe_user_identified', $uid );
+		}
 	}
 
 	/**
@@ -198,6 +237,28 @@ class InPipe_Gorilla_Food_Integration {
 			return self::$manager->was_cookie_set();
 		}
 		return false;
+	}
+
+	/**
+	 * Re-emit the existing gorilla_food cookie with a fresh expiry.
+	 *
+	 * Safe to call from REST API handlers or any other uncacheable context.
+	 * Used to implement rolling cookie expiry — every call from a returning
+	 * visitor slides the expiry forward by COOKIE_EXPIRY_DAYS.
+	 *
+	 * Lazily instantiates a manager if one does not already exist for the
+	 * current request (e.g. when called from inside a REST handler where
+	 * init_manager() has intentionally not run).
+	 *
+	 * @since 2.0.0
+	 *
+	 * @return bool True if cookie was re-emitted, false otherwise.
+	 */
+	public static function renew_cookie() {
+		if ( ! self::$manager ) {
+			self::$manager = new InPipe_Gorilla_Food_Manager();
+		}
+		return self::$manager->renew_cookie();
 	}
 
 	/**

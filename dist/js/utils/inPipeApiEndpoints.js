@@ -18,7 +18,11 @@ export const API_ENDPOINTS = {
     
     // Settings endpoints
     SETTINGS: 'inpipe-settings',
-    
+
+    // External UTM API admin endpoints (manage_options + nonce) - added in 1.1.2
+    EXT_SETTINGS: 'inpipe-ext-settings',
+    EXT_REGENERATE_KEY: 'inpipe-ext-regenerate-key',
+
     // UTM endpoints
     UTM_FETCH: 'inpipe-utm-fetch',
     UTM_SAVE: 'inpipe-utm-save',
