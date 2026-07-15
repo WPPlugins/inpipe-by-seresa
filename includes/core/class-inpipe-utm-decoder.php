@@ -475,6 +475,16 @@ class InPipe_UTM_Decoder extends InPipe_Base_Handler {
 				$utm_params[ 'utm_custom' . ( $i + 1 ) . '_key' ]   = $param['key'];
 				$utm_params[ 'utm_custom' . ( $i + 1 ) . '_value' ] = $param['value'];
 			}
+
+			// Blank any vacated custom-param slots. $wpdb->update() only touches the
+			// columns present in $utm_params, so an edit that removes or reduces custom
+			// params would otherwise leave stale utm_customN_* pairs in the row. Those
+			// orphans get rebuilt by the fetch endpoint and reappear in the edit form
+			// even though full_url dropped them. There are 3 fixed slots.
+			for ( $i = count( $custom_params ) + 1; $i <= 3; $i++ ) {
+				$utm_params[ 'utm_custom' . $i . '_key' ]   = '';
+				$utm_params[ 'utm_custom' . $i . '_value' ] = '';
+			}
 	
 			// debug log removed for production
 	

@@ -4,12 +4,12 @@ Plugin URI: https://seresa.io/wordpress-plugin
 Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker bypass
 Requires at least: 6.4
 Requires PHP: 8.3
-Tested up to: 7.0
-Stable tag: 2.0.0
+Tested up to: 7.0.1
+Stable tag: 2.0.1
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Generate, store, and decode UTM parameters for enhanced tracking in Google Analytics, Facebook Ads, and other platforms with dataLayer integration.
+Agentic-ready UTM tracking via REST API. Mask, store, and decode UTM parameters for Google Analytics, Facebook Ads, and more.
 
 == Description ==
 inPIPE by Seresa allows you to generate, store, and manage UTM parameters—both plain and coded. The plugin automatically decodes coded UTM query strings when visitors land on your website, pushing the full UTM data to the dataLayer. This helps bypass ad blockers and improves tracking in Google Analytics, Facebook Ads, and other platforms.  
@@ -227,6 +227,28 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.0.1 - 2026-07-15 =
+**Bug fixes: stale dropdown values and reappearing custom parameters when editing a stored UTM URL**
+
+= BUG FIXES =
+* **UTM Coder — Edit no longer offers deleted dropdown values**: Opening a stored UTM URL for editing now refreshes the parameter dropdown options from the server first, so a value that was deleted in another browser tab or an earlier session is never offered again
+  - Previously the dropdown options were loaded only once when the page opened, so a second open browser could keep showing an option that had already been removed
+  - The edit form now re-fetches the current options before populating, keeping the dropdowns in sync with the saved list
+  - No change to validation, sanitization, or what gets saved — only which options are shown
+* **UTM Coder — Removed custom parameters no longer reappear on the next edit**: Editing a stored UTM URL, removing a custom parameter, and saving now clears it for good
+  - Previously the parameter was correctly dropped from the saved URL, but re-opening the record for editing brought it back into the input fields
+  - The removed parameter was left behind in the database and rebuilt when the record was re-opened; saving now clears the vacated custom-parameter slots so the input fields always match the saved URL
+
+= TECHNICAL =
+* `handleEdit()` in `inPipeUTMCoderComponent.vue` now awaits `fetchUtmOptions()` before populating the form
+* Added `nocache_headers()` to the `inpipe-utm-options-fetch` REST handler — the GET endpoint previously sent no cache directives, so on servers without a FastCGI/CDN bypass rule the options list could be served stale
+* `save_utm_url()` in `class-inpipe-utm-decoder.php` now blanks unused `utm_customN_*` column pairs on update — `$wpdb->update()` only touched the columns it was handed, so a reduced/removed custom param previously left stale pairs that the fetch endpoint rebuilt into the edit form
+* Removed the now-redundant external-API workaround for this (`set_custom_params()` in `class-inpipe-external-record-store.php` and its call in the write adapter) — the fix at the save layer covers every write path
+* Added unit coverage for refetch-on-edit and fetch-before-populate ordering (`tests/unit/UTMCoderComponent.test.ts`)
+
+= DOCS =
+* Rewrote the plugin short description to lead with agentic/REST API UTM tracking ("Agentic-ready UTM tracking via REST API. Mask, store, and decode UTM parameters for Google Analytics, Facebook Ads, and more.")
 
 = 2.0.0 - 2026-06-24 =
 **UTM API Access, Stored UTM Attribution, Premium Update Reminder, In-Place Updates, Plugin List Enhancements, UTM Decoding Reliability & Performance**

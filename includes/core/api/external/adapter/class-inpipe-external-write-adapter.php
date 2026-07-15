@@ -71,7 +71,7 @@ class InPipe_External_Write_Adapter {
 			'actor'        => 'API', // attribute external-API writes as "API".
 		);
 
-		return $this->persist_and_envelope( $nested, $code, $custom );
+		return $this->persist_and_envelope( $nested, $code );
 	}
 
 	/**
@@ -115,7 +115,7 @@ class InPipe_External_Write_Adapter {
 			wp_cache_delete( 'inpipe_utm_exists_' . $code, 'inpipe_utm_checks' );
 		}
 
-		return $this->persist_and_envelope( $nested, $code, $custom );
+		return $this->persist_and_envelope( $nested, $code );
 	}
 
 	/**
@@ -123,10 +123,9 @@ class InPipe_External_Write_Adapter {
 	 *
 	 * @param array  $nested Nested save_utm_url() payload.
 	 * @param string $code   Expected short code.
-	 * @param array  $custom The COMPLETE intended custom-param set (0-3 pairs).
 	 * @return array
 	 */
-	private function persist_and_envelope( array $nested, $code, array $custom = array() ) {
+	private function persist_and_envelope( array $nested, $code ) {
 		$result = $this->decoder->save_utm_url( $nested );
 		if ( empty( $result['success'] ) ) {
 			return array(
@@ -141,11 +140,6 @@ class InPipe_External_Write_Adapter {
 		}
 
 		$saved_code = isset( $result['utm_id'] ) ? (string) $result['utm_id'] : $code;
-
-		// Force the three custom-param slots to EXACTLY the intended set. save_utm_url()
-		// only writes provided pairs and skips empty keys, so without this an update
-		// that empties or reduces customs leaves stale pairs behind (M4).
-		$this->record_store->set_custom_params( $saved_code, $custom );
 
 		$row = $this->record_store->get_by_code( $saved_code );
 		if ( null === $row ) {

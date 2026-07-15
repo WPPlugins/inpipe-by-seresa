@@ -1611,6 +1611,11 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		try {
 			require_once plugin_dir_path( INPIPE_FILE ) . 'includes/core/class-inpipe-utm-options-manager.php';
 
+			// This is a GET endpoint; without explicit no-cache headers a proxy, CDN,
+			// or browser on a client server (no Nginx BYPASS rule) can serve a stale
+			// options list. Force revalidation so the dropdown always reflects the DB.
+			nocache_headers();
+
 			$options = InPipe_UTM_Options_Manager::get_options();
 
 			return $this->create_response(

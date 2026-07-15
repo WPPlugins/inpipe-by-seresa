@@ -91,39 +91,6 @@ class InPipe_External_Record_Store {
 	}
 
 	/**
-	 * Overwrite the three fixed custom-param column pairs to EXACTLY the given
-	 * set, emptying any unused slot.
-	 *
-	 * `save_utm_url()` only writes `utm_customN_*` columns for the pairs it is
-	 * handed and skips empty keys, so an update that omits, empties, or reduces
-	 * the custom params leaves stale pairs behind (M4). The write adapter calls
-	 * this with the complete intended set after persisting, so unused slots are
-	 * written as '' (the read adapter then omits them) and a 3->1 update no longer
-	 * orphans the trailing pairs.
-	 *
-	 * @param string $code  5-char short code.
-	 * @param array  $pairs List of {key,value} (0-3); extras beyond 3 are ignored.
-	 * @return bool True on a successful write.
-	 */
-	public function set_custom_params( $code, array $pairs ) {
-		if ( ! $this->is_valid_code( $code ) ) {
-			return false;
-		}
-		$pairs   = array_values( $pairs );
-		$data    = array();
-		$formats = array();
-		for ( $i = 1; $i <= 3; $i++ ) {
-			$pair                            = isset( $pairs[ $i - 1 ] ) && is_array( $pairs[ $i - 1 ] ) ? $pairs[ $i - 1 ] : array();
-			$data[ "utm_custom{$i}_key" ]    = isset( $pair['key'] ) ? (string) $pair['key'] : '';
-			$data[ "utm_custom{$i}_value" ]  = isset( $pair['value'] ) ? (string) $pair['value'] : '';
-			$formats[]                       = '%s';
-			$formats[]                       = '%s';
-		}
-		global $wpdb;
-		return false !== $wpdb->update( $this->table(), $data, array( 'id' => $code ), $formats, array( '%s' ) );
-	}
-
-	/**
 	 * Hard-delete a record by short code.
 	 *
 	 * @param string $code Short code.

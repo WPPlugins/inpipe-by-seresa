@@ -1062,6 +1062,11 @@ const handleEdit = async (utm) => {
   // Suppress watcher-driven URL regeneration while populating the form
   isLoadingEdit.value = true;
 
+  // Refresh dropdown options from the server before populating the form so the
+  // edit view never offers stale values (e.g. an option deleted in another
+  // session/tab). The options ref is otherwise only loaded once at mount.
+  await fetchUtmOptions();
+
   // Reset all UTM params
   Object.keys(utmParams.value).forEach((key) => {
     utmParams.value[key] = "";
