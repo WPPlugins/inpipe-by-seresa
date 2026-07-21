@@ -387,6 +387,7 @@ function inpipe_create_tables() {
                 user_role VARCHAR(50) DEFAULT 'viewer',
                 webhook_secret_unhashed VARCHAR(255) DEFAULT NULL,
                 webhook_secret_hashed VARCHAR(255) DEFAULT NULL,
+                data_access_key VARCHAR(64) DEFAULT NULL,
                 ext_api_key_ro_enc VARCHAR(255) DEFAULT NULL,
                 ext_api_key_rw_enc VARCHAR(255) DEFAULT NULL,
                 ext_api_key_ro_mask VARCHAR(64) DEFAULT NULL,

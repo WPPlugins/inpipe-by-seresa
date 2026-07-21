@@ -64,7 +64,8 @@ class InPipe_DB_Helper {
             'utm_processing_enabled', 'payment_status', 'last_payment_date',
             'next_payment_date', 'billing_address', 'contact_email', 
             'last_activity', 'api_key', 'event_categories', 'user_role',
-            'webhook_secret_unhashed', 'webhook_secret_hashed', 'trial_expiry_date',
+            'webhook_secret_unhashed', 'webhook_secret_hashed', 'data_access_key',
+            'trial_expiry_date',
             'last_login_date', 'last_verification', 'next_verification',
             'verification_failures', 'plugin_version', 'created_at', 'updated_at'
         ),

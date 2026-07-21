@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 7.0.1
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,6 +227,14 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.0.2 - 2026-07-20 =
+**Database schema support for the premium Harvest Lite trial**
+
+= TECHNICAL =
+* Added a `data_access_key` column to the `wp_inpipe_pluginsettings` table to store the read-only data key issued to premium Harvest Lite trial sites
+* Bumped the internal database schema version so existing installs add the new column automatically on update (via dbDelta), rather than only on a fresh activation
+* No changes to free-plugin behavior, UTM tracking, the admin UI, or any stored data
 
 = 2.0.1 - 2026-07-15 =
 **Bug fixes: stale dropdown values and reappearing custom parameters when editing a stored UTM URL**
