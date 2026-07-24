@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.4
 Requires PHP: 8.3
 Tested up to: 7.0.1
-Stable tag: 2.0.2
+Stable tag: 2.0.3
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,6 +227,18 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.0.3 - 2026-07-24 =
+**Bug fix: broken admin styles after upgrading to Premium (stale cached CSS)**
+
+= BUG FIXES =
+* **Admin UI no longer loads stale CSS after a Premium upgrade**: The settings screen now pulls the real stylesheet directly, so the new styles appear immediately instead of requiring a manual browser/CDN cache clear
+  - The admin styles were enqueued through a build-generated redirect stub (`inPipeAdmin.css`) that only did `@import './inPipeMain.css';`. WordPress applied the cache-busting version to the stub, but the imported `inPipeMain.css` — which actually contains the styles — was requested with no version query, so browsers and CDNs kept serving the old cached bundle after the upgrade
+  - The admin stylesheet now enqueues `inPipeMain.css` directly, so the `inpipe_assets_version` cache-buster applies to the file that holds the CSS
+
+= TECHNICAL =
+* `enqueue_admin_assets()` in `class-inpipe-vue-admin.php` now registers `dist/css/inPipeMain.css` instead of the `dist/css/inPipeAdmin.css` redirect stub, keyed to `inpipe_assets_version`
+* No change to what styles are shipped — only which file WordPress requests, so the version query busts the actual bundle
 
 = 2.0.2 - 2026-07-20 =
 **Database schema support for the premium Harvest Lite trial**

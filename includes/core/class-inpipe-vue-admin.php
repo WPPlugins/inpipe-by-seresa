@@ -341,7 +341,12 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			wp_register_script( 'inpipe-admin-app', $dist_url . '/js/inPipeMain.js', array( 'vue' ), $assets_version, false );
 
 			// Register main admin CSS.
-			wp_register_style( 'inpipe-admin-style', $dist_url . '/css/inPipeAdmin.css', array(), $assets_version );
+			// NOTE: enqueue the real unified bundle (inPipeMain.css), NOT the inPipeAdmin.css
+			// redirect stub. The stub only does `@import './inPipeMain.css';` with no version
+			// query, so after a premium upgrade the stub refetches fresh but the imported
+			// bundle is served stale from browser/CDN cache — breaking styles until a hard
+			// cache clear. Enqueuing the real file makes $assets_version bust the actual CSS.
+			wp_register_style( 'inpipe-admin-style', $dist_url . '/css/inPipeMain.css', array(), $assets_version );
 
 			// Localize script assets.
 			$logo_url = trailingslashit( INPIPE_URL ) . 'public/assets/images/logo.jpg';
