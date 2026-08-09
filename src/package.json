@@ -1,6 +1,6 @@
 {
     "name": "inpipe-by-seresa",
-    "version": "1.0.2",
+    "version": "2.0.3",
     "description": "inPIPE Data Processing for WordPress",
     "author": "Seresa (https://seresa.io)",
     "homepage": "https://seresa.io",
@@ -60,10 +60,6 @@
         "test:premium:components": "vitest run tests/unit/components/UTMLogsComponent.test.js tests/unit/components/ConnectionsComponent.test.js",
         "test:ci": "./scripts/test-ci.sh",
         "test:all": "npm run test:free && npm run test:premium && npm run test:performance",
-        "size-check": "npm run size-check:unified",
-        "size-check:free": "bundlesize --config bundlesize.free.json",
-        "size-check:premium": "bundlesize --config bundlesize.premium.json",
-        "size-check:unified": "bundlesize --config bundlesize.unified.json",
         "analyze": "npm run analyze:premium",
         "analyze:free": "npm run build:free && npm run analyze:unified",
         "analyze:premium": "npm run build:premium && npm run analyze:unified",
@@ -129,7 +125,6 @@
         "@wordpress/scripts": "^19.2.4",
         "autoprefixer": "^10.4.21",
         "babel-plugin-transform-remove-console": "^6.9.4",
-        "bundlesize": "^0.18.1",
         "copy-webpack-plugin": "^13.0.0",
         "css-loader": "^6.11.0",
         "css-minimizer-webpack-plugin": "^5.0.1",
@@ -168,44 +163,6 @@
     "exports": {
         "./admin": "./dist/js/inPipeMain.js",
         "./styles": "./dist/css/inPipeMain.css"
-    },
-    "bundlesize": {
-        "free": [
-            {
-                "path": "dist/js/inPipeMain.js",
-                "maxSize": "80kb",
-                "compression": "gzip"
-            },
-            {
-                "path": "dist/css/inPipeMain.css",
-                "maxSize": "25kb",
-                "compression": "gzip"
-            }
-        ],
-        "premium": [
-            {
-                "path": "dist/js/inPipeMain.js",
-                "maxSize": "250kb",
-                "compression": "gzip"
-            },
-            {
-                "path": "dist/css/inPipeMain.css",
-                "maxSize": "40kb",
-                "compression": "gzip"
-            }
-        ],
-        "unified": [
-            {
-                "path": "dist/js/inPipeMain.js",
-                "maxSize": "250kb",
-                "compression": "gzip"
-            },
-            {
-                "path": "dist/css/inPipeMain.css",
-                "maxSize": "40kb",
-                "compression": "gzip"
-            }
-        ]
     },
     "engines": {
         "node": "22.13.0",

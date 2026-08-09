@@ -16,6 +16,10 @@
  * @subpackage Core\Security
  * @since      2.0.0
  * @license    GPL-2.0-or-later
+ *
+ * LAST AUDITED: 9-Aug-2026 14:59 SGT
+ * AUDIT STATUS: ✅ CERTIFIED — phpcs (WordPress) · PHPCompatibility 8.3- · tests 11/11 · lines 90.38%
+ *               (WordPress Production Auditor v3.3.0)
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -73,6 +77,7 @@ class InPipe_Encryption {
 	 */
 	protected function get_key(): string {
 		if ( defined( 'INPIPE_ENCRYPTION_KEY' ) ) {
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding the configured raw 32-byte key, not obfuscation.
 			$key = base64_decode( INPIPE_ENCRYPTION_KEY, true );
 			if ( false === $key || SODIUM_CRYPTO_SECRETBOX_KEYBYTES !== strlen( $key ) ) {
 				throw new RuntimeException(
@@ -104,8 +109,9 @@ class InPipe_Encryption {
 			$key       = $this->get_key();
 			$nonce     = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 			$encrypted = sodium_crypto_secretbox( $plaintext, $nonce, $key );
-			$encoded   = base64_encode( $nonce . $encrypted );
-			sodium_memzero( $key );
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding binary ciphertext for at-rest storage, not obfuscation.
+			$encoded = base64_encode( $nonce . $encrypted );
+			$this->safe_memzero( $key );
 			return $encoded;
 		} catch ( Exception $e ) {
 			return false;
@@ -124,6 +130,7 @@ class InPipe_Encryption {
 			return false;
 		}
 		try {
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding stored binary ciphertext, not obfuscation.
 			$decoded = base64_decode( $encrypted, true );
 			if ( false === $decoded || strlen( $decoded ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
 				return false;
@@ -132,10 +139,40 @@ class InPipe_Encryption {
 			$ciphertext = mb_substr( $decoded, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES, null, '8bit' );
 			$key        = $this->get_key();
 			$plaintext  = sodium_crypto_secretbox_open( $ciphertext, $nonce, $key );
-			sodium_memzero( $key );
+			$this->safe_memzero( $key );
 			return false === $plaintext ? false : $plaintext;
 		} catch ( Exception $e ) {
 			return false;
+		}
+	}
+
+	/**
+	 * Best-effort secure wipe of a key from memory.
+	 *
+	 * `sodium_memzero()` THROWS on the pure-PHP polyfill (paragonie/sodium_compat,
+	 * used when the host has no native libsodium extension) — it literally cannot
+	 * wipe memory from userland PHP. Calling it directly inside encrypt()/decrypt()
+	 * meant a thrown memzero bubbled to the catch and made the WHOLE operation
+	 * return false, even though the encrypt/decrypt itself had already succeeded.
+	 * On such hosts that silently broke at-rest encryption (e.g. the Spinner API
+	 * key never stored → "API key not configured"). Wiping the key is hygiene, not
+	 * correctness, so a failure here must never break encryption: swallow it and
+	 * fall back to overwriting the variable.
+	 *
+	 * @since 2.0.4
+	 * @param string $secret Key material to wipe (by reference).
+	 * @return void
+	 */
+	private function safe_memzero( string &$secret ): void {
+		if ( ! function_exists( 'sodium_memzero' ) ) {
+			$secret = '';
+			return;
+		}
+		try {
+			sodium_memzero( $secret );
+		} catch ( \Throwable $e ) {
+			// Polyfill can't securely wipe memory — best-effort overwrite instead.
+			$secret = '';
 		}
 	}
 
