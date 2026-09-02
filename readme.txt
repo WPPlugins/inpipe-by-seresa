@@ -2,10 +2,10 @@
 Contributors: seresa8 
 Plugin URI: https://seresa.io/wordpress-plugin
 Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker bypass
-Requires at least: 6.4
+Requires at least: 6.5
 Requires PHP: 8.3
-Tested up to: 7.0.1
-Stable tag: 2.0.4
+Tested up to: 7.1
+Stable tag: 2.0.5
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,6 +227,13 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.0.5 - 2026-09-02 =
+**Compatibility: verified against WordPress 7.1**
+
+= COMPATIBILITY =
+* **Tested up to WordPress 7.1**: Plugin activation, the full `inpipe/v1` REST surface, and the admin UI were exercised on WordPress 7.1 (PHP 8.3) with no deprecations, warnings, or errors
+* **Minimum WordPress raised to 6.5**: The supported floor moves up alongside the tested ceiling; PHP 8.3 remains the minimum
 
 = 2.0.4 - 2026-08-09 =
 **Bug fix: encrypted values could fail to decrypt on some Lightspeed hosts**
