@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.1
-Stable tag: 2.0.5
+Stable tag: 2.0.6
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,6 +227,18 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.0.6 - 2026-11-06 =
+**Enhancements: admin UI improvements and premium install diagnostics**
+
+= ENHANCEMENTS =
+* **Modal help button**: Modals now support an optional help link — a small help icon appears next to the title, linking to the relevant documentation page
+* **Tooltip width fix**: Info tooltips in the External API panel no longer shrink-wrap to a single word per line; width is now consistent and configurable via CSS variable
+* **Premium install flow now records a timestamped step log**: Each stage of the premium upgrade (download, extraction, integration, activation) writes a timestamped entry to `inpipe_premium_install_status` in `wp_options`, so the full timeline is available for diagnostics after install
+  - Each entry includes both a human-readable UTC timestamp (`time_utc`) and epoch milliseconds (`time_ms`) for precise duration analysis
+  - Retrieve with `wp option get inpipe_premium_install_status --format=json`
+  - The record persists after install for support/troubleshooting — no debug mode required
+* **Onboarding state now passed to the admin UI**: Premium's onboarding-completed flag is included in the Vue app settings, so the frontend can conditionally show onboarding flows
 
 = 2.0.5 - 2026-09-02 =
 **Compatibility: verified against WordPress 7.1**

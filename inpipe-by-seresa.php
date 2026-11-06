@@ -3,7 +3,7 @@
  * Plugin Name: inPIPE by Seresa
  * Plugin URI: https://seresa.io/wordpress-plugin
  * Description: Captures, stores, and decodes UTM parameters for enhanced results in Google Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer and supports standard and encoded UTM codes.
- * Version: 2.0.5
+ * Version: 2.0.6
  * Requires at least: 6.5
  * Requires PHP: 8.3
  * Tested up to: 7.1
@@ -19,7 +19,6 @@
  * @license GPL-2.0+
  * @link https://seresa.io
  * @since 1.0.0
- * @version 2.0.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // STEP 1: DEFINE ALL CONSTANTS FIRST (before any file loading)
 // ====================================================================
 
-define( 'INPIPE_VERSION', '2.0.5' );
+define( 'INPIPE_VERSION', '2.0.6' );
 define( 'INPIPE_DB_VERSION', '1.1.5' );
 define( 'INPIPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'INPIPE_URL', plugin_dir_url( __FILE__ ) );

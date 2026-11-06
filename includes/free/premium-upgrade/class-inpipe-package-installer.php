@@ -138,12 +138,23 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 		}
 
 		// Set initial status.
+		$now          = time();
+		$now_ms       = (int) ( microtime( true ) * 1000 );
+		$now_utc      = gmdate( 'Y-m-d H:i:s', $now ) . ' UTC';
 		$initial_status = array(
 			'status'       => 'downloading',
 			'progress'     => 10,
 			'message'      => __( 'Downloading premium package...', 'inpipe-by-seresa' ),
 			'error'        => '',
-			'time_started' => time(),
+			'time_started' => $now,
+			'step_log'     => array(
+				array(
+					'step'     => 'downloading',
+					'progress' => 10,
+					'time_utc' => $now_utc,
+					'time_ms'  => $now_ms,
+				),
+			),
 		);
 
 		update_option( 'inpipe_premium_install_status', $initial_status );
@@ -1026,10 +1037,29 @@ class InPipe_Package_Installer extends InPipe_Base_Handler {
 				'message'      => '',
 				'error'        => '',
 				'time_started' => time(),
+				'step_log'     => array(),
 			)
 		);
 
 		$status = wp_parse_args( $update, $status );
+
+		// Append a timestamped entry for this step.
+		$step_name = $update['status'] ?? $status['status'];
+		$progress  = $update['progress'] ?? $status['progress'];
+		$now_ms    = (int) ( microtime( true ) * 1000 );
+		$now_utc   = gmdate( 'Y-m-d H:i:s' ) . ' UTC';
+
+		if ( ! isset( $status['step_log'] ) || ! is_array( $status['step_log'] ) ) {
+			$status['step_log'] = array();
+		}
+
+		$status['step_log'][] = array(
+			'step'     => $step_name,
+			'progress' => $progress,
+			'time_utc' => $now_utc,
+			'time_ms'  => $now_ms,
+		);
+
 		update_option( 'inpipe_premium_install_status', $status );
 	}
 }

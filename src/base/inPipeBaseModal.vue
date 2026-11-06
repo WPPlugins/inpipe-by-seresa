@@ -7,9 +7,21 @@
     >
       <!-- Header with Title and Close Button -->
       <div class="flex items-center justify-between p-6 border-b border-gray-200">
-        <h2 v-if="title" class="text-xl font-semibold text-gray-900">
-          {{ title }}
-        </h2>
+        <div v-if="title" class="flex items-center gap-2">
+          <h2 class="text-xl font-semibold text-gray-900">
+            {{ title }}
+          </h2>
+          <a
+            v-if="helpUrl"
+            :href="helpUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inpipe-modal-help-btn"
+            title="Help"
+          >
+            <HelpCircle class="inpipe-modal-help-icon" />
+          </a>
+        </div>
         <button
           class="text-gray-400 hover:text-gray-600 transition-colors p-1"
           aria-label="Close modal"
@@ -35,10 +47,15 @@
 
 <script setup>
 import { computed } from 'vue'
+import { HelpCircle } from 'lucide-vue-next'
 
 // Props
 const props = defineProps({
   title: {
+    type: String,
+    default: ''
+  },
+  helpUrl: {
     type: String,
     default: ''
   },
@@ -94,5 +111,25 @@ const modalSizeClasses = computed(() => {
 
 .overflow-y-auto::-webkit-scrollbar-thumb:hover {
 	background: #a8a8a8;
+}
+
+.inpipe-modal-help-btn {
+	color: #6b7280;
+	padding: 0.25rem;
+	border-radius: 0.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: color 0.15s ease-in-out;
+}
+
+.inpipe-modal-help-btn:hover {
+	color: #374151;
+	background-color: #f3f4f6;
+}
+
+.inpipe-modal-help-icon {
+	width: 1rem;
+	height: 1rem;
 }
 </style>

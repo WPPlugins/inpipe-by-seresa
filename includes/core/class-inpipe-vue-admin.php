@@ -460,6 +460,7 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			$settings['eventTypes']           = $this->get_cached_event_types();
 			$settings['connections']          = $this->get_cached_connections();
 			$settings['loggingEnabled']       = true;
+			$settings['onboardingCompleted']  = (bool) get_option( 'inpipe_premium_onboarding_completed', false );
 		} else {
 			// For free version, just provide empty arrays.
 			$settings['eventTypes']     = array();

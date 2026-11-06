@@ -321,7 +321,10 @@ onMounted(loadConfig);
 	font-weight: 400;
 	padding: 0.375rem 0.625rem;
 	border-radius: 5px;
-	max-width: 260px;
+	/* Explicit, per-instance width (override with `--tooltip-width` on the
+	   button). Without a width the box shrink-to-fits inside the 18px helper
+	   and wraps one word per line; the default sizes this text to ~2 lines. */
+	width: var(--tooltip-width, 200px);
 	white-space: normal;
 	z-index: 10;
 	pointer-events: none;
