@@ -50,18 +50,18 @@ class InPipe_External_Rate_Limiter {
 	const LIMITS = array(
 		'read'   => array(
 			'per_second' => 10,
-			'per_minute' => 300,
-			'per_hour'   => 10000,
+			'per_minute' => 120,
+			'per_hour'   => 1000,
 		),
 		'write'  => array(
-			'per_second' => 10,
-			'per_minute' => 300,
-			'per_hour'   => 5000,
+			'per_second' => 5,
+			'per_minute' => 60,
+			'per_hour'   => 300,
 		),
 		'delete' => array(
 			'per_second' => 5,
 			'per_minute' => 30,
-			'per_hour'   => 1000,
+			'per_hour'   => 500,
 		),
 	);
 

@@ -33,9 +33,17 @@ function initUtmDecoder(config) {
     
     // debug log removed for production
     
-    // Find parameter that starts with 'u' and is 5 characters long
-    const uKey = [...originalParams.keys()].find(key => key.startsWith('u') && key.length === 5);
-    
+    // Single ordered scan: first param that is a recognized coded token wins.
+    // Recognition: legacy u#### shape OR membership in the custom-key registry.
+    // Type-guard, not just a falsy-guard: the public init() entry point can be called
+    // by premium/3rd-party code with an arbitrary config, so coerce anything that is
+    // not a real array to [] (a string would make .includes() a substring test and
+    // cause false-positive token matches).
+    const customKeys = Array.isArray(inpipeDecoderData.customKeys) ? inpipeDecoderData.customKeys : [];
+    const isCodedToken = (key) => (key.startsWith('u') && key.length === 5) || customKeys.includes(key);
+    const uKey = [...originalParams.keys()].find(isCodedToken);
+    const isCustomKey = uKey ? customKeys.includes(uKey) : false;
+
     // debug log removed for production
 
     if (uKey) {
@@ -56,13 +64,16 @@ function initUtmDecoder(config) {
                 page_load_referrer:              document.referrer,
             }));
         } catch (e) {}
-        
+
         // debug log removed for production
-        
-        // Prepare REST API request data
+
+        // Prepare REST API request data — custom keys send both key and value.
         const requestData = {
             utm_key: uKey
         };
+        if (isCustomKey) {
+            requestData.utm_value = utmCodedValue;
+        }
         
         // Track request start time for performance monitoring
         // debug log removed for production

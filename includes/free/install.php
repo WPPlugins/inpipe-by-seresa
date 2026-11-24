@@ -7,7 +7,6 @@
  * @package InPipe
  * @author Seresa
  * @license GPL-2.0+
- *
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -50,9 +49,10 @@ function inpipe_initialize_plugin_settings() {
 	// $table_name fully validated with whitelist.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$exists = (int) $wpdb->get_var(
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Trusted table name; no user input.
 		"SELECT COUNT(*) FROM {$table_name}"
 	);
-	
+
 	// No records found.
 	if ( 0 === $exists ) {
 		// Generate unique ID and API key.
@@ -84,9 +84,24 @@ function inpipe_initialize_plugin_settings() {
 			$table_name,
 			$initial_settings,
 			array(
-				'%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s',
-				'%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s',
-				'%s', '%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%d',
+				'%s',
+				'%s',
+				'%d',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
+				'%s',
 			)
 		);
 
@@ -163,6 +178,7 @@ function inpipe_seed_utm_options() {
 	// Check if already seeded (any default rows exist).
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$has_defaults = (int) $wpdb->get_var(
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Trusted table name; no user input.
 		"SELECT COUNT(*) FROM {$table_name} WHERE is_default = 1"
 	);
 
@@ -244,9 +260,9 @@ function inpipe_cleanup_subscription_logs() {
 		return;
 	}
 
-	$table_name    = $wpdb->prefix . $table_name_base;
+	$table_name = $wpdb->prefix . $table_name_base;
 
-	$table_exists  = $wpdb->get_var(
+	$table_exists = $wpdb->get_var(
 		$wpdb->prepare(
 			'SHOW TABLES LIKE %s',
 			$table_name
@@ -265,6 +281,7 @@ function inpipe_cleanup_subscription_logs() {
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is hardcoded and safe.
 	$result = $wpdb->query(
 		$wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Trusted table name; the user value is parameterized with %s.
 			"DELETE FROM {$table_name} WHERE created_at < %s",
 			$cutoff_date
 		)
@@ -333,6 +350,8 @@ function inpipe_create_tables() {
                 utm_custom3_value VARCHAR(255) DEFAULT NULL,
                 full_url TEXT DEFAULT NULL,
                 coded_url TEXT DEFAULT NULL,
+                custom_key VARCHAR(10) DEFAULT NULL,
+                coded_value VARCHAR(6) DEFAULT NULL,
                 created_by VARCHAR(100) DEFAULT NULL,
                 updated_by VARCHAR(100) DEFAULT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
@@ -340,7 +359,8 @@ function inpipe_create_tables() {
                 PRIMARY KEY (id),
                 KEY idx_utm_source (utm_source),
                 KEY idx_utm_medium (utm_medium),
-                KEY idx_utm_campaign (utm_campaign)
+                KEY idx_utm_campaign (utm_campaign),
+                UNIQUE KEY idx_custom_key_value (custom_key, coded_value)
             ) $charset_collate",
 
 			// UTM dropdown options management - added in 1.1.1.
@@ -458,6 +478,16 @@ function inpipe_create_tables() {
 			// debug log removed for production
 		}
 
+		// Ensure the composite UNIQUE index exists on existing installs.
+		// dbDelta reliably adds columns but often refuses to add a UNIQUE index
+		// to a pre-existing table, so we guard with an explicit ALTER TABLE.
+		inpipe_ensure_custom_key_index();
+
+		// Initialize the custom-key category registry (autoloaded option).
+		if ( false === get_option( 'inpipe_custom_keys' ) ) {
+			add_option( 'inpipe_custom_keys', array(), '', 'yes' );
+		}
+
 		// Initialize plugin settings after tables are created.
 		if ( ! inpipe_initialize_plugin_settings() ) {
 			// debug log removed for production
@@ -511,9 +541,9 @@ function inpipe_cleanup_previous_install() {
 
 	// Clean up all transients that might interfere with table creation.
 	$options_table = $wpdb->prefix . 'options';
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name is fixed and safe
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is fixed and safe
 	$wpdb->query( "DELETE FROM {$options_table} WHERE option_name LIKE '_transient_inpipe_tables_created_%'" );
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name is fixed and safe
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is fixed and safe
 	$wpdb->query( "DELETE FROM {$options_table} WHERE option_name LIKE '_transient_inpipe_table_created_%'" );
 
 	// Clean up any installation locks.
@@ -526,6 +556,43 @@ function inpipe_cleanup_previous_install() {
 	wp_cache_delete( 'alloptions', 'options' );
 
 	// debug log removed for production
+}
+
+/**
+ * Ensure the (custom_key, coded_value) UNIQUE index exists on inpipe_utm_codes.
+ *
+ * The dbDelta() helper adds columns reliably but often skips UNIQUE indexes on existing
+ * tables. Idempotency is provided by an INFORMATION_SCHEMA probe (MySQL does not
+ * reliably support "ADD UNIQUE KEY IF NOT EXISTS"): we only run the explicit
+ * ALTER TABLE ... ADD UNIQUE KEY when the index is not already present, so
+ * upgrades from pre-1.2.0 get the index without manual intervention.
+ *
+ * @since 2.1.0
+ */
+function inpipe_ensure_custom_key_index() {
+	global $wpdb;
+	$table = $wpdb->prefix . 'inpipe_utm_codes';
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$index_exists = $wpdb->get_var(
+		$wpdb->prepare(
+			'SELECT COUNT(1) FROM INFORMATION_SCHEMA.STATISTICS WHERE table_schema = %s AND table_name = %s AND index_name = %s',
+			DB_NAME,
+			$table,
+			'idx_custom_key_value'
+		)
+	);
+
+	// A null result means the probe itself failed (not "0 indexes"); don't blindly
+	// ALTER in that case, or we risk a "Duplicate key name" error if the index is
+	// actually present. Only add when we positively confirmed it is absent.
+	if ( null !== $index_exists && 0 === (int) $index_exists ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$added = $wpdb->query( "ALTER TABLE {$table} ADD UNIQUE KEY idx_custom_key_value (custom_key, coded_value)" );
+		if ( false === $added ) {
+			// debug log removed for production
+		}
+	}
 }
 
 /**
@@ -543,7 +610,7 @@ function inpipe_maybe_upgrade_db() {
 	global $wpdb;
 	$settings_table = $wpdb->prefix . 'inpipe_pluginsettings';
 	/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching */
-	$table_exists   = $wpdb->get_var(
+	$table_exists = $wpdb->get_var(
 		$wpdb->prepare(
 			'SHOW TABLES LIKE %s',
 			$settings_table
@@ -617,7 +684,7 @@ function inpipe_cleanup_tables() {
 		// Validate the base table name using whitelist.
 		if ( InPipe_DB_Helper::inpipe_is_table_allowed( $table_base ) ) {
 			// $table_name is validated with whitelist and safe.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
 
 			// debug log removed for production
@@ -633,10 +700,11 @@ function inpipe_cleanup_tables() {
 	// Remove transients and related options.
 	$options_table = $wpdb->prefix . 'options';
 	$like_pattern  = $wpdb->esc_like( 'inpipe' ) . '%';
-	
+
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query(
 		$wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Trusted table name; the user value is parameterized with %s.
 			"DELETE FROM {$options_table} WHERE option_name LIKE %s",
 			"%$like_pattern%"
 		)

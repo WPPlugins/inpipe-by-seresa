@@ -55,6 +55,39 @@ if ( ! defined( 'INPIPE_EXTERNAL_CODE_REGEX' ) ) {
 	define( 'INPIPE_EXTERNAL_CODE_REGEX', '/^u[a-z0-9]{4}$/' );
 }
 
+// --- Custom key (custom-path UTM codes) — added 2.1.0 ----------------------
+
+// custom_key column width / validation ceiling.
+if ( ! defined( 'INPIPE_CUSTOM_KEY_MIN_LEN' ) ) {
+	define( 'INPIPE_CUSTOM_KEY_MIN_LEN', 2 );
+}
+if ( ! defined( 'INPIPE_CUSTOM_KEY_MAX_LEN' ) ) {
+	define( 'INPIPE_CUSTOM_KEY_MAX_LEN', 10 );
+}
+
+// Pattern (applied AFTER lowercasing): starts with letter, letters+digits only.
+if ( ! defined( 'INPIPE_CUSTOM_KEY_REGEX' ) ) {
+	define( 'INPIPE_CUSTOM_KEY_REGEX', '/^[a-z][a-z0-9]*$/' );
+}
+
+// Legacy u#### shape — forbidden as a custom key (would collide with decoder).
+if ( ! defined( 'INPIPE_LEGACY_CODE_REGEX' ) ) {
+	define( 'INPIPE_LEGACY_CODE_REGEX', '/^u[a-z0-9]{4}$/' );
+}
+
+// coded_value: fixed 6-char uppercase, 33-symbol alphabet (A-Z minus I/O, 1-9 no 0).
+if ( ! defined( 'INPIPE_CODED_VALUE_LEN' ) ) {
+	define( 'INPIPE_CODED_VALUE_LEN', 6 );
+}
+if ( ! defined( 'INPIPE_CODED_VALUE_ALPHABET' ) ) {
+	define( 'INPIPE_CODED_VALUE_ALPHABET', 'ABCDEFGHJKLMNPQRSTUVWXYZ123456789' );
+}
+
+// Hard cap on distinct custom key names in the registry.
+if ( ! defined( 'INPIPE_CUSTOM_KEY_DISTINCT_CAP' ) ) {
+	define( 'INPIPE_CUSTOM_KEY_DISTINCT_CAP', 50 );
+}
+
 /**
  * The six standard UTM parameter keys, in column order.
  *

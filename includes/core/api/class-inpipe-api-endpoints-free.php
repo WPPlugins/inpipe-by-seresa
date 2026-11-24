@@ -130,10 +130,15 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 	 * @see InPipe_API_Endpoints_Base::apply_rate_limit() For the underlying rate limiting logic.
 	 */
 	public function validate_public_utm_request( $request ) {
-		// Skip rate limiting if the utm_key result is already cached — same key always
-		// decodes to the same params, so cached responses cost nothing server-side.
-		$utm_key = sanitize_text_field( $request->get_param( 'utm_key' ) ?? '' );
-		if ( $utm_key && false !== get_transient( 'inpipe_utm_decoded_' . $utm_key ) ) {
+		// Skip rate limiting if this coded token's result is already cached — the same
+		// token always decodes to the same params, so a cached decode costs nothing
+		// server-side (handle_utm_decode() serves it straight from the transient). The
+		// cache suffix is built by the shared helper so this bypass and the cached
+		// response always agree (custom keys cache per key+value, legacy per key).
+		$utm_key      = sanitize_text_field( $request->get_param( 'utm_key' ) ?? '' );
+		$utm_value    = sanitize_text_field( $request->get_param( 'utm_value' ) ?? '' );
+		$cache_suffix = $this->build_decode_cache_suffix( $utm_key, $utm_value );
+		if ( $utm_key && false !== get_transient( 'inpipe_utm_decoded_' . $cache_suffix ) ) {
 			return true;
 		}
 
@@ -144,6 +149,29 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Build the decode cache-key suffix for a coded token.
+	 *
+	 * Legacy u#### tokens cache per key (the key is the record). Custom keys cache
+	 * per (key, value), because one custom key backs many records distinguished only
+	 * by their value. This is the single source of truth shared by the decode handler
+	 * and the rate-limit permission callback, so the bypass and the cached response
+	 * can never diverge.
+	 *
+	 * @since 2.1.0
+	 * @param string $utm_key   Token key name.
+	 * @param string $utm_value Token value (used only for a registered custom key with a non-empty value).
+	 * @return string Suffix to append to the 'inpipe_utm_decoded_' transient prefix.
+	 */
+	private function build_decode_cache_suffix( $utm_key, $utm_value ) {
+		if ( '' !== (string) $utm_key
+			&& '' !== (string) $utm_value
+			&& in_array( $utm_key, InPipe_UTM_Decoder::get_custom_keys(), true ) ) {
+			return $utm_key . '_' . $utm_value;
+		}
+		return (string) $utm_key;
 	}
 
 	/**
@@ -1792,7 +1820,15 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 
-			if ( strlen( $utm_key ) !== 5 || ! str_starts_with( $utm_key, 'u' ) || ! ctype_alnum( $utm_key ) ) {
+			if ( ! $this->utm_decoder ) {
+				$this->utm_decoder = InPipe_UTM_Decoder::get_instance();
+			}
+
+			$is_legacy   = strlen( $utm_key ) === 5 && str_starts_with( $utm_key, 'u' ) && ctype_alnum( $utm_key );
+			$custom_keys = InPipe_UTM_Decoder::get_custom_keys();
+			$is_custom   = in_array( $utm_key, $custom_keys, true );
+
+			if ( ! $is_legacy && ! $is_custom ) {
 				return $this->create_response(
 					false,
 					null,
@@ -1801,11 +1837,66 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 
-			if ( ! $this->utm_decoder ) {
-				$this->utm_decoder = InPipe_UTM_Decoder::get_instance();
+			$utm_value = '';
+			if ( $is_custom ) {
+				$utm_value = isset( $params['utm_value'] ) ? sanitize_text_field( (string) $params['utm_value'] ) : '';
+
+				// Robust validation: utm_value MUST be a well-formed, system-generated
+				// coded value — exactly INPIPE_CODED_VALUE_LEN characters, every one drawn
+				// from the coded-value alphabet (uppercase A–Z minus I/O, digits 1–9). Any
+				// other input (wrong length, lowercase, punctuation, junk) is rejected with
+				// a 400 BEFORE it reaches the DB lookup or the cache-key name. The field-caps
+				// constants are the single source of truth; we defensively ensure they are
+				// loaded (they normally are, via the external-API bootstrap) and fall back to
+				// an equivalent literal pattern if, for any load-order reason, they are not.
+				if ( ! defined( 'INPIPE_CODED_VALUE_LEN' ) || ! defined( 'INPIPE_CODED_VALUE_ALPHABET' ) ) {
+					$caps_file = INPIPE_PATH . 'includes/core/api/external/validation/inpipe-external-field-caps.php';
+					if ( is_readable( $caps_file ) ) {
+						require_once $caps_file;
+					}
+				}
+				$value_len = strlen( $utm_value );
+				if ( defined( 'INPIPE_CODED_VALUE_LEN' ) && defined( 'INPIPE_CODED_VALUE_ALPHABET' ) ) {
+					$value_valid = INPIPE_CODED_VALUE_LEN === $value_len
+						&& strspn( $utm_value, INPIPE_CODED_VALUE_ALPHABET ) === $value_len;
+				} else {
+					// Equivalent to the 6-char, A–Z-minus-I/O + 1–9 alphabet.
+					$value_valid = 1 === preg_match( '/^[A-HJ-NP-Z1-9]{6}$/', $utm_value );
+				}
+
+				if ( '' === $utm_value || ! $value_valid ) {
+					return $this->create_response(
+						false,
+						null,
+						__( 'UTM value is invalid for custom keys', 'inpipe-by-seresa' ),
+						400
+					);
+				}
 			}
 
-			$utm_params = $this->utm_decoder->fetch_utm_params( $utm_key );
+			// Single source of truth for the decode cache key (legacy = key; custom =
+			// key_value), shared with validate_public_utm_request() so the rate-limit
+			// bypass and the cached response can never disagree.
+			$transient_key = 'inpipe_utm_decoded_' . $this->build_decode_cache_suffix( $utm_key, $utm_value );
+
+			// Serve from cache when present: a given token always decodes to the same
+			// params, so a cache hit skips the DB entirely (the rate limiter was already
+			// bypassed for it in the permission callback — so a cached decode truly costs
+			// nothing server-side). The cache is busted whenever the record is edited or
+			// deleted, so it can never serve stale data.
+			$cached = get_transient( $transient_key );
+			if ( false !== $cached ) {
+				return $this->create_response(
+					true,
+					$cached,
+					__( 'UTM parameters decoded successfully', 'inpipe-by-seresa' ),
+					200
+				);
+			}
+
+			$utm_params = $is_custom
+				? $this->utm_decoder->fetch_utm_params_by_custom_key( $utm_key, $utm_value )
+				: $this->utm_decoder->fetch_utm_params( $utm_key );
 
 			if ( ! $utm_params || empty( $utm_params ) ) {
 				return $this->create_response(
@@ -1816,8 +1907,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 				);
 			}
 
-			// Cache the result so repeat requests for the same key bypass rate limiting.
-			set_transient( 'inpipe_utm_decoded_' . $utm_key, $utm_params, 6 * HOUR_IN_SECONDS );
+			set_transient( $transient_key, $utm_params, 6 * HOUR_IN_SECONDS );
 
 			return $this->create_response(
 				true,
@@ -1942,7 +2032,7 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 					}
 				}
 
-				$processed_results[] = array(
+				$entry = array(
 					'id'           => sanitize_text_field( $row['id'] ?? '' ),
 					'params'       => array(
 						'source'   => sanitize_text_field( $row['utm_source'] ?? '' ),
@@ -1960,6 +2050,17 @@ class InPipe_API_Endpoints_Free extends InPipe_API_Endpoints_Base {
 					'createdBy'    => $this->resolve_actor_label( $row['created_by'] ?? '' ),
 					'updatedBy'    => $this->resolve_actor_label( $row['updated_by'] ?? '' ),
 				);
+
+				// Expose the custom-key identity (API-created records only) so the admin can
+				// show the readable key and treat it as a locked, system-generated code.
+				// Default records carry neither field — the admin treats those as standard.
+				$row_custom_key = sanitize_text_field( $row['custom_key'] ?? '' );
+				if ( '' !== $row_custom_key ) {
+					$entry['customKey']  = $row_custom_key;
+					$entry['codedValue'] = sanitize_text_field( $row['coded_value'] ?? '' );
+				}
+
+				$processed_results[] = $entry;
 			}
 
 			return $this->create_response(

@@ -25,11 +25,16 @@ class InPipe_External_Read_Adapter {
 	/**
 	 * Build the flat record envelope from a DB row.
 	 *
+	 * For custom-key records, the envelope additionally carries `custom_key` and
+	 * `coded_value`; these two keys are OMITTED for default (auto-coded) records, so
+	 * a record's envelope has one of two shapes depending on whether it is a
+	 * custom-key record. Consumers must treat those two fields as optional.
+	 *
 	 * @param array<string,mixed> $row Associative row from inpipe_utm_codes.
 	 * @return array<string,mixed>
 	 */
 	public function to_envelope( array $row ): array {
-		return array(
+		$envelope = array(
 			'code'          => $this->str( $row, 'id' ),
 			'coded_url'     => $this->str( $row, 'coded_url' ),
 			'full_url'      => $this->str( $row, 'full_url' ),
@@ -45,6 +50,14 @@ class InPipe_External_Read_Adapter {
 			'created_at'    => $this->to_utc_iso8601( $this->str( $row, 'created_at' ) ),
 			'updated_at'    => $this->to_utc_iso8601( $this->str( $row, 'updated_at' ) ),
 		);
+
+		$ck = $this->str( $row, 'custom_key' );
+		if ( '' !== $ck ) {
+			$envelope['custom_key']  = $ck;
+			$envelope['coded_value'] = $this->str( $row, 'coded_value' );
+		}
+
+		return $envelope;
 	}
 
 	/**

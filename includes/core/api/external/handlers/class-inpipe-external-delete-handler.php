@@ -19,9 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class InPipe_External_Delete_Handler {
 
-	/** @var InPipe_External_Request_Validator */
+	/**
+	 * Request validator.
+	 *
+	 * @var InPipe_External_Request_Validator
+	 */
 	private $validator;
-	/** @var InPipe_External_Record_Store */
+	/**
+	 * Record store.
+	 *
+	 * @var InPipe_External_Record_Store
+	 */
 	private $record_store;
 
 	/**
@@ -52,7 +60,8 @@ class InPipe_External_Delete_Handler {
 		}
 		$code = $check['data']['code'];
 
-		if ( ! $this->record_store->exists( $code ) ) {
+		$row = $this->record_store->get_by_code( $code );
+		if ( null === $row ) {
 			return array(
 				'ok'    => false,
 				'error' => array(
@@ -63,8 +72,11 @@ class InPipe_External_Delete_Handler {
 			);
 		}
 
+		$custom_key = isset( $row['custom_key'] ) && '' !== (string) $row['custom_key']
+			? (string) $row['custom_key']
+			: null;
+
 		if ( ! $this->record_store->delete( $code ) ) {
-			// Lost a race: the row vanished between the exists() check and here.
 			return array(
 				'ok'    => false,
 				'error' => array(
@@ -73,6 +85,35 @@ class InPipe_External_Delete_Handler {
 					'status'  => 404,
 				),
 			);
+		}
+
+		// Bust the public decode cache so a deleted record can never be served from
+		// the serve-from-cache transient. Legacy records cache under the id; custom
+		// records under custom_key + coded_value.
+		delete_transient( 'inpipe_utm_decoded_' . $code );
+		if ( null !== $custom_key ) {
+			$coded_value = isset( $row['coded_value'] ) ? (string) $row['coded_value'] : '';
+			if ( '' !== $coded_value ) {
+				delete_transient( 'inpipe_utm_decoded_' . $custom_key . '_' . $coded_value );
+			}
+		}
+
+		// Registry GC: if this was a custom-key record and no others use that
+		// key, remove it from the autoloaded registry to free a cap slot.
+		if ( null !== $custom_key ) {
+			global $wpdb;
+			$table = $wpdb->prefix . 'inpipe_utm_codes';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$remaining = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- {$table} is a trusted prefix-built table name; the user value is parameterized with %s.
+					"SELECT COUNT(1) FROM {$table} WHERE custom_key = %s",
+					$custom_key
+				)
+			);
+			if ( 0 === $remaining ) {
+				InPipe_UTM_Decoder::unregister_custom_key( $custom_key );
+			}
 		}
 
 		return array(

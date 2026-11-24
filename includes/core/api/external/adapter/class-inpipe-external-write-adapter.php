@@ -58,17 +58,78 @@ class InPipe_External_Write_Adapter {
 	 * @return array Result envelope (ok/data or error).
 	 */
 	public function create( array $v ) {
+		$is_custom = ! empty( $v['custom'] ) && isset( $v['custom_key'] );
+
 		$code     = (string) $this->decoder->generate_unique_code();
 		$params   = $this->extract_params( $v );
 		$custom   = isset( $v['custom_params'] ) ? $v['custom_params'] : array();
 		$base_url = $this->strip_query( isset( $v['base_url'] ) ? (string) $v['base_url'] : '' );
 
+		if ( $is_custom ) {
+			$custom_key = (string) $v['custom_key'];
+
+			// Reserve the key up front so the distinct-key cap is enforced cheaply at
+			// the door (no value generation / save happens for a key that can't fit).
+			// Track whether WE added it so we can roll the reservation back on any
+			// failure below — otherwise a failed create would permanently leak a cap
+			// slot that GC (delete-time only) can never reclaim.
+			$key_was_new = ! in_array( $custom_key, InPipe_UTM_Decoder::get_custom_keys(), true );
+
+			if ( ! InPipe_UTM_Decoder::register_custom_key( $custom_key ) ) {
+				return array(
+					'ok'    => false,
+					'error' => array(
+						'code'    => 'custom_key_limit',
+						'message' => 'Custom key limit reached',
+						'status'  => 422,
+						'detail'  => 'distinct custom key cap (' . INPIPE_CUSTOM_KEY_DISTINCT_CAP . ') exceeded',
+					),
+				);
+			}
+
+			$coded_value = $this->decoder->generate_custom_value( $custom_key );
+			if ( is_wp_error( $coded_value ) ) {
+				if ( $key_was_new ) {
+					InPipe_UTM_Decoder::unregister_custom_key( $custom_key );
+				}
+				return array(
+					'ok'    => false,
+					'error' => array(
+						'code'    => 'value_generation_failed',
+						'message' => 'Failed to generate unique value',
+						'status'  => 500,
+						'detail'  => $coded_value->get_error_message(),
+					),
+				);
+			}
+
+			$nested = array(
+				'params'       => $params,
+				'customParams' => $custom,
+				'fullUrl'      => $this->build_full_url( $base_url, $params, $custom ),
+				'codedUrl'     => $this->build_custom_coded_url( $base_url, $custom_key, $coded_value ),
+				'actor'        => 'API',
+				'custom_key'   => $custom_key,
+				'coded_value'  => $coded_value,
+			);
+
+			$result = $this->persist_and_envelope( $nested, $code );
+
+			// Roll back the reservation if the save failed, so only successfully
+			// persisted custom keys ever occupy a cap slot.
+			if ( empty( $result['ok'] ) && $key_was_new ) {
+				InPipe_UTM_Decoder::unregister_custom_key( $custom_key );
+			}
+
+			return $result;
+		}
+
 		$nested = array(
 			'params'       => $params,
 			'customParams' => $custom,
 			'fullUrl'      => $this->build_full_url( $base_url, $params, $custom ),
-			'codedUrl'     => $this->build_coded_url( $base_url, $code ), // carries the minted code.
-			'actor'        => 'API', // attribute external-API writes as "API".
+			'codedUrl'     => $this->build_coded_url( $base_url, $code ),
+			'actor'        => 'API',
 		);
 
 		return $this->persist_and_envelope( $nested, $code );
@@ -105,6 +166,14 @@ class InPipe_External_Write_Adapter {
 			'codedUrl'     => $coded_url,
 			'actor'        => 'API', // attribute external-API edits as "API".
 		);
+
+		// Carry a custom record's identity through the update (unchanged) so save_utm_url
+		// keeps the columns intact AND busts the correct decode cache key (custom records
+		// cache under custom_key+coded_value, not the id).
+		if ( isset( $existing['custom_key'] ) && '' !== (string) $existing['custom_key'] ) {
+			$nested['custom_key']  = (string) $existing['custom_key'];
+			$nested['coded_value'] = isset( $existing['coded_value'] ) ? (string) $existing['coded_value'] : '';
+		}
 
 		// save_utm_url() decides insert-vs-update from a cached existence check
 		// (inpipe_utm_exists_<id>, 1h TTL) that it sets to "false" on create and
@@ -228,6 +297,19 @@ class InPipe_External_Write_Adapter {
 	 */
 	private function build_coded_url( $base_url, $code ) {
 		return $base_url . '?' . $code . '=' . random_int( 10000000, 99999999 );
+	}
+
+	/**
+	 * Build the coded_url for a custom-key record: base + '?' + key + '=' + value.
+	 *
+	 * @since 2.1.0
+	 * @param string $base_url    Base URL.
+	 * @param string $custom_key  Lowercased custom key name.
+	 * @param string $coded_value 6-char uppercase generated value.
+	 * @return string
+	 */
+	private function build_custom_coded_url( $base_url, $custom_key, $coded_value ) {
+		return $base_url . '?' . $custom_key . '=' . $coded_value;
 	}
 
 	/**

@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.1
-Stable tag: 2.0.6
+Stable tag: 2.1.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,48 @@ Example response:
   }
 }
 `
+
+**Custom readable keys (new):** By default the API auto-generates each link's short code (like `u4gf2`). You can instead supply your own readable key — such as `video`, `article`, or `document` — and inPIPE generates a unique, clean code value for it, producing shareable links like `https://your-site.com/?video=HY67T3`. Pass `custom: true` with a `custom_key` on the generate endpoint; omit it for the default behaviour. Keys are short lowercase labels (letters and digits, 2–10 characters); the generated value is a fixed 6-character code, kept short so links survive being copied and shared intact. Custom keys are category labels, not a per-link field — you can define up to **50 distinct custom keys** per site, and each key can back an unlimited number of links. The 50-key limit keeps the feature lightweight (the key list is held in memory on every page load) and is ample for the handful of categories a typical site uses.
+
+Example — create a link with a custom readable key (`POST /inpipe/v1/ext/utm-generate`):
+
+`
+curl -X POST https://your-site.com/wp-json/inpipe/v1/ext/utm-generate \
+  -H "X-InPipe-Key: YOUR_READ_WRITE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "base_url": "https://your-site.com/landing",
+    "utm_source": "newsletter",
+    "utm_medium": "email",
+    "utm_campaign": "summer_sale",
+    "custom": true,
+    "custom_key": "video"
+  }'
+`
+
+Example response (inPIPE generates the `coded_value`; the response adds `custom_key` and `coded_value`):
+
+`
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "code": "u4gf2",
+    "coded_url": "https://your-site.com/landing?video=HY67T3",
+    "full_url": "https://your-site.com/landing?utm_source=newsletter&utm_medium=email&utm_campaign=summer_sale",
+    "utm_source": "newsletter",
+    "utm_medium": "email",
+    "utm_campaign": "summer_sale",
+    "custom_params": [],
+    "created_at": "2026-06-19T10:24:00Z",
+    "updated_at": "2026-06-19T10:24:00Z",
+    "custom_key": "video",
+    "coded_value": "HY67T3"
+  }
+}
+`
+
+The record keeps its short `code` (`u4gf2`) as its internal id, so you still update or delete a custom-key link by its `code` exactly like any other record.
 
 **Full documentation, authentication details, and more code examples:** [inPIPE UTM API Documentation](https://support.seresa.io/docs/inpipe-utm-api-documentation)
 
@@ -227,6 +269,19 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.0 - 2026-11-24 =
+**New: custom readable UTM keys for the external REST API**
+
+= NEW FEATURES =
+* Custom readable UTM keys for the external REST API. You can now supply your own key — such as "video", "article" or "book" — via `custom: true` and `custom_key` on the generate endpoint, and inPIPE mints a short, unique code value for clean, shareable links like https://yoursite.com/?video=HY67T3. Keys are short lowercase labels; up to 50 distinct keys per site, each backing an unlimited number of links. (Available through the API only.)
+
+= BUG FIXES =
+* The admin UTM list now refreshes correctly after an update.
+* Removed a duplicate key in the admin translation strings that could hide some settings labels.
+
+= TECHNICAL =
+* Internal coding-standards cleanup across the UTM API and admin code.
 
 = 2.0.6 - 2026-11-06 =
 **Enhancements: admin UI improvements and premium install diagnostics**

@@ -108,6 +108,17 @@ class InPipe_External_Request_Validator {
 			$out['code'] = $code;
 		}
 
+		// --- custom mode switch (opt-in custom key) --------------------------
+		$is_custom = ! empty( $body['custom'] );
+		if ( $is_custom ) {
+			$ck_check = $this->validate_custom_key_field( $body );
+			if ( ! $ck_check['ok'] ) {
+				return $ck_check;
+			}
+			$out['custom']     = true;
+			$out['custom_key'] = $ck_check['data']['custom_key'];
+		}
+
 		// --- base_url (required on create) -----------------------------------
 		$has_code = isset( $out['code'] );
 		if ( isset( $body['base_url'] ) && '' !== $body['base_url'] ) {
@@ -256,5 +267,60 @@ class InPipe_External_Request_Validator {
 		}
 
 		return $this->ok( array( 'custom_params' => $out ) );
+	}
+
+	/**
+	 * Validate the custom_key field when custom mode is enabled.
+	 *
+	 * Normalization order: trim → lowercase → length → pattern → reserved checks.
+	 *
+	 * @since 2.1.0
+	 * @param array $body Decoded request body.
+	 * @return array Result with data.custom_key on success.
+	 */
+	private function validate_custom_key_field( array $body ) {
+		if ( ! isset( $body['custom_key'] ) || '' === $body['custom_key'] ) {
+			return $this->invalid( 'custom_key is required when custom is true' );
+		}
+
+		// Type guard: custom_key MUST be a scalar string. A JSON array/object would
+		// otherwise cast to the literal "Array"/a warning and could slip through the
+		// checks below — reject non-scalar input outright.
+		if ( ! is_scalar( $body['custom_key'] ) ) {
+			return $this->invalid( 'custom_key must be a string' );
+		}
+
+		$raw = trim( (string) $body['custom_key'] );
+		$key = function_exists( 'mb_strtolower' ) ? mb_strtolower( $raw, 'UTF-8' ) : strtolower( $raw );
+
+		// Length is measured on the normalized key. The pattern check below forces a
+		// pure-ASCII [a-z0-9] key, so byte-length (strlen) equals character-length for
+		// any key that can ultimately pass; we check length first to give a precise
+		// "too short/too long" message for the common case.
+		$len = strlen( $key );
+		if ( $len < INPIPE_CUSTOM_KEY_MIN_LEN ) {
+			return $this->invalid( 'custom_key too short (min ' . INPIPE_CUSTOM_KEY_MIN_LEN . ')' );
+		}
+		if ( $len > INPIPE_CUSTOM_KEY_MAX_LEN ) {
+			return $this->invalid( 'custom_key too long (max ' . INPIPE_CUSTOM_KEY_MAX_LEN . ')' );
+		}
+
+		if ( ! preg_match( INPIPE_CUSTOM_KEY_REGEX, $key ) ) {
+			return $this->invalid( 'custom_key must start with a letter and contain only lowercase letters/digits' );
+		}
+
+		// Belt-and-braces: forbid the reserved utm_ prefix explicitly. This is
+		// redundant today (the pattern above already rejects the underscore), but it
+		// is kept as an intentional guard so the rule still holds if the pattern is
+		// ever loosened — custom_key must never collide with real utm_* params.
+		if ( 0 === strpos( $key, 'utm_' ) ) {
+			return $this->invalid( 'custom_key must not start with utm_' );
+		}
+
+		if ( preg_match( INPIPE_LEGACY_CODE_REGEX, $key ) ) {
+			return $this->invalid( 'custom_key must not match the legacy u#### code shape' );
+		}
+
+		return $this->ok( array( 'custom_key' => $key ) );
 	}
 }

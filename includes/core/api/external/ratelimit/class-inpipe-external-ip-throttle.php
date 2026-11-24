@@ -6,10 +6,10 @@
  * site-wide per-minute ceiling. Bucket-driven (from the authenticator's triage):
  *   - strict   : 3 failures / 10 min  -> 1h ban; repeat -> 24h.
  *   - moderate : 10 failures / 10 min -> 15-min ban.
- * Global ceiling: 600 requests/min site-wide — a coarse DoS backstop set above
- * the largest legitimate single-caller minute (read 300 + write 300 per the
- * rate limiter's per-op tiers) so the per-operation limits, not this floor, are
- * the binding constraint for honest traffic.
+ * Global ceiling: 300 requests/min site-wide — a coarse DoS backstop set above
+ * the combined per-op ceilings (read 120 + write 60 + delete 30 = 210) so the
+ * per-operation limits, not this floor, are the binding constraint for honest
+ * traffic.
  *
  * Counters/bans are self-expiring option rows, stored with autoload disabled.
  * Lapsed bans are deleted on read; failure-window and escalation-level rows
@@ -38,7 +38,7 @@ class InPipe_External_IP_Throttle {
 	const STRICT_THRESHOLD   = 3;
 	const MODERATE_THRESHOLD = 10;
 	const FAIL_WINDOW        = 600; // 10 minutes.
-	const GLOBAL_CEILING     = 600; // per minute, site-wide (above read 300 + write 300; per-op limits bind first).
+	const GLOBAL_CEILING     = 300; // per minute, site-wide (above read 120 + write 60 + delete 30 = 210; per-op limits bind first).
 
 	/**
 	 * Clock callable.
@@ -88,12 +88,12 @@ class InPipe_External_IP_Throttle {
 		if ( '' === (string) $ip_hash ) {
 			return false;
 		}
-		$now       = $this->now();
-		$window    = (int) floor( $now / self::FAIL_WINDOW );
-		$key       = self::FAIL_PREFIX . $ip_hash;
-		$row       = get_option( $key );
-		$count     = ( is_array( $row ) && isset( $row['window'] ) && (int) $row['window'] === $window ) ? (int) $row['count'] : 0;
-		$count++;
+		$now    = $this->now();
+		$window = (int) floor( $now / self::FAIL_WINDOW );
+		$key    = self::FAIL_PREFIX . $ip_hash;
+		$row    = get_option( $key );
+		$count  = ( is_array( $row ) && isset( $row['window'] ) && (int) $row['window'] === $window ) ? (int) $row['count'] : 0;
+		++$count;
 		$threshold = 'strict' === $bucket ? self::STRICT_THRESHOLD : self::MODERATE_THRESHOLD;
 
 		if ( $count >= $threshold ) {

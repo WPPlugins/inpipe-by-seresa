@@ -3,7 +3,7 @@
  * Plugin Name: inPIPE by Seresa
  * Plugin URI: https://seresa.io/wordpress-plugin
  * Description: Captures, stores, and decodes UTM parameters for enhanced results in Google Analytics, Facebook Ads, and other platforms. Integrates with the dataLayer and supports standard and encoded UTM codes.
- * Version: 2.0.6
+ * Version: 2.1.0
  * Requires at least: 6.5
  * Requires PHP: 8.3
  * Tested up to: 7.1
@@ -25,12 +25,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// This is the WordPress main plugin bootstrap file: it necessarily mixes procedural
+// bootstrap with the main plugin class. (The matching class-*.php file-name exemption
+// is in .phpcs.xml, because file-name sniffs anchor at line 1 and cannot be ignored here.)
+// phpcs:disable Universal.Files.SeparateFunctionsFromOO.Mixed
+
 // ====================================================================
 // STEP 1: DEFINE ALL CONSTANTS FIRST (before any file loading)
 // ====================================================================
 
-define( 'INPIPE_VERSION', '2.0.6' );
-define( 'INPIPE_DB_VERSION', '1.1.5' );
+define( 'INPIPE_VERSION', '2.1.0' );
+define( 'INPIPE_DB_VERSION', '1.2.0' );
 define( 'INPIPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'INPIPE_URL', plugin_dir_url( __FILE__ ) );
 define( 'INPIPE_BASENAME', plugin_basename( __FILE__ ) );
@@ -41,7 +46,7 @@ define( 'INPIPE_PREMIUM_FILE', 'inpipe-premium/inpipe-premium.php' );
 // debug log removed for production
 
 // ====================================================================
-// DIRECT FILE LOADING 
+// DIRECT FILE LOADING
 // ====================================================================
 
 // Load utils FIRST
@@ -75,20 +80,20 @@ require_once INPIPE_PATH . 'includes/free/premium-upgrade/class-inpipe-simple-su
 // debug log removed for production
 
 // Premium upgrade system (load first to ensure all dependencies are available)
-$premium_files = [
+$premium_files = array(
 	'class-inpipe-simple-subscription-verifier.php',
 	'class-inpipe-subscription-manager.php',
 	'class-inpipe-install-manager.php',
 	'class-inpipe-premium-loader.php',
 	'class-inpipe-package-installer.php',
-	'class-inpipe-premium-update-checker.php'
-];
+	'class-inpipe-premium-update-checker.php',
+);
 
-foreach ($premium_files as $file) {
+foreach ( $premium_files as $file ) {
 	$file_path = INPIPE_PATH . 'includes/free/premium-upgrade/' . $file;
-	if (file_exists($file_path)) {
+	if ( file_exists( $file_path ) ) {
 		require_once $file_path;
-	}
+	} // phpcs:ignore Squiz.ControlStructures.ControlSignature.SpaceAfterCloseBrace -- The else is debug-only, wrapped by DEBUG_START/END and stripped from production builds.
 	// debug log removed for production
 }
 
@@ -123,7 +128,7 @@ require_once INPIPE_PATH . 'includes/free/install.php';
  * 2. Some functions must execute before any classes are initialized
  * 3. These bootstrap functions integrate with WordPress hooks and lifecycle
  * 4. They provide critical functionality for plugin setup and requirements checking
- * 
+ *
  * @since 1.0.1 Enhanced with smart loading system and complete dependency resolution
  */
 
@@ -142,7 +147,7 @@ require_once INPIPE_PATH . 'includes/free/install.php';
  *              Improved error context and messaging.
  *              Added safety check for utils function availability.
  *              Enhanced error display with fallback handling.
- * 				Updated Premium File name to inpipe-premium-functions.php.
+ *              Updated Premium File name to inpipe-premium-functions.php.
  * @return bool True if all requirements are met, false otherwise.
  */
 function inpipe_requirements_met() {
@@ -150,10 +155,10 @@ function inpipe_requirements_met() {
 	$inpipe_min_wp      = '6.4';
 	$inpipe_php_version = PHP_VERSION;
 	$inpipe_wp_version  = get_bloginfo( 'version' );
-	
+
 	// Updated REST API check - works with or without pretty permalinks
-	$rest_active = ( 
-		function_exists( 'rest_get_url_prefix' ) && 
+	$rest_active = (
+		function_exists( 'rest_get_url_prefix' ) &&
 		class_exists( 'WP_REST_Server' ) &&
 		function_exists( 'rest_url' )
 	);
@@ -169,7 +174,7 @@ function inpipe_requirements_met() {
 			$inpipe_php_version
 		);
 	}
-	
+
 	// Check WordPress version
 	if ( version_compare( $inpipe_wp_version, $inpipe_min_wp, '<' ) ) {
 		$inpipe_errors[] = sprintf(
@@ -179,12 +184,12 @@ function inpipe_requirements_met() {
 			$inpipe_wp_version
 		);
 	}
-	
+
 	// Check REST API availability
 	if ( ! $rest_active ) {
 		$inpipe_errors[] = __( 'WordPress REST API must be enabled (REST API functions required)', 'inpipe-by-seresa' );
 	}
-	
+
 	// If errors found, display them and return false
 	if ( ! empty( $inpipe_errors ) ) {
 		$context = array(
@@ -194,8 +199,8 @@ function inpipe_requirements_met() {
 			'rest_functions'     => array(
 				'rest_get_url_prefix' => function_exists( 'rest_get_url_prefix' ),
 				'WP_REST_Server'      => class_exists( 'WP_REST_Server' ),
-				'rest_url'            => function_exists( 'rest_url' )
-			)
+				'rest_url'            => function_exists( 'rest_url' ),
+			),
 		);
 
 		// Safety check before calling utils function
@@ -209,18 +214,21 @@ function inpipe_requirements_met() {
 			);
 		} else {
 			// Fallback if utils not loaded
-			add_action( 'admin_notices', function () use ( $inpipe_errors ) {
-				echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'InPipe Plugin Requirements Not Met', 'inpipe-by-seresa' ) . '</strong></p><ul>';
-				foreach ( $inpipe_errors as $error ) {
-					echo '<li>' . esc_html( $error ) . '</li>';
+			add_action(
+				'admin_notices',
+				function () use ( $inpipe_errors ) {
+					echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'InPipe Plugin Requirements Not Met', 'inpipe-by-seresa' ) . '</strong></p><ul>';
+					foreach ( $inpipe_errors as $error ) {
+						echo '<li>' . esc_html( $error ) . '</li>';
+					}
+					echo '</ul></div>';
 				}
-				echo '</ul></div>';
-			});
+			);
 		}
-		
+
 		return false;
 	}
-	
+
 	return true;
 }
 
@@ -294,27 +302,102 @@ if ( ! function_exists( 'inpipe_is_premium_active' ) ) {
  * @since 1.0.1 Complete rewrite with smart loading system, optimized for performance
  */
 class InPipe_Plugin extends InPipe_Base_Handler {
-	private static $instance       = null;
-	private $admin                 = null;
-	private $settings_manager      = null;
-	private $utm_decoder           = null;
-	private $utm_logs              = null;
-	private $logger                = null;
-	private $premium_loader        = null;
+	/**
+	 * Singleton instance.
+	 *
+	 * @var InPipe_Plugin|null
+	 */
+	private static $instance = null;
+	/**
+	 * Admin UI handler.
+	 *
+	 * @var object|null
+	 */
+	private $admin = null;
+	/**
+	 * Settings manager.
+	 *
+	 * @var object|null
+	 */
+	private $settings_manager = null;
+	/**
+	 * UTM decoder.
+	 *
+	 * @var object|null
+	 */
+	private $utm_decoder = null;
+	/**
+	 * UTM logs manager.
+	 *
+	 * @var object|null
+	 */
+	private $utm_logs = null;
+	/**
+	 * Logger.
+	 *
+	 * @var object|null
+	 */
+	private $logger = null;
+	/**
+	 * Premium loader.
+	 *
+	 * @var object|null
+	 */
+	private $premium_loader = null;
+	/**
+	 * Subscription verifier.
+	 *
+	 * @var object|null
+	 */
 	private $subscription_verifier = null;
-	private $connections_manager   = null;
-	private $event_collector       = null;
-	private $event_receiver        = null;
-	private $event_sender          = null;
-	private $event_usage_manager   = null;
-	private $backup_manager        = null;
-	private $vue_admin             = null;
+	/**
+	 * Connections manager.
+	 *
+	 * @var object|null
+	 */
+	private $connections_manager = null;
+	/**
+	 * Event collector.
+	 *
+	 * @var object|null
+	 */
+	private $event_collector = null;
+	/**
+	 * Event receiver.
+	 *
+	 * @var object|null
+	 */
+	private $event_receiver = null;
+	/**
+	 * Event sender.
+	 *
+	 * @var object|null
+	 */
+	private $event_sender = null;
+	/**
+	 * Event usage manager.
+	 *
+	 * @var object|null
+	 */
+	private $event_usage_manager = null;
+	/**
+	 * Backup manager.
+	 *
+	 * @var object|null
+	 */
+	private $backup_manager = null;
+	/**
+	 * Vue admin handler.
+	 *
+	 * @var object|null
+	 */
+	private $vue_admin = null;
 
 	/**
 	 * Get singleton instance.
 	 *
 	 * @return InPipe_Plugin The singleton instance.
-	 * @since 1.0.0 
+	 * @since 1.0.0
 	 */
 	public static function get_instance() {
 		if ( null === self::$instance ) {
@@ -332,10 +415,10 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 		try {
 			// Call parent constructor first
 			parent::__construct();
-			
+
 			// Get singleton instance of Settings Manager (class already loaded)
 			$this->settings_manager = InPipe_Settings_Manager::get_instance();
-			
+
 			// Initialize hooks
 			$this->init_hooks();
 		} catch ( Exception $e ) {
@@ -399,7 +482,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 		add_action(
 			'upgrader_process_complete',
 			function ( $upgrader, $options ) {
-				if ( $options['action'] === 'update' && $options['type'] === 'plugin' ) {
+				if ( 'update' === $options['action'] && 'plugin' === $options['type'] ) {
 					$this->safe_log( 'info', 'upgrade', 'Plugin upgrade completed' );
 				}
 			},
@@ -467,11 +550,11 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 					__( 'InPipe Plugin: Database Setup Failed', 'inpipe-by-seresa' ),
 					'error',
 					array(
-						'errors' => array(
+						'errors'    => array(
 							__( 'Failed to create database tables during activation.', 'inpipe-by-seresa' ),
-							__( 'Please check error logs for details.', 'inpipe-by-seresa' )
+							__( 'Please check error logs for details.', 'inpipe-by-seresa' ),
 						),
-						'help_text' => esc_html__( 'This usually indicates a database permission issue. Contact your hosting provider if the problem persists.', 'inpipe-by-seresa' )
+						'help_text' => esc_html__( 'This usually indicates a database permission issue. Contact your hosting provider if the problem persists.', 'inpipe-by-seresa' ),
 					)
 				);
 			}
@@ -691,12 +774,12 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 								'warning',
 								array(
 									'help_text' => __( 'Premium extension is installed but not activated.', 'inpipe-by-seresa' ),
-									'actions' => array(
+									'actions'   => array(
 										array(
 											'text' => __( 'Activate Premium', 'inpipe-by-seresa' ),
-											'url'  => admin_url( 'plugins.php' )
-										)
-									)
+											'url'  => admin_url( 'plugins.php' ),
+										),
+									),
 								)
 							);
 						}
@@ -736,7 +819,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 						$this->settings_manager
 					);
 					// debug log removed for production
-				}
+				} // phpcs:ignore Squiz.ControlStructures.ControlSignature.SpaceAfterCloseBrace -- The else is debug-only, wrapped by DEBUG_START/END and stripped from production builds.
 				// debug log removed for production
 			}
 
@@ -770,7 +853,6 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 
 				// debug log removed for production
 			}
-
 		} catch ( Exception $e ) {
 			// debug log removed for production
 
@@ -780,11 +862,11 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 					__( 'InPipe Premium Components Warning', 'inpipe-by-seresa' ),
 					'error',
 					array(
-						'errors' => array(
-							__( 'Some premium components failed to initialize.', 'inpipe-by-seresa' )
+						'errors'      => array(
+							__( 'Some premium components failed to initialize.', 'inpipe-by-seresa' ),
 						),
-						'help_text' => __( 'Please check the error logs or contact support if issues persist.', 'inpipe-by-seresa' ),
-						'dismissible' => true
+						'help_text'   => __( 'Please check the error logs or contact support if issues persist.', 'inpipe-by-seresa' ),
+						'dismissible' => true,
 					)
 				);
 			}
@@ -825,7 +907,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 				true
 			);
 
-			$premium_settings = get_option( 'inpipe_premium_settings', [] );
+			$premium_settings = get_option( 'inpipe_premium_settings', array() );
 			// Event tracking (premium feature)
 			$event_tracking_enabled = ( $premium_settings['eventTrackingEnabled'] ?? false ) === true;
 
@@ -834,11 +916,11 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 				'inpipe-gorilla',
 				'inPipeConfig',
 				array(
-					'apiUrl'           => rest_url(),
-					'apiKey'           => $api_key,
-					'nonce'            => wp_create_nonce( self::INPIPE_NONCE_TRACKING ),
-					'trackingEnabled'  => (bool) $event_tracking_enabled, // Use event tracking for master switch
-					'debugInfo'        => array(
+					'apiUrl'          => rest_url(),
+					'apiKey'          => $api_key,
+					'nonce'           => wp_create_nonce( self::INPIPE_NONCE_TRACKING ),
+					'trackingEnabled' => (bool) $event_tracking_enabled, // Use event tracking for master switch
+					'debugInfo'       => array(
 						'isPremium'     => InPipe_Status_Manager::inpipe_is_premium_active(),
 						'pluginVersion' => INPIPE_VERSION,
 						'apiKeyMethod'  => $api_key ? 'Found' : 'Missing',
@@ -890,7 +972,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 
 		// Retrieve API key using Settings Manager (includes caching and fallback handling)
 		$api_key = $this->settings_manager->get_setting( 'api_key' );
-	
+
 		// debug log removed for production
 
 		return $api_key;
@@ -909,7 +991,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 	private function safe_log( $level, $context, $message, $extra = array() ) {
 		if ( $this->logger ) {
 			$this->logger->log( $level, $context, $message, $extra );
-		} 
+		} // phpcs:ignore Squiz.ControlStructures.ControlSignature.SpaceAfterCloseBrace -- The else is debug-only, wrapped by DEBUG_START/END and stripped from production builds.
 		// debug log removed for production
 	}
 
@@ -928,7 +1010,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 	 *
 	 * @since 1.0.0
 	 * @since 1.0.1 Updated to use unified premium detection system with proper function checks.
-	 *				Removed function_exists check and directly uses Status Manager.
+	 *              Removed function_exists check and directly uses Status Manager.
 	 * @return bool True if premium is active, false otherwise.
 	 */
 	public function is_premium_active() {
@@ -985,8 +1067,8 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 		}
 
 		$row_meta = array(
-			'docs'    => '<a href="' . esc_url( 'https://support.seresa.io' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'Docs & Support', 'inpipe-by-seresa' ) . '</a>',
-			'api'     => '<a href="' . esc_url( 'https://support.seresa.io/docs/inpipe-utm-api-documentation' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE UTM API documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'API', 'inpipe-by-seresa' ) . '</a>',
+			'docs' => '<a href="' . esc_url( 'https://support.seresa.io' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'Docs & Support', 'inpipe-by-seresa' ) . '</a>',
+			'api'  => '<a href="' . esc_url( 'https://support.seresa.io/docs/inpipe-utm-api-documentation' ) . '" target="_blank" aria-label="' . esc_attr__( 'View inPIPE UTM API documentation', 'inpipe-by-seresa' ) . '">' . esc_html__( 'API', 'inpipe-by-seresa' ) . '</a>',
 		);
 
 		if ( ! InPipe_Status_Manager::inpipe_is_premium_active() ) {
@@ -1012,7 +1094,7 @@ class InPipe_Plugin extends InPipe_Base_Handler {
 
 		if ( InPipe_Status_Manager::inpipe_is_premium_active() ) {
 			$plugins[ $basename ]['Name']        = 'inPIPE Premium by Seresa';
-			$plugins[ $basename ]['Description']  = __( 'Advanced UTM tracking with real-time analytics, custom dashboards, automated reporting, and the Transmute Engine. Captures, stores, and decodes UTM parameters for Google Analytics, Facebook Ads, and other platforms.', 'inpipe-by-seresa' );
+			$plugins[ $basename ]['Description'] = __( 'Advanced UTM tracking with real-time analytics, custom dashboards, automated reporting, and the Transmute Engine. Captures, stores, and decodes UTM parameters for Google Analytics, Facebook Ads, and other platforms.', 'inpipe-by-seresa' );
 
 			if ( defined( 'INPIPE_PREMIUM_VERSION' ) ) {
 				$plugins[ $basename ]['Version'] = INPIPE_PREMIUM_VERSION;
