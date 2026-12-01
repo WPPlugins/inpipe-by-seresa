@@ -391,8 +391,8 @@ function inpipe_by_seresa_localize_vue_admin() {
 				),
 				// inPipePremiumConnectionsComponent.vue
 				'connections'      => array(
-					'title'           => __( 'outPIPE™ Connections', 'inpipe-by-seresa' ),
-					'description'     => __( 'Manage your data integration destinations by configuring available connections. Each configured connection creates a dedicated outPIPE, allowing you to seamlessly stream your tracked events to your preferred analytics platforms and marketing tools and more.', 'inpipe-by-seresa' ),
+					'title'           => __( 'Connections - inPIPEs™ & outPIPEs™', 'inpipe-by-seresa' ),
+					'description'     => __( 'Manage your data integrations by configuring available connections. outPIPEs send your tracked events to analytics platforms and marketing tools. inPIPEs bring external data into your site. Each configured connection creates a dedicated pipe.', 'inpipe-by-seresa' ),
 					'current_plan'    => __( 'Current Plan: {plan}', 'inpipe-by-seresa' ),
 					'loading'         => __( 'Loading available connections...', 'inpipe-by-seresa' ),
 					'statistics'      => array(
@@ -402,7 +402,7 @@ function inpipe_by_seresa_localize_vue_admin() {
 						'failed' => __( 'Failed', 'inpipe-by-seresa' ),
 						'health' => __( 'Health Score', 'inpipe-by-seresa' ),
 					),
-					'available_title' => __( 'Available outPIPE\'s', 'inpipe-by-seresa' ),
+					'available_title' => __( 'Available outPIPEs', 'inpipe-by-seresa' ),
 					'coming_soon'     => __( 'Coming Soon', 'inpipe-by-seresa' ),
 					'action'          => array(
 						'configure' => __( 'Configure', 'inpipe-by-seresa' ),

@@ -5,7 +5,7 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.1
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -270,6 +270,13 @@ For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
 
+= 2.1.1 - 2026-12-01 =
+* Fixed: Subscription data no longer clobbered on hourly sync — premium-enriched fields (renewal date, plan name, pipe entitlements) now survive free's normalization pass.
+* Fixed: "Renews On" date in the admin now shows the correct Stripe period-end timestamp instead of "Unknown".
+* Fixed: Cache-busting added to emergency fallback script loader — new builds now load correctly through the dynamic injection path.
+* Added: inPIPE entitlement data (base/used/addon slots) localised for the Vue admin, mirroring outPIPE entitlements.
+* Changed: Connections tab title and description updated to reflect both inPIPEs and outPIPEs.
+
 = 2.1.0 - 2026-11-24 =
 **New: custom readable UTM keys for the external REST API**
 
@@ -332,152 +339,8 @@ For detailed developer instructions, see /src/README.md.
 * Bumped the internal database schema version so existing installs add the new column automatically on update (via dbDelta), rather than only on a fresh activation
 * No changes to free-plugin behavior, UTM tracking, the admin UI, or any stored data
 
-= 2.0.1 - 2026-07-15 =
-**Bug fixes: stale dropdown values and reappearing custom parameters when editing a stored UTM URL**
-
-= BUG FIXES =
-* **UTM Coder — Edit no longer offers deleted dropdown values**: Opening a stored UTM URL for editing now refreshes the parameter dropdown options from the server first, so a value that was deleted in another browser tab or an earlier session is never offered again
-  - Previously the dropdown options were loaded only once when the page opened, so a second open browser could keep showing an option that had already been removed
-  - The edit form now re-fetches the current options before populating, keeping the dropdowns in sync with the saved list
-  - No change to validation, sanitization, or what gets saved — only which options are shown
-* **UTM Coder — Removed custom parameters no longer reappear on the next edit**: Editing a stored UTM URL, removing a custom parameter, and saving now clears it for good
-  - Previously the parameter was correctly dropped from the saved URL, but re-opening the record for editing brought it back into the input fields
-  - The removed parameter was left behind in the database and rebuilt when the record was re-opened; saving now clears the vacated custom-parameter slots so the input fields always match the saved URL
-
-= TECHNICAL =
-* `handleEdit()` in `inPipeUTMCoderComponent.vue` now awaits `fetchUtmOptions()` before populating the form
-* Added `nocache_headers()` to the `inpipe-utm-options-fetch` REST handler — the GET endpoint previously sent no cache directives, so on servers without a FastCGI/CDN bypass rule the options list could be served stale
-* `save_utm_url()` in `class-inpipe-utm-decoder.php` now blanks unused `utm_customN_*` column pairs on update — `$wpdb->update()` only touched the columns it was handed, so a reduced/removed custom param previously left stale pairs that the fetch endpoint rebuilt into the edit form
-* Removed the now-redundant external-API workaround for this (`set_custom_params()` in `class-inpipe-external-record-store.php` and its call in the write adapter) — the fix at the save layer covers every write path
-* Added unit coverage for refetch-on-edit and fetch-before-populate ordering (`tests/unit/UTMCoderComponent.test.ts`)
-
-= DOCS =
-* Rewrote the plugin short description to lead with agentic/REST API UTM tracking ("Agentic-ready UTM tracking via REST API. Mask, store, and decode UTM parameters for Google Analytics, Facebook Ads, and more.")
-
-= 2.0.0 - 2026-06-24 =
-**UTM API Access, Stored UTM Attribution, Premium Update Reminder, In-Place Updates, Plugin List Enhancements, UTM Decoding Reliability & Performance**
-
-= NEW FEATURES =
-* **Stored UTM URLs — Creator & Editor Attribution**: Each stored UTM URL now records and displays who created it and who last edited it, alongside the existing "Created" date
-  - URLs saved from the dashboard are attributed to the logged-in WordPress user (shown by display name)
-  - URLs created or updated through the External UTM API are attributed to "API"
-  - The "Last Edited" date and editor only appear once a record has actually been changed (unedited records show just "Created")
-  - Records created before this release show no attribution (graceful fallback — no raw values shown)
-  - External UTM API list/read responses include privacy-safe `created_by` / `updated_by` fields — collapsed to `"user"` or `"API"` so internal WordPress user IDs are never exposed to third-party integrations
-  - New `created_by` / `updated_by` columns on the `inpipe_utm_codes` table; existing sites migrate automatically on upgrade with no data loss
-* **UTM API Access — External REST API**: Securely connect external tools and automations to your UTM links with a key-protected REST API (new "UTM API Access" panel, shown when UTM Processing is enabled)
-  - Four server-to-server routes under `/wp-json/inpipe/v1/ext/`: `utm-generate` (create/update), `utm-list`, `utm-delete`, and `status`
-  - Two scoped API keys — read-only and read-write — provisioned per site and regenerable from the dashboard
-  - Keys are stored **encrypted at rest** via libsodium (`InPipe_Encryption`), with the encryption key derived from the wp-config auth salts (never written to the database); only a masked display string is shown after first reveal
-  - Per-operation, three-tier rate limiting — per-second / per-minute / per-hour windows (read 10/300/10000, write 10/300/5000, delete 5/30/1000), fixed shared-hosting-safe ceilings (not admin-editable) — plus a site-wide request ceiling and per-site salted-IP throttling with escalating bans; over-limit responses carry a `Retry-After` header
-  - Domain guard fails closed — `base_url` must resolve to this site's own host before a write is accepted
-  - Admin-configurable storage cap gates new creates (HTTP 507); existing inventory stays fully readable (grandfathered)
-  - CORS is suppressed on the namespace (server-to-server only — no browser caller), and the layer ships its own request logger for diagnostics
-  - Documentation links surfaced throughout the UI: the Settings "Enable UTM Processing with API" label links to the API docs, and the UTM Coder shows an "API" button (linking to the docs) whenever UTM API Access is disabled, hidden once it is enabled
-* **UTM Coder — Rename & Smarter Validation**: Saved dropdown options can now be renamed in place, and per-field validation is more permissive where it should be
-  - New "rename option" action on UTM parameter dropdowns
-  - `content` and `term` fields now accept spaces; apostrophes are normalized rather than rejected
-  - Other fields still reject spaces and invalid characters with a clear toast message
-* **Visitor IP REST Endpoint**: New public `/wp-json/inpipe/v1/visitor-ip` endpoint resolves the visitor IP from server headers (Cloudflare / X-Forwarded-For / X-Real-IP / REMOTE_ADDR)
-  - Fallback for cached pages where `inPipeConfig.visitorIp` from `wp_localize_script` is stale
-  - Honors the `inpipe_anonymize_ip` setting via `wp_privacy_anonymize_ip()`
-* **Premium Update Reminder**: Display-only "update available" notice for the premium plugin via the Seresa API
-  - Polls the Seresa update-check API on a throttled, jittered schedule from the admin screens (avoids thundering herd; each site checks at its own consistent offset)
-  - Shows an "Update now" reminder row under the plugin on the Plugins page, linking to the inPIPE settings page where the premium installer applies the update
-  - Display-only by design — does not modify WordPress's plugin-update system, keeping the free plugin fully WordPress.org-compliant and unable to interfere with its own .org-delivered updates
-  - Manual force-check available from the Vue dashboard
-  - Cache cleared automatically when subscription changes
-
-* **In-Place Premium Updates**: Premium users can now update without re-downloading the full package
-  - New `update` parameter on premium install API endpoint allows re-installation when already active
-  - Requests `unified-premium` package type for updates vs `plugin` for first-time upgrades
-  - Routes update through `InPipe_Premium_Updater` (premium class) for full plugin replacement
-  - Falls back to standard integrator for first-time upgrade flow
-
-* **Plugin List Enhancements**: Richer plugin row in WordPress Plugins page
-  - "Update Available" action link (red, bold) when premium update detected — links to settings
-  - "Docs & Support" meta link pointing to support.seresa.io
-  - "API" meta link (between "Docs & Support" and "Go Premium") pointing to the UTM API documentation
-  - "Go Premium" meta link (red, bold) for free users pointing to seresa.io/pricing
-  - Plugin name, description, and version dynamically change when premium is active
-
-* **Gorilla Food Cookie — Rolling Renewal**: The `gorilla_food` visitor cookie now uses a sliding 400-day expiry instead of a fixed expiry from first visit
-  - Returning visitors have their cookie refreshed on every page load via the `/wp-json/inpipe/v1/gorilla-food` REST endpoint
-  - Identity persists indefinitely as long as the visitor returns within the browser's cookie ceiling (RFC 6265bis)
-  - Renewal runs in a REST context only — Set-Cookie headers cannot be captured by page caches (WP Super Cache, W3TC, LiteSpeed, Cloudflare)
-  - Cookie value is never rotated — only the expiry slides forward, preserving attribution continuity
-  - Malformed incoming cookies are rejected before re-emission, blocking session-fixation attempts
-
-* **Gorilla Food — Public Hooks for Consumer Plugins**: New WordPress hooks expose the visitor UID to other inPIPE™ ecosystem plugins
-  - `inpipe_get_gorilla_food()` — function returning the current visitor UID (or null)
-  - `inpipe_gorilla_food` — filter for overriding/extending the UID before it reaches consumers
-  - `inpipe_user_identified` — action fired on `init` (priority 5) when a UID is present, primary integration point for consumer plugins
-  - Consumer plugins should use these hooks rather than reading the cookie directly
-
-= IMPROVEMENTS =
-* **Stored UTM URLs — Search & Pagination**: The saved-UTM list in the dashboard now has a search box (filter by URL/params) and paginated results, so large inventories stay manageable
-* **UTM Decode Caching**: Decoded UTM keys are cached in a 6-hour transient — repeat requests for the same key return instantly and bypass rate limiting entirely (same key always decodes to the same params)
-* **Higher UTM Rate Limit**: Uncached UTM decode requests raised from 50 to 200 per hour per IP
-* **Reliable UTM Handoff Across Navigation**: Original coded URL data and decoded events are written to `sessionStorage` synchronously before navigation, so the destination page can emit `utm_decoded` / `inPIPE_utm_decoded` reliably (previously `beforeunload` fetches were cancelled by the browser on hard navigations)
-* **UTM Decoder Retry**: The decode request now retries once (after 300ms) on transient `502/503/504` responses caused by PHP-FPM overload or brief restarts
-* **Faster DB Version Check**: `inpipe_maybe_upgrade_db()` bails early when `inpipe_db_version` already matches, avoiding a DB query on every request
-* **Subscription Data Enrichment**: Upgrade process now saves additional fields from the verification API response
-  - `subscription_creation` extracted from `current_subscription_start` (fixes "Activated On: Unknown" in subscription panel)
-  - `subscription_name` extracted from `plan_brand_name` (e.g., "Cerise")
-  - `events_allowance` seeded into usage data immediately on upgrade (no longer waits for first webhook)
-* **Subscription Plan Validation**: Updated valid plans — added `harvest` and `entry`, removed `business`
-* **Premium Version Source**: `inpipe_get_premium_version()` now prefers `INPIPE_PREMIUM_VERSION` constant (set at load time) over database option for accuracy
-* **Frontend Premium Version**: `premiumVersion` now exposed to Vue admin settings for dashboard display
-* **Package Installer Return Values**: Fixed three code paths that returned `void` instead of `WP_Error` — callers can now properly detect and handle failures
-* **Premium Version Sync**: After install/upgrade, calls the update-check API to set the correct `inpipe_premium_version` in the database — fixes version staying at default `1.0.0` or `2.0.0`
-* **Subscription Vue Data Enrichment**: `get_subscription_data()` now exposes additional fields to the Vue admin dashboard
-  - `planBrandName` and `billingPeriod` merged from `inpipe_subscription` option (set by Seresa webhook)
-  - `outpipesLimit`, `outpipesAddonCount`, `outpipesAddonLimit`, `outpipesAddonAvailable` from `inpipe_outpipe_data` option
-  - `outpipesActive` — live count of active outPIPEs via `InPipe_Premium_Connections_Manager` (premium only)
-
-= BUG FIXES =
-* **Rate Limit on Premium Upgrade**: Subscription verification now correctly handles HTTP `429` responses with a clear "too many attempts" message instead of falling through to a generic error
-  - Simplified the Vue-side 429 detection (removed brittle string matching on the error message)
-* **UTM Coder — Landing page path is now editable after it's locked**: Clicking the Landing Page field once UTM parameters have been added (or after the path was confirmed) now re-opens it for editing instead of showing a "Reset All to edit" notice
-  - Previously the path could only be changed by clearing the entire form, because the field was replaced by the live UTM query preview / a read-only value once any parameter existed
-  - Editing runs the same five-layer path validation as the original confirm step, then re-locks the field — no security or sanitization change
-  - The confirm (✓) button and Enter/blur all confirm an inline edit; the regenerated full and coded URLs update automatically, and the coded URL keeps its original id so shared links don't break
-
-= NEW FILES =
-* `includes/core/api/external/` — UTM API Access layer (24 files): external endpoints (`class-inpipe-api-endpoints-external.php`), admin controller, settings, request logger, plus `adapter/`, `storage/`, `ratelimit/`, `handlers/`, `validation/`, and `flow/` subsystems
-* `includes/core/class-inpipe-encryption.php` — libsodium encryption util promoted to core (from premium) for API-key storage at rest
-* `src/shared/ExternalApiPanel.vue` — "UTM API Access" settings panel
-* `includes/free/premium-upgrade/class-inpipe-premium-update-checker.php` — Premium update checker with jitter-based caching
-
-= TECHNICAL =
-* Registered the four `/inpipe/v1/ext/*` external routes plus admin routes (`/inpipe-ext-settings`, `/inpipe-ext-regenerate-key`) gated by `manage_options` + nonce
-* Added `generate_unique_code()` public wrapper on `InPipe_UTM_Decoder` so the external write adapter can mint collision-checked short codes without a browser
-* Added `inpipe_setting_updated`-driven external config refresh and `ExternalApiPanel.vue` injection via the new settings `after-header` slot
-* External UTM API endpoints exposed in `src/utils/inPipeApiEndpoints.js`
-* Added `handle_visitor_ip()` and registered the `/visitor-ip` route in `InPipe_API_Endpoints_Free`
-* Added transient caching (`inpipe_utm_decoded_{key}`) in the UTM decode handler and a cache short-circuit in `validate_public_utm_request()`
-* Added `case 429` handling to `InPipe_Subscription_Manager` verification response mapping
-* Added `inpipe_setting_updated` action hook (fired after a setting is saved) in `InPipe_Settings_Manager`
-* Added an `after-header` slot to `inPipeSettingsComponent.vue` for premium content injection
-* Added `fetchWithRetry()` and synchronous `sessionStorage` writes in `inPipeUtmDecoder.js`
-* Added `handleRenameOption()` and per-field space/apostrophe handling in `inPipeUTMCoderComponent.vue`
-* Added `isEditingPath` state and `confirmPathEdit()` to `inPipeUTMCoderComponent.vue` so a locked landing-page path can be re-opened for editing (click-to-unlock); `.landing-path-input` cursor reflects clickable/editable states
-* Added `$is_update` property and parameter to `InPipe_Package_Installer::install_premium_package()`
-* Added `update` parameter handling in `handle_premium_install()` API endpoint
-* Added `add_row_meta()` and `modify_plugin_description()` methods to `InPipe_Plugin`
-* Registered `InPipe_Premium_Update_Checker` in plugin bootstrap (only when premium is active)
-* Added `InPipe_Premium_Update_Checker::cleanup()` to uninstall routine
-* Fixed `install_premium_package()` to return `true` on success, `WP_Error` on failure (was void)
-* Added `sync_premium_version()` to `InPipe_Package_Installer` — queries update-check API post-install to set correct premium version
-* Added `InPipe_Gorilla_Food_Manager::renew_cookie()` — re-emits existing cookie with fresh expiry; validates input, no-ops for bots / sent headers / missing or invalid cookie
-* Added `InPipe_Gorilla_Food_Integration::renew_cookie()` static facade — lazily instantiates manager when called from REST context
-* Added `InPipe_Gorilla_Food_Integration::broadcast_user_identified()` — fires `inpipe_user_identified` action on `init` priority 5 when a UID is present
-* Added `inpipe_get_gorilla_food()` function with `inpipe_gorilla_food` filter in `inpipe-gorilla-food-functions.php`
-* Updated `handle_gorilla_food()` REST handler to call `renew_cookie()` for returning visitors (rolling renewal)
-* Replaced misleading `httponly` inline comment in `InPipe_Gorilla_Food_Manager::set_cookie()` — JS reads value via REST endpoint, not the cookie
-
 = Earlier versions =
-Changelog entries for the 1.x releases have been trimmed to keep this readme tidy. The full history remains available in the plugin's SVN tags: https://plugins.svn.wordpress.org/inpipe-by-seresa/tags/
+Changelog entries for releases before 2.0.2 have been trimmed to keep this readme tidy. The full history remains available in the plugin's SVN tags: https://plugins.svn.wordpress.org/inpipe-by-seresa/tags/
 
 == License ==  
 This plugin is licensed under the GNU General Public License v2.0 or later.  

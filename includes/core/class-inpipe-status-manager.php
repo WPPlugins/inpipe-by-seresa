@@ -694,8 +694,23 @@ final class InPipe_Status_Manager {
             last_synced: current_time( 'mysql', true )
         );
 
-        // Update synced data in wp_options
-        update_option( self::SUBSCRIPTION_OPTION_KEY, $subscription_data->toArray(), false );
+        // Update synced data in wp_options. MERGE over the existing option so that
+        // premium-enriched fields (current_period_end, plan_brand_name, subscription_key,
+        // outpipes_*, inpipes_*, owned_addons, customer, etc.) survive this normalization.
+        // Replacing the option outright here clobbered premium's data on every hourly
+        // sync and on every subscription-change event (on_subscription_changed), which
+        // was the root cause of stale / mismatched subscription data in the admin. Free
+        // still owns and refreshes its canonical fields (status/plan/expires_at/
+        // created_at/last_synced); it just no longer drops premium's extra keys.
+        $existing_subscription = get_option( self::SUBSCRIPTION_OPTION_KEY, array() );
+        if ( ! is_array( $existing_subscription ) ) {
+            $existing_subscription = array();
+        }
+        update_option(
+            self::SUBSCRIPTION_OPTION_KEY,
+            array_merge( $existing_subscription, $subscription_data->toArray() ),
+            false
+        );
         update_option( self::LAST_SYNC_KEY, time(), false );
 
         // Clear transient/plugin cache if any

@@ -519,6 +519,19 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			$data['billingPeriod'] = $sub_option['billing_period'];
 		}
 
+		// Prefer current_period_end from inpipe_subscription (the Stripe timestamp
+		// written by the webhook / premium sync) over the pluginsettings
+		// subscription_expiry, which can be stale, time-truncated, or zero
+		// ('0000-00-00'). Without this, the boot-localised "Renews On" renders as
+		// "Unknown" while the premium REST mapper shows the correct date — the two
+		// must agree. Mirrors InPipe_Premium_Settings::get_subscription_data().
+		if ( ! empty( $sub_option['current_period_end'] ) ) {
+			$period_end = $sub_option['current_period_end'];
+			$data['expiresAt'] = is_numeric( $period_end )
+				? gmdate( 'Y-m-d H:i:s', (int) $period_end )
+				: $period_end;
+		}
+
 		// outPIPE entitlement data from dedicated option.
 		$outpipe_option = get_option( 'inpipe_outpipe_data', array() );
 		$data['outpipesLimit']          = (int) ( $outpipe_option['outpipes_limit'] ?? 0 );
@@ -533,6 +546,45 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			if ( ! is_wp_error( $count ) ) {
 				$data['outpipesActive'] = $count;
 			}
+		}
+
+		// inPIPE entitlement data (ingestion engine) — mirror of the outPIPE block.
+		// Premium owns the slot matrix; its classes live under includes/premium/ and
+		// may not be auto-loaded at localize time (the engine loads lazily and only
+		// for eligible plans), so require the lightweight entitlement gate + plan-key
+		// helpers directly when present. Absent premium → all zeros, inPIPE card hidden.
+		$data['inpipesBase']           = 0;
+		$data['inpipesUsed']           = 0;
+		$data['inpipesAddonCount']     = 0;
+		$data['inpipesAddonLimit']     = 0;
+		$data['inpipesAddonAvailable'] = false;
+
+		$premium_path = dirname( __DIR__ ) . '/premium/';
+		if ( ! function_exists( 'inpipe_normalize_plan_key' ) && file_exists( $premium_path . 'functions/inpipe-premium-plan-keys.php' ) ) {
+			require_once $premium_path . 'functions/inpipe-premium-plan-keys.php';
+		}
+		if ( ! class_exists( 'InPipe_Premium_Ingestion_Loader' ) && file_exists( $premium_path . 'ingestion/class-inpipe-premium-ingestion-loader.php' ) ) {
+			require_once $premium_path . 'ingestion/class-inpipe-premium-ingestion-loader.php';
+		}
+		if ( ! class_exists( 'InPipe_Premium_Ingestion_Entitlement' ) && file_exists( $premium_path . 'ingestion/class-inpipe-premium-ingestion-entitlement.php' ) ) {
+			require_once $premium_path . 'ingestion/class-inpipe-premium-ingestion-entitlement.php';
+		}
+		if ( class_exists( 'InPipe_Premium_Ingestion_Entitlement' ) ) {
+			$inpipe_plan = class_exists( 'InPipe_Premium_Ingestion_Loader' )
+				? InPipe_Premium_Ingestion_Loader::get_current_plan()
+				: ( $sub_option['plan_brand_name'] ?? '' );
+
+			$inpipe_used = 0;
+			if ( class_exists( 'InPipe_Premium_Ingestion_Source_Store' ) ) {
+				$inpipe_used = ( new InPipe_Premium_Ingestion_Source_Store() )->count();
+			}
+
+			$inpipe_usage = InPipe_Premium_Ingestion_Entitlement::usage( $inpipe_used, $inpipe_plan );
+			$data['inpipesBase']           = (int) $inpipe_usage['base'];
+			$data['inpipesUsed']           = (int) $inpipe_usage['used'];
+			$data['inpipesAddonCount']     = (int) $inpipe_usage['addon_count'];
+			$data['inpipesAddonLimit']     = (int) $inpipe_usage['addon_cap'];
+			$data['inpipesAddonAvailable'] = (bool) $inpipe_usage['can_buy_addon'];
 		}
 
 		return $data;
