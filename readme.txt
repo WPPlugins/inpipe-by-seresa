@@ -4,8 +4,8 @@ Plugin URI: https://seresa.io/wordpress-plugin
 Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker bypass
 Requires at least: 6.5
 Requires PHP: 8.3
-Tested up to: 7.1
-Stable tag: 2.1.1
+Tested up to: 7.2
+Stable tag: 2.1.3
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,16 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.3 - 2026-12-01 =
+**Compatibility: verified against WordPress 7.2**
+
+= COMPATIBILITY =
+* **Tested up to WordPress 7.2**: Full compatibility audit passed — plugin activation, the `inpipe/v1` REST surface, admin UI, and the UTM decoder were exercised against WordPress 7.2 (PHP 8.3) with no deprecations, warnings, or errors
+* No deprecated WP 7.2 functions in use (`compression_test`, `script_concat_settings`, `wp_start_cross_origin_isolation_output_buffer` etc.)
+* SQL layer verified safe against the WP 7.2 `NO_BACKSLASH_ESCAPES` default change — all queries use `$wpdb->prepare()`
+* Admin menu icon uses `add_menu_page()` icon parameter (not CSS pseudo-elements), so the Dashicons-to-SVG migration has no effect
+* REST endpoints use the plugin's own `inpipe/v1` namespace only — unaffected by the comments endpoint `status` array change
 
 = 2.1.1 - 2026-12-01 =
 * Fixed: Subscription data no longer clobbered on hourly sync — premium-enriched fields (renewal date, plan name, pipe entitlements) now survive free's normalization pass.
