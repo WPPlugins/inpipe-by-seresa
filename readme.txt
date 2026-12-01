@@ -5,29 +5,39 @@ Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker by
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.2
-Stable tag: 2.1.3
+Stable tag: 2.1.4
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Agentic-ready UTM tracking via REST API. Mask, store, and decode UTM parameters for Google Analytics, Facebook Ads, and more.
+The AI-ready UTM plugin. Build, mask, and decode tracking links — from the dashboard or through a secure REST API that your scripts, automations, and AI agents can call directly.
 
 == Description ==
-inPIPE by Seresa allows you to generate, store, and manage UTM parameters—both plain and coded. The plugin automatically decodes coded UTM query strings when visitors land on your website, pushing the full UTM data to the dataLayer. This helps bypass ad blockers and improves tracking in Google Analytics, Facebook Ads, and other platforms.  
 
-- Generate & manage UTM query strings with ease  
-- Supports both **plain and coded UTM parameters**  
-- Decodes coded UTM links on-site and sends data to the dataLayer  
-- Reduces tracking disruptions caused by ad blockers
-- Works with GA4, GTM, Facebook Ads & more
-- **NEW — UTM API Access:** connect external tools, scripts, and AI automations to your saved UTM links through a secure, key-protected REST API
+**Your UTM links shouldn't break because an ad blocker got in the way.** inPIPE masks UTM parameters behind short coded links, decodes them the moment a visitor lands, and pushes the full UTM data straight into the dataLayer — so GA4, GTM, Facebook Ads, and every other platform get clean, complete attribution data.
 
-**Use WP inPIPE for more reliable UTM tracking and better data collection!**
+**Why coded links matter.** Standard UTM query strings are long, ugly, and a target — ad blockers strip them, social platforms can mangle them, and they look terrible when you paste them into a YouTube description, an Instagram bio, or a LinkedIn post. inPIPE replaces all of that with a short, clean parameter like `?u4gf2=ABC123` or `?video=HY67T3`. The links are compact enough to drop into any platform without breaking, and because the parameters don't look like UTMs, ad blockers let them through. Your visitors see a tidy URL. Your analytics see the full attribution. Nothing gets lost. And because inPIPE includes a full REST API, you can build link generation straight into any workflow — n8n, Zapier, Make, custom scripts, or your own AI agents can create and manage coded UTM links without ever opening the dashboard.
+
+**Two ways to create coded UTM links — pick the one that fits your workflow:**
+
+1. **From the admin UI** — generate coded links with auto-generated short codes (e.g. `?u4gf2=ABC123`). Point, click, copy, done.
+2. **From the REST API** — do the same programmatically, *plus* create **custom readable keys**: supply your own key like `video`, `article`, or `promo`, and inPIPE mints a unique code value for clean, branded links like `yoursite.com/?video=HY67T3`. Perfect for AI agents, n8n flows, Zapier, or any script that needs to generate tracking links at scale.
+
+**Built for the agentic era.** The UTM API ships with scoped API keys (read-only and read-write, encrypted at rest), rate limiting, IP throttling, and a storage cap — production-grade security so you can hand a key to an automation and sleep at night.
+
+- Generate & manage plain or coded UTM links from the dashboard
+- Decode coded links on-site and push full UTM data to the dataLayer
+- Bypass ad blockers — your tracking data arrives intact
+- **REST API** with 4 endpoints: generate, list, delete, status
+- **Custom readable keys** (API) — `?video=HY67T3` instead of `?u4gf2=ABC123`
+- Works with GA4, GTM, Facebook Ads, server-side tagging & more
+- [Full API documentation](https://support.seresa.io/docs/inpipe-utm-api-documentation)
 
 == Features ==
-- Generate and store UTM query string URLs based on user input  
-- Encode UTM parameters to enhance tracking accuracy  
-- Decode UTM query strings on site visits and push the original UTM data to the dataLayer
-- Potentially bypass ad blockers to ensure accurate data collection
+- Generate and store UTM query string URLs — both plain and coded
+- Two coded-link modes: auto short codes (UI + API) and custom readable keys (API)
+- Decode coded UTM query strings on site visits and push original UTM data to the dataLayer
+- Bypass ad blockers to ensure accurate data collection
+- Secure REST API for external tools, scripts, and AI automations
 
 === UTM API Access — External REST API (new) ===
 Connect external tools, scripts, and AI automations directly to your UTM links through a secure, key-protected REST API. Enable it from the **UTM API Access** panel (shown when UTM Processing is on), provision your scoped keys, and call four server-to-server endpoints under `/wp-json/inpipe/v1/ext/`:
@@ -269,6 +279,9 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.4 - 2026-12-01 =
+* Changed: Improved plugin description — clearer explanation of coded UTM links, REST API capabilities, custom readable keys, and agentic workflows.
 
 = 2.1.3 - 2026-12-01 =
 **Compatibility: verified against WordPress 7.2**
