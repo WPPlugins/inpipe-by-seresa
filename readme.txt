@@ -1,11 +1,11 @@
 === inPIPE by Seresa ===
 Contributors: seresa8 
 Plugin URI: https://seresa.io/wordpress-plugin
-Tags: UTM tracking, UTM encoding, dataLayer, server-side tracking, ad blocker bypass
+Tags: UTM tracking, campaign tracking, UTM, server-side tracking, dataLayer
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.2
-Stable tag: 2.1.4
+Stable tag: 2.1.5
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -279,6 +279,9 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.5 - 2026-12-01 =
+* Changed: Updated plugin tags for better discoverability on WordPress.org.
 
 = 2.1.4 - 2026-12-01 =
 * Changed: Improved plugin description — clearer explanation of coded UTM links, REST API capabilities, custom readable keys, and agentic workflows.
