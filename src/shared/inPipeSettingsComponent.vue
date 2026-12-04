@@ -38,15 +38,18 @@
 
     <div v-else class="settings-content">
       <!-- Header Card -->
-      <inPipeBaseCard>
-        <div class="text-center">
-          <inPipeBaseText variant="title" tag="h2" class="main-title">
-            {{ $__("components.settings.title", "General Settings") }}
-          </inPipeBaseText>
-          <div class="text-group">
-            <inPipeBaseText variant="description">
-              {{ $__("components.settings.description", "Configure your inPIPE free version settings") }}
-            </inPipeBaseText>
+      <inPipeBaseCard class="banner-card banner-card--gray">
+        <div class="section-banner">
+          <div class="section-banner-icon section-banner-icon--gray">
+            <Settings :size="22" />
+          </div>
+          <div class="section-banner-content">
+            <h2 class="section-banner-title">
+              {{ $__("components.settings.title", "General Settings") }}
+            </h2>
+            <p class="section-banner-desc">
+              {{ $__("components.settings.description", "Configure your inPIPE settings and UTM processing.") }}
+            </p>
           </div>
         </div>
       </inPipeBaseCard>
@@ -55,7 +58,7 @@
       <slot name="after-header"></slot>
 
       <!-- UTM Processing Settings -->
-      <inPipeBaseCard class="mt-6">
+      <inPipeBaseCard>
         <div class="card-header">
           <inPipeBaseText variant="title" tag="h3">
             {{ $__("components.settings.utm_processing.title", "UTM Processing") }}
@@ -100,8 +103,8 @@
         <ExternalApiPanel v-if="utmProcessingEnabled" />
       </inPipeBaseCard>
 
-      <!-- Free Version Information -->
-      <inPipeBaseCard class="mt-6">
+      <!-- Free Version Information (hidden when premium is active) -->
+      <inPipeBaseCard v-if="isFreeOnly">
         <div class="card-header">
           <inPipeBaseText variant="title" tag="h3">
             {{ $__("components.settings.version.title", "Version Information") }}
@@ -160,7 +163,7 @@
       </inPipeBaseCard>
 
       <!-- Saved Message -->
-      <div v-if="savedMessage" class="mt-6">
+      <div v-if="savedMessage">
         <inPipeBaseCard>
           <div class="saved-message">
             <inPipeBaseText variant="success">
@@ -186,6 +189,7 @@ import api from "@utils/inPipeAxios.js";
 import API_ENDPOINTS from '@utils/inPipeApiEndpoints.js';
 
 // Import clean base components
+import { Settings } from 'lucide-vue-next';
 import inPipeBaseCard from "@base/inPipeBaseCard.vue";
 import inPipeBaseText from "@base/inPipeBaseText.vue";
 import inPipeBaseButton from "@base/inPipeBaseButton.vue";
@@ -200,6 +204,9 @@ const toast = useToast();
 
 // Security check state
 const securityCheckFailed = ref(false);
+
+// Hide the free-only upgrade/version section when premium is active
+const isFreeOnly = !window.inPipeData?.premiumVersion;
 
 // Component state - simple reactive variables
 const isLoading = ref(false);
@@ -541,7 +548,9 @@ onMounted(async () => {
 }
 
 .settings-content {
-	space-y: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
 .card-header {
@@ -686,9 +695,49 @@ onMounted(async () => {
 	padding: 2rem;
 }
 
-.main-title {
-	font-size: 2rem;
-	margin-bottom: 1rem;
+.banner-card--gray {
+	border-left: 4px solid #94a3b8;
+}
+
+.section-banner {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+
+.section-banner-icon {
+	width: 44px;
+	height: 44px;
+	min-width: 44px;
+	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.section-banner-icon--gray {
+	background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+	color: #475569;
+}
+
+.section-banner-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.section-banner-title {
+	margin: 0 0 4px;
+	font-size: 17px;
+	font-weight: 700;
+	color: #0e2228;
+	line-height: 1.2;
+}
+
+.section-banner-desc {
+	margin: 0;
+	font-size: 14px;
+	color: #4a5568;
+	line-height: 1.4;
 }
 
 .text-center {
@@ -708,9 +757,5 @@ onMounted(async () => {
 
 .mt-4 {
 	margin-top: 1rem;
-}
-
-.mt-6 {
-	margin-top: 1.5rem;
 }
 </style>

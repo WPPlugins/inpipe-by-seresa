@@ -48,19 +48,19 @@
 
       <!-- Navigation -->
       <ul class="nav-list">
-        <li :class="{ 'is-active': activeTab === 'settings' }">
+        <li data-tab="settings" :class="{ 'is-active': activeTab === 'settings' }">
           <a class="tab-item" @click="changeTab('settings')">
             <Settings class="tab-icon" />
             <span>{{ $__('tabs.settings', 'Settings') }}</span>
           </a>
         </li>
-        <li :class="{ 'is-active': activeTab === 'utm-coder' }">
+        <li data-tab="utm-coder" :class="{ 'is-active': activeTab === 'utm-coder' }">
           <a class="tab-item" @click="changeTab('utm-coder')">
             <Link class="tab-icon" />
             <span>{{ $__('tabs.utm_coder', 'UTM Coder') }}</span>
           </a>
         </li>
-        <li :class="{ 'is-active': activeTab === 'subscription' }">
+        <li data-tab="subscription" :class="{ 'is-active': activeTab === 'subscription' }">
           <a class="tab-item" @click="changeTab('subscription')">
             <Box class="tab-icon" />
             <span>{{ $__('tabs.subscription', 'Subscription') }}</span>
@@ -230,7 +230,7 @@ window.addEventListener('popstate', () => {
 .layout {
 	display: flex;
 	height: 100vh;
-	background-color: var(--color-cool-gray);
+	background-color: var(--color-background);
 	position: relative;
 }
 
@@ -331,10 +331,15 @@ window.addEventListener('popstate', () => {
 }
 
 .is-active .tab-item {
-	color: var(--color-primary);
-	border-right: 4px solid var(--color-primary);
-	background-color: rgba(222, 49, 99, 0.1);
+	font-weight: 600;
+	border-right: 4px solid var(--tab-accent, var(--color-primary));
+	color: var(--tab-accent, var(--color-primary));
+	background-color: var(--tab-bg, rgba(222, 49, 99, 0.08));
 }
+
+[data-tab="settings"].is-active { --tab-accent: #94a3b8; --tab-bg: rgba(148, 163, 184, 0.08); }
+[data-tab="utm-coder"].is-active { --tab-accent: #de3163; --tab-bg: rgba(222, 49, 99, 0.08); }
+[data-tab="subscription"].is-active { --tab-accent: #64748b; --tab-bg: rgba(100, 116, 139, 0.08); }
 
 .tab-icon {
 	width: 1.25rem;

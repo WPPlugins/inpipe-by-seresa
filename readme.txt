@@ -5,7 +5,7 @@ Tags: UTM tracking, campaign tracking, UTM, server-side tracking, dataLayer
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.2
-Stable tag: 2.1.5
+Stable tag: 2.1.7
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -279,6 +279,12 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.7 - 2026-12-05 =
+* Changed: Admin UI design refresh — upgraded Vue.js look and feel
+
+= 2.1.6 - 2026-12-01 =
+* Fixed: Loader sequence bug affecting premium module initialization
 
 = 2.1.5 - 2026-12-01 =
 * Changed: Updated plugin tags for better discoverability on WordPress.org.

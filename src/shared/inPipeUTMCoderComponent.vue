@@ -37,27 +37,24 @@
 
     <div v-else class="utm-coder-content">
       <!-- Header Card -->
-      <inPipeBaseCard>
-        <div class="text-center">
-          <inPipeBaseText variant="title" tag="h2" class="main-title">
-            {{ $__("components.utm_coder.title", "UTM Parameter Generator") }}
-          </inPipeBaseText>
-          <div class="text-group">
-            <inPipeBaseText>
-              {{ $__("components.utm_coder.description", "Generate and encode your UTM URL tracking parameters.") }}
-            </inPipeBaseText>
-            <inPipeBaseText>
+      <inPipeBaseCard class="banner-card banner-card--cerise">
+        <div class="section-banner">
+          <div class="section-banner-icon section-banner-icon--cerise">
+            <Link :size="22" />
+          </div>
+          <div class="section-banner-content">
+            <h2 class="section-banner-title">
+              {{ $__("components.utm_coder.title", "UTM Parameter Generator") }}
+            </h2>
+            <p class="section-banner-desc">
               {{ $__("components.utm_coder.additional_desc", "Build your marketing URLs with correct UTM parameters for better analytics tracking.") }}
-            </inPipeBaseText>
-            <inPipeBaseText variant="accent">
-              {{ $__("components.utm_coder.tagline", "Optimize your campaign tracking!") }}
-            </inPipeBaseText>
+            </p>
           </div>
         </div>
       </inPipeBaseCard>
 
       <!-- UTM Parameters Card -->
-      <inPipeBaseCard ref="utmParamsCard" class="mt-6">
+      <inPipeBaseCard ref="utmParamsCard">
         <div class="card-header">
           <div>
             <inPipeBaseText variant="title" tag="h2">
@@ -316,7 +313,7 @@
       </inPipeBaseModal>
 
       <!-- Stored UTMs Card -->
-      <inPipeBaseCard class="mt-6">
+      <inPipeBaseCard>
         <inPipeBaseText variant="title" tag="h2">
           {{ $__("components.utm_coder.stored_utms.title", "Stored UTM URLs") }}
         </inPipeBaseText>
@@ -489,7 +486,7 @@ import inPipeBaseModal from "@base/inPipeBaseModal.vue";
 // Lucide icons
 import {
   Download, RefreshCcw, Pencil, Trash2, Save,
-  Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket, BookOpen,
+  Copy, Check, Loader, Plus, Zap, CircleAlert, Rocket, BookOpen, Link,
 } from "lucide-vue-next";
 
 // Define emits for parent communication
@@ -2148,21 +2145,54 @@ onMounted(async () => {
 }
 
 .utm-coder-content {
-	space-y: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
-.main-title {
-	font-size: 2rem;
-	margin-bottom: 1rem;
+.banner-card--cerise {
+	border-left: 4px solid #de3163;
 }
 
-.text-center {
-	text-align: center;
+.section-banner {
+	display: flex;
+	align-items: center;
+	gap: 20px;
 }
 
-.text-group {
-	margin-top: 1rem;
-	space-y: 0.5rem;
+.section-banner-icon {
+	width: 44px;
+	height: 44px;
+	min-width: 44px;
+	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.section-banner-icon--cerise {
+	background: linear-gradient(135deg, #fce4ec, #f8bbd0);
+	color: #de3163;
+}
+
+.section-banner-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.section-banner-title {
+	margin: 0 0 4px;
+	font-size: 17px;
+	font-weight: 700;
+	color: #0e2228;
+	line-height: 1.2;
+}
+
+.section-banner-desc {
+	margin: 0;
+	font-size: 14px;
+	color: #4a5568;
+	line-height: 1.4;
 }
 
 .url-display-header {

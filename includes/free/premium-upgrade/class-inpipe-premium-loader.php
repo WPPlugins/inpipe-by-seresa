@@ -227,6 +227,15 @@ class InPipe_Premium_Loader {
 			return;
 		}
 	
+		// Load interfaces and abstracts before concrete classes to fix dependency order.
+		// dirlist() returns alphabetical order, so class-* loads before interface-* — fatal
+		// when a class implements an interface that hasn't been included yet.
+		uksort( $files_data, function ( $a, $b ) {
+			$a_priority = ( strpos( $a, 'interface-' ) === 0 || strpos( $a, 'abstract-' ) === 0 ) ? 0 : 1;
+			$b_priority = ( strpos( $b, 'interface-' ) === 0 || strpos( $b, 'abstract-' ) === 0 ) ? 0 : 1;
+			return $a_priority === $b_priority ? strcmp( $a, $b ) : $a_priority - $b_priority;
+		} );
+
 		foreach ( $files_data as $file_name => $file_info ) {
 			// SECURITY: Sanitize filename
 			$sanitized_file = sanitize_file_name( $file_name );
