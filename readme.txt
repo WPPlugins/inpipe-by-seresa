@@ -5,7 +5,7 @@ Tags: UTM tracking, campaign tracking, UTM, server-side tracking, dataLayer
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.2
-Stable tag: 2.1.7
+Stable tag: 2.1.8
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -280,11 +280,14 @@ For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
 
+= 2.1.8 - 2026-12-05 =
+* Fixed: OPcache is now flushed after a premium package install — prevents stale bytecode from causing fatal class/trait mismatches when updating premium files.
+
 = 2.1.7 - 2026-12-05 =
-* Changed: Admin UI design refresh — upgraded Vue.js look and feel
+* Changed: Admin UI design refresh — upgraded Vue.js look and feel.
 
 = 2.1.6 - 2026-12-01 =
-* Fixed: Loader sequence bug affecting premium module initialization
+* Fixed: Loader sequence bug affecting premium module initialization.
 
 = 2.1.5 - 2026-12-01 =
 * Changed: Updated plugin tags for better discoverability on WordPress.org.
@@ -293,86 +296,31 @@ For detailed developer instructions, see /src/README.md.
 * Changed: Improved plugin description — clearer explanation of coded UTM links, REST API capabilities, custom readable keys, and agentic workflows.
 
 = 2.1.3 - 2026-12-01 =
-**Compatibility: verified against WordPress 7.2**
-
-= COMPATIBILITY =
-* **Tested up to WordPress 7.2**: Full compatibility audit passed — plugin activation, the `inpipe/v1` REST surface, admin UI, and the UTM decoder were exercised against WordPress 7.2 (PHP 8.3) with no deprecations, warnings, or errors
-* No deprecated WP 7.2 functions in use (`compression_test`, `script_concat_settings`, `wp_start_cross_origin_isolation_output_buffer` etc.)
-* SQL layer verified safe against the WP 7.2 `NO_BACKSLASH_ESCAPES` default change — all queries use `$wpdb->prepare()`
-* Admin menu icon uses `add_menu_page()` icon parameter (not CSS pseudo-elements), so the Dashicons-to-SVG migration has no effect
-* REST endpoints use the plugin's own `inpipe/v1` namespace only — unaffected by the comments endpoint `status` array change
+* Compatibility: Verified against WordPress 7.2 — full audit passed (activation, REST surface, admin UI, decoder). No deprecated functions, SQL safe against `NO_BACKSLASH_ESCAPES`.
 
 = 2.1.1 - 2026-12-01 =
-* Fixed: Subscription data no longer clobbered on hourly sync — premium-enriched fields (renewal date, plan name, pipe entitlements) now survive free's normalization pass.
-* Fixed: "Renews On" date in the admin now shows the correct Stripe period-end timestamp instead of "Unknown".
-* Fixed: Cache-busting added to emergency fallback script loader — new builds now load correctly through the dynamic injection path.
-* Added: inPIPE entitlement data (base/used/addon slots) localised for the Vue admin, mirroring outPIPE entitlements.
-* Changed: Connections tab title and description updated to reflect both inPIPEs and outPIPEs.
+* Fixed: Subscription data no longer clobbered on hourly sync — premium-enriched fields now survive free's normalization pass.
+* Fixed: "Renews On" date shows the correct Stripe period-end timestamp.
+* Fixed: Cache-busting added to emergency fallback script loader.
+* Added: inPIPE entitlement data localised for the Vue admin.
+* Changed: Connections tab title and description updated for inPIPEs and outPIPEs.
 
 = 2.1.0 - 2026-11-24 =
-**New: custom readable UTM keys for the external REST API**
-
-= NEW FEATURES =
-* Custom readable UTM keys for the external REST API. You can now supply your own key — such as "video", "article" or "book" — via `custom: true` and `custom_key` on the generate endpoint, and inPIPE mints a short, unique code value for clean, shareable links like https://yoursite.com/?video=HY67T3. Keys are short lowercase labels; up to 50 distinct keys per site, each backing an unlimited number of links. (Available through the API only.)
-
-= BUG FIXES =
-* The admin UTM list now refreshes correctly after an update.
-* Removed a duplicate key in the admin translation strings that could hide some settings labels.
-
-= TECHNICAL =
-* Internal coding-standards cleanup across the UTM API and admin code.
+* New: Custom readable UTM keys for the external REST API — supply your own key (e.g. "video", "article") via `custom: true` and `custom_key` on the generate endpoint for clean links like `?video=HY67T3`. Up to 50 distinct keys per site.
+* Fixed: Admin UTM list now refreshes correctly after an update.
+* Fixed: Removed a duplicate key in admin translation strings.
 
 = 2.0.6 - 2026-11-06 =
-**Enhancements: admin UI improvements and premium install diagnostics**
-
-= ENHANCEMENTS =
-* **Modal help button**: Modals now support an optional help link — a small help icon appears next to the title, linking to the relevant documentation page
-* **Tooltip width fix**: Info tooltips in the External API panel no longer shrink-wrap to a single word per line; width is now consistent and configurable via CSS variable
-* **Premium install flow now records a timestamped step log**: Each stage of the premium upgrade (download, extraction, integration, activation) writes a timestamped entry to `inpipe_premium_install_status` in `wp_options`, so the full timeline is available for diagnostics after install
-  - Each entry includes both a human-readable UTC timestamp (`time_utc`) and epoch milliseconds (`time_ms`) for precise duration analysis
-  - Retrieve with `wp option get inpipe_premium_install_status --format=json`
-  - The record persists after install for support/troubleshooting — no debug mode required
-* **Onboarding state now passed to the admin UI**: Premium's onboarding-completed flag is included in the Vue app settings, so the frontend can conditionally show onboarding flows
+* Added: Modal help button with documentation link.
+* Fixed: Tooltip width in External API panel.
+* Added: Premium install flow records a timestamped step log for diagnostics.
+* Added: Onboarding state passed to the admin UI.
 
 = 2.0.5 - 2026-09-02 =
-**Compatibility: verified against WordPress 7.1**
-
-= COMPATIBILITY =
-* **Tested up to WordPress 7.1**: Plugin activation, the full `inpipe/v1` REST surface, and the admin UI were exercised on WordPress 7.1 (PHP 8.3) with no deprecations, warnings, or errors
-* **Minimum WordPress raised to 6.5**: The supported floor moves up alongside the tested ceiling; PHP 8.3 remains the minimum
-
-= 2.0.4 - 2026-08-09 =
-**Bug fix: encrypted values could fail to decrypt on some Lightspeed hosts**
-
-= BUG FIXES =
-* **Stored secrets (e.g. API keys) now decrypt reliably on hosts without native libsodium**: On servers where libsodium runs through the pure-PHP polyfill (seen on some Lightspeed hosts), the secure key-wipe step threw an error that aborted the entire decrypt, so encrypted values could not be read back (for example, a saved API key was reported as "not configured")
-  - The key-wipe (`sodium_memzero`) is memory hygiene, not part of the encrypt/decrypt result; a failure there is now caught and no longer breaks encryption or decryption
-
-= TECHNICAL =
-* Added `InPipe_Encryption::safe_memzero()` — wraps `sodium_memzero()` and falls back to overwriting the key variable when the polyfill cannot securely wipe memory, so `encrypt()`/`decrypt()` succeed regardless of the libsodium implementation
-
-= 2.0.3 - 2026-07-24 =
-**Bug fix: broken admin styles after upgrading to Premium (stale cached CSS)**
-
-= BUG FIXES =
-* **Admin UI no longer loads stale CSS after a Premium upgrade**: The settings screen now pulls the real stylesheet directly, so the new styles appear immediately instead of requiring a manual browser/CDN cache clear
-  - The admin styles were enqueued through a build-generated redirect stub (`inPipeAdmin.css`) that only did `@import './inPipeMain.css';`. WordPress applied the cache-busting version to the stub, but the imported `inPipeMain.css` — which actually contains the styles — was requested with no version query, so browsers and CDNs kept serving the old cached bundle after the upgrade
-  - The admin stylesheet now enqueues `inPipeMain.css` directly, so the `inpipe_assets_version` cache-buster applies to the file that holds the CSS
-
-= TECHNICAL =
-* `enqueue_admin_assets()` in `class-inpipe-vue-admin.php` now registers `dist/css/inPipeMain.css` instead of the `dist/css/inPipeAdmin.css` redirect stub, keyed to `inpipe_assets_version`
-* No change to what styles are shipped — only which file WordPress requests, so the version query busts the actual bundle
-
-= 2.0.2 - 2026-07-20 =
-**Database schema support for the premium Harvest Lite trial**
-
-= TECHNICAL =
-* Added a `data_access_key` column to the `wp_inpipe_pluginsettings` table to store the read-only data key issued to premium Harvest Lite trial sites
-* Bumped the internal database schema version so existing installs add the new column automatically on update (via dbDelta), rather than only on a fresh activation
-* No changes to free-plugin behavior, UTM tracking, the admin UI, or any stored data
+* Compatibility: Verified against WordPress 7.1. Minimum WordPress raised to 6.5.
 
 = Earlier versions =
-Changelog entries for releases before 2.0.2 have been trimmed to keep this readme tidy. The full history remains available in the plugin's SVN tags: https://plugins.svn.wordpress.org/inpipe-by-seresa/tags/
+Changelog entries for releases before 2.0.5 have been trimmed to keep this readme tidy. The full history remains available in the plugin's SVN tags: https://plugins.svn.wordpress.org/inpipe-by-seresa/tags/
 
 == License ==  
 This plugin is licensed under the GNU General Public License v2.0 or later.  

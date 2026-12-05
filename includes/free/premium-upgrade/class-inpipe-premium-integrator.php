@@ -168,6 +168,13 @@ if ( ! class_exists( 'InPipe_Premium_Integrator' ) ) :
 				return $result;
 			}
 
+			// Flush OPcache so PHP compiles the new premium files from disk instead of
+			// serving stale bytecode — a cached old file + a fresh new file can produce
+			// fatal mismatches (e.g. a class that uses traits added in the new version).
+			if ( function_exists( 'opcache_reset' ) ) {
+				opcache_reset();
+			}
+
 			// SUCCESS: Mark as integrated
 			update_option( 'inpipe_premium_integrated', true );
 			$premium_version = $this->get_package_version( $actual_package_dir );
