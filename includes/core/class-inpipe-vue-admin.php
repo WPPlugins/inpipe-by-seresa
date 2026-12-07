@@ -224,10 +224,10 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 					min-height: 300px;
 				}
 				.inpipe-loading-spinner {
-					width: 40px;
-					height: 40px;
-					border: 3px solid #f3f3f3;
-					border-top: 3px solid #2271b1;
+					width: 64px;
+					height: 64px;
+					border: 4px solid #e2e8f0;
+					border-top: 4px solid #de3163;
 					border-radius: 50%;
 					animation: inpipe-admin-spin 0.8s linear infinite;
 				}
@@ -235,15 +235,9 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 					0% { transform: rotate(0deg); }
 					100% { transform: rotate(360deg); }
 				}
-				.inpipe-loading-text {
-					margin-top: 1rem;
-					color: #666;
-					font-size: 14px;
-				}
 			</style>
 			<div class="inpipe-loading-container">
 				<div class="inpipe-loading-spinner"></div>
-				<p class="inpipe-loading-text">' . esc_html__( 'Loading inPIPE Admin...', 'inpipe-by-seresa' ) . '</p>
 			</div>
 		</div>';
 
@@ -280,7 +274,6 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 		wp_add_inline_script( 'inpipe-failsafe-logger', $failsafe_script );
 		wp_enqueue_script( 'inpipe-failsafe-logger' );
 
-		// debug log removed for production
 	}
 
 	/**
@@ -394,7 +387,6 @@ class InPipe_Vue_Admin extends InPipe_Base_Handler {
 			wp_add_inline_script(
 				'inpipe-admin-app',
 				'document.addEventListener("DOMContentLoaded", function() {
-                    // debug log removed for production
 					if (typeof window.InPipeAdminApp === "function") {
                         window.InPipeAdminApp();
                     } else {

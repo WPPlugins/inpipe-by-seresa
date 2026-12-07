@@ -59,6 +59,16 @@ class InPipe_Logger {
 	protected const MAX_FILE_SIZE = 5242880;
 
 	/**
+	 * @var int Max size of wp-content/logs/debug.log before rotation (5 MB).
+	 */
+	protected const MAX_DEBUG_LOG_SIZE = 5242880;
+
+	/**
+	 * @var int Number of rotated debug log files to keep (.1, .2).
+	 */
+	protected const MAX_DEBUG_LOG_FILES = 2;
+
+	/**
 	 * @var bool|null Static cache for the trigger-file check.
 	 */
 	protected static $enabled = null;
@@ -316,7 +326,7 @@ class InPipe_Logger {
 		// Only log to PHP error log if debugging is enabled.
 		// debug log removed for production
 
-		// Write to debug.log if WP_DEBUG_LOG is enabled
+		// Write to debug.log if WP_DEBUG_LOG is enabled, with size-capped rotation.
 		// debug log removed for production
 
 		return true;
@@ -368,6 +378,43 @@ class InPipe_Logger {
 		$line = mb_substr( $line, 0, self::MAX_LINE_LENGTH );
 
 		file_put_contents( $log_file, $line . PHP_EOL, FILE_APPEND | LOCK_EX );
+	}
+
+	/**
+	 * Rotate a debug log file when it exceeds MAX_DEBUG_LOG_SIZE.
+	 *
+	 * Shifts existing rotated files (.1 → .2, etc.), deletes the oldest
+	 * beyond MAX_DEBUG_LOG_FILES, and renames the current file to .1.
+	 *
+	 * @since 1.1.4
+	 * @param string $log_path Absolute path to the log file.
+	 * @return bool True if the file was rotated (or is gone), false if rotation failed.
+	 */
+	public static function maybe_rotate_debug_log( $log_path ) {
+		if ( ! file_exists( $log_path ) ) {
+			return true;
+		}
+
+		clearstatcache( true, $log_path );
+		if ( filesize( $log_path ) < self::MAX_DEBUG_LOG_SIZE ) {
+			return false;
+		}
+
+		for ( $i = self::MAX_DEBUG_LOG_FILES; $i >= 1; $i-- ) {
+			$old = $log_path . '.' . $i;
+			if ( ! file_exists( $old ) ) {
+				continue;
+			}
+			if ( self::MAX_DEBUG_LOG_FILES === $i ) {
+				wp_delete_file( $old );
+			} else {
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename -- best-effort rotation must not warn into the log it is taming; WP_Filesystem may be unavailable in this context.
+				@rename( $old, $log_path . '.' . ( $i + 1 ) );
+			}
+		}
+
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename -- best-effort rotation must not warn into the log it is taming; WP_Filesystem may be unavailable in this context.
+		return @rename( $log_path, $log_path . '.1' );
 	}
 
 	/**

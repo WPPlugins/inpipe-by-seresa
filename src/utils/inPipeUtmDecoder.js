@@ -23,15 +23,11 @@ function initUtmDecoder(config) {
     // Store original URL for reference
     window.inPipeOriginalRawUrl = window.inPipeOriginalRawUrl || window.location.href;
     
-    // debug log removed for production
-    
     // Parse URL parameters from the original URL to ensure we get the utm code
     const originalUrl = window.inPipeOriginalRawUrl;
     const urlParts = originalUrl.split('?');
     const queryString = urlParts.length > 1 ? urlParts[1] : '';
     const originalParams = new URLSearchParams(queryString);
-    
-    // debug log removed for production
     
     // Single ordered scan: first param that is a recognized coded token wins.
     // Recognition: legacy u#### shape OR membership in the custom-key registry.
@@ -44,7 +40,6 @@ function initUtmDecoder(config) {
     const uKey = [...originalParams.keys()].find(isCodedToken);
     const isCustomKey = uKey ? customKeys.includes(uKey) : false;
 
-    // debug log removed for production
 
     if (uKey) {
         // Get the original UTM values from the original URL
@@ -65,7 +60,6 @@ function initUtmDecoder(config) {
             }));
         } catch (e) {}
 
-        // debug log removed for production
 
         // Prepare REST API request data — custom keys send both key and value.
         const requestData = {
@@ -74,9 +68,6 @@ function initUtmDecoder(config) {
         if (isCustomKey) {
             requestData.utm_value = utmCodedValue;
         }
-        
-        // Track request start time for performance monitoring
-        // debug log removed for production
         
         const fetchOptions = {
             method: 'POST',
@@ -93,7 +84,6 @@ function initUtmDecoder(config) {
         const fetchWithRetry = (url, options, attempt) =>
             fetch(url, options).then(response => {
                 if (!response.ok && [502, 503, 504].includes(response.status) && attempt < 2) {
-                    // debug log removed for production
                     return new Promise(resolve =>
                         setTimeout(() => resolve(fetchWithRetry(url, options, attempt + 1)), 300)
                     );
@@ -103,26 +93,21 @@ function initUtmDecoder(config) {
 
         fetchWithRetry('/wp-json/inpipe/v1/inpipe-decode-utm-code', fetchOptions, 1)
         .then(response => {
-            // debug log removed for production
 
             if (!response.ok) {
-                // debug log removed for production
                 throw new Error('Network response was not ok');
             }
             return response.json();
         })
         .then(data => {
-            // debug log removed for production
             
             if (data.success && data.data) {
                 const utmParams = data.data;
 
-                // debug log removed for production
 
                 // Extract landing path (if provided by API)
                 const landingPath = utmParams.landing_path || window.location.pathname;
 
-                // debug log removed for production
 
                 // Get current URL parameters to update
                 const currentUrl = window.location.href;
@@ -130,28 +115,23 @@ function initUtmDecoder(config) {
                 const currentQueryString = currentUrlParts.length > 1 ? currentUrlParts[1] : '';
                 const currentParams = new URLSearchParams(currentQueryString);
 
-                // debug log removed for production
 
                 // Update URL parameters (skip landing_path - it's not a UTM param)
                 for (const [key, value] of Object.entries(utmParams)) {
                     if (key !== 'landing_path') {
                         currentParams.set(key, value);
-                        // debug log removed for production
                     }
                 }
 
                 // Remove the original coded parameter
                 currentParams.delete(uKey);
-                // debug log removed for production
 
                 // Build new URL with landing path and decoded UTM parameters
                 const newUrl = `${landingPath}?${currentParams.toString()}`;
 
-                // debug log removed for production
 
                 // If landing path differs from current path, navigate to the new page
                 if (window.location.pathname !== landingPath) {
-                    // debug log removed for production
 
                     // Store decoded data for the destination page to emit utm_decoded and
                     // inPIPE_utm_decoded. Firing them here before navigation is unreliable —
@@ -175,7 +155,6 @@ function initUtmDecoder(config) {
 
                 // Otherwise just update the query string without reloading
                 history.replaceState({}, '', newUrl);
-                // debug log removed for production
                 
                 // Push to dataLayer if it exists
                 if (window.dataLayer) {
@@ -189,18 +168,14 @@ function initUtmDecoder(config) {
                         original_utm_coded_value: utmCodedValue
                     };
                     
-                    // debug log removed for production
                     
                     window.dataLayer.push(utmEvent);
                     
-                    // debug log removed for production
                 }
                 
-                // debug log removed for production
                 
                 // If InPipeTracker exists, track the UTM event directly
                 if (window.inPipeTracker) {
-                    // debug log removed for production
                     
                     const trackerEvent = {
                         utm_parameters: utmParams,
@@ -211,27 +186,21 @@ function initUtmDecoder(config) {
                         event_sources: ['inpipe', 'utm_decoder']
                     };
                     
-                    // debug log removed for production
                     
                     window.inPipeTracker.trackEvent('utm_decoded', trackerEvent);
                     
-                    // debug log removed for production
                 }
                 
-                // debug log removed for production
             }
             
-            // debug log removed for production
         })
         .catch(error => {
-            // debug log removed for production
             
             // Ensure function completes gracefully in production
             return false;
         });
     }
     
-    // debug log removed for production
 }
 
 // Export the initialization function
@@ -242,10 +211,8 @@ window.inpipeUtmDecoder = {
 // Auto-initialize if inPipeUtmData is available
 if (typeof inPipeUtmData !== 'undefined') {
     try {
-        // debug log removed for production
         initUtmDecoder(inPipeUtmData);
     } catch (e) {
-        // debug log removed for production
         
         // Silent fail in production - UTM decoder is optional
         void 0;

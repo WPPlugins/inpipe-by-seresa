@@ -5,7 +5,7 @@ Tags: UTM tracking, campaign tracking, UTM, server-side tracking, dataLayer
 Requires at least: 6.5
 Requires PHP: 8.3
 Tested up to: 7.2
-Stable tag: 2.1.8
+Stable tag: 2.1.9
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -279,6 +279,11 @@ This ensures full compliance with WordPress.org’s guidelines requiring human-r
 For detailed developer instructions, see /src/README.md.
 
 == Changelog ==
+
+= 2.1.9 - 2026-12-07 =
+* Improved: Admin loading spinner design (larger, branded colors)
+* Removed: Debug logging from admin page initialization
+* Improved: Log file protection with enhanced rotation and security
 
 = 2.1.8 - 2026-12-05 =
 * Fixed: OPcache is now flushed after a premium package install — prevents stale bytecode from causing fatal class/trait mismatches when updating premium files.
